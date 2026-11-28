@@ -82,6 +82,9 @@
 - Google によるデータの扱い：https://policies.google.com/technologies/partner-sites
 - 送信を止めたいとき：Google アナリティクス オプトアウト アドオン（https://tools.google.com/dlpage/gaoptout）を使うか、ブラウザの設定で Cookie を無効にしてください
 
+### ご意見フォーム
+「ご意見・不具合を送る」は、Google LLC の「Google フォーム」を使っています。送った内容と、自動で入る端末の種類（例：iPhone・Safari、送る前に書き換えられます）が運営者に届きます。名前やメールアドレスは集めません。
+
 ### 3. 使う目的
 - 投稿を確認し、本サービスに掲載するため
 - 問題のある投稿や、同じ人からの大量の投稿に対応するため

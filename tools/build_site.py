@@ -102,7 +102,7 @@ json.dump(manifest, open(os.path.join(OUT, "manifest.webmanifest"), "w", encodin
 
 # offline cache: always try the network first so a new day's puzzle and fixes arrive, fall back to the cache offline
 sw = f"""const CACHE = "ekiate-{version}";
-const FILES = ["./", "index.html", "stations.json", "terms.md", "manifest.webmanifest", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"].concat({stamp_files});
+const FILES = ["./", "index.html", "stations.json", "terms.md", "manifest.webmanifest", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png", "assets/hero.png", "assets/train-body.png", "assets/train-lines.png"].concat({stamp_files});
 self.addEventListener("install", e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); }});
 self.addEventListener("activate", e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 self.addEventListener("fetch", e => {{

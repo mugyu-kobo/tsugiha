@@ -525,6 +525,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
   <div class="foot-links">
     <button class="linkish" id="remindBtn" type="button">⏰ 毎日のお知らせ</button>
     <button class="linkish" id="moveBtn" type="button">💾 データの引き継ぎ</button>
+    <button class="linkish" id="feedbackBtn2" type="button">✉️ ご意見・不具合を送る</button>
     <button class="linkish" id="termsBtn" type="button">利用規約・投稿ルール・プライバシー</button>
     <button class="linkish" id="adminBtn" type="button" hidden>投稿の確認</button>
   </div>
@@ -546,6 +547,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
         <button type="button" id="soundBtn"><span aria-hidden="true" id="soundIcon">🔊</span><b>音と振動</b><small>効果音・振動・BGM</small></button>
         <button type="button" data-go="remindBtn"><span aria-hidden="true">⏰</span><b>毎日のお知らせ</b><small>カレンダーに通知を入れる</small></button>
         <button type="button" data-go="moveBtn"><span aria-hidden="true">💾</span><b>データの引き継ぎ</b><small>別のスマホに記録を移す</small></button>
+        <button type="button" id="feedbackBtn"><span aria-hidden="true">✉️</span><b>ご意見・不具合を送る</b><small>感想・ほしい機能・おかしな所</small></button>
         <button type="button" data-go="termsBtn"><span aria-hidden="true">📄</span><b>利用規約・プライバシー</b><small>投稿ルールも</small></button>
       </div>
       <div class="dlg-actions"><button class="btn" type="button" id="menuClose">閉じる</button></div>
@@ -874,13 +876,24 @@ $("sugg").addEventListener("click", e => { const b = e.target.closest("button");
 $("form").addEventListener("submit", e => {
   e.preventDefault();
   const v = $("guess").value.trim(); if (!v) return;
-  const exact = S.find(s => s.name === v || (s.yomi && s.yomi === toHira(v)));
+  const byYomi = S.filter(s => s.yomi && s.yomi === toHira(v));
+  const exact = S.find(s => s.name === v) || (byYomi.length === 1 ? byYomi[0] : null);
   const list = matches(v);
+  if (!exact && byYomi.length > 1 && $("sugg").hidden) { $("msg").textContent = `「${v}」と読む駅は${byYomi.length}つあります。候補から選んでください。`; showSugg(); return; }
   submit(exact ? exact.name : (!$("sugg").hidden && list[active] ? list[active].name : null), v);
 });
 document.addEventListener("click", e => { if (!e.target.closest(".guess-box")) $("sugg").hidden = true; });
 
+// if the page stayed open past midnight, move to the new day's puzzle instead of saving into the wrong day
+function rolledOver() {
+  if (mode !== "daily" || !puzzleDay || todayKey(puzzleDay) === todayKey()) return false;
+  startDaily(); updateNanBanner();
+  $("msg").textContent = "日付が変わったので、今日の新しい問題になりました。";
+  return true;
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.length) rolledOver(); });
 function submit(name, raw) {
+  if (rolledOver()) return;
   if (done) return;
   const st = name && S.find(s => s.name === name);
   if (!st) { $("msg").textContent = `「${raw}」は収録駅にありません。候補から選んでください。`; return; }
@@ -1004,6 +1017,7 @@ function render(animateLast) {
 
 // open a hint before its turn; the result notes how many were opened
 function openHint(i) {
+  if (rolledOver()) return;
   if (done || i < 0 || opened.includes(i)) return;
   opened.push(i);
   if (mode === "daily") store.set("ekiate-day-v2", { key: todayKey(), guesses: guesses.map(g => g.name), hints: opened });
@@ -1016,7 +1030,7 @@ function shareString(won) {
   const stars = TIERS[curTier()].label.split(" ")[0];
   const head = mode !== "practice" ? `ツギハ？ No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""} ${stars} ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}` : `ツギハ？ 練習 ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}`;
   const lines = guesses.map(g => { const r = evaluate(g); return "🟩".repeat(r.c) + "⬜".repeat(5 - r.c) + r.dir + (r.shared.length && !r.hit ? "🚃" : ""); });
-  const got = Object.keys(stamps()).length;
+  const got = stampCount();
   const bl = bonus && bonus.for === target.name && bonus.picks.length ? [`ボーナス ${bonus.qs.map((q, i) => i < bonus.picks.length ? (bonus.picks[i] === q.ans ? "✅" : "❌") : "⬜").join("")}`] : [];
   return [head, ...lines, ...bl, `📮 スタンプ ${got}/${ANSWERS().length}駅`, "", GAME_URL].join("\n");
 }
@@ -1042,6 +1056,7 @@ function renderResult(won) {
   prepareShareImage();
 }
 function tick() {
+  if (S.length && rolledOver()) return;
   if (mode !== "daily" || $("result").hidden) { $("next").textContent = ""; return; }
   const now = new Date(), t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), d = Math.max(0, t - now);
   const p = x => String(x).padStart(2, "0");
@@ -1891,6 +1906,21 @@ $("menuList").addEventListener("click", e => {
 }, true);
 // the header train dashes across when the answer is found
 function heroDash() { const h = $("hero"); h.classList.remove("dash"); void h.offsetWidth; h.classList.add("dash"); setTimeout(() => h.classList.remove("dash"), 2000); }
+
+// ---- feedback: a Google Form (no login, no email collected); the device line is filled in and can be edited ----
+const FEEDBACK_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdT2quCd-xx4pdpptV-ObnjUrL4Upww-30OujotLJZf08Ci8g/viewform";
+function deviceLabel() {
+  const ua = navigator.userAgent;
+  const os = /iPhone/.test(ua) ? "iPhone" : /iPad|Macintosh.*Mobile/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "その他";
+  const app = /TsugihaApp/.test(ua) ? "ツギハ？アプリ" : /CriOS|Chrome/.test(ua) ? "Chrome" : /FxiOS|Firefox/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "ブラウザ";
+  return `${os}・${app}`;
+}
+function openFeedback() {
+  track("open_feedback");
+  window.open(`${FEEDBACK_URL}?usp=pp_url&entry.921923325=${encodeURIComponent(deviceLabel())}`, "_blank", "noopener");
+}
+$("feedbackBtn").addEventListener("click", openFeedback);
+$("feedbackBtn2").addEventListener("click", openFeedback);
 
 // ---- sound settings dialog ----
 function openSound() {
