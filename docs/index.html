@@ -23,7 +23,8 @@
 </head>
 <body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<!-- web fonts load in the background, so the page shows at once with the phone's own fonts -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: one narrow column built like a station name sign — the sign is the puzzle, guesses stack below like timetable rows */
 :root {
@@ -602,7 +603,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <h2 id="soundTitle">音と振動</h2>
       <div class="sound-set">
         <label><input type="checkbox" id="setSfx"> <span><b>効果音</b><small>正解・はずれ・スタンプのときに鳴ります。iPhoneはマナーモード中は鳴りません。</small></span></label>
-        <label><input type="checkbox" id="setVib"> <span><b>振動</b><small>Androidのスマホで震えます。iPhoneはブラウザが振動に対応していないため、震えません。</small></span></label>
+        <label><input type="checkbox" id="setVib"> <span><b>振動</b><small id="vibNote">Androidのスマホで震えます。iPhoneはブラウザが振動に対応していないため、震えません。</small></span></label>
         <label id="setBgmRow" hidden><input type="checkbox" id="setBgm"> <span><b>BGM</b><small>ゆったりした音楽を流します。最初は切ってあります。音楽：「Morning Commute」（Sunoで制作）</small></span></label>
       </div>
       <div class="dlg-actions"><button class="ghost" type="button" id="soundTest">試しに鳴らす</button><button class="btn" type="button" id="soundClose">閉じる</button></div>
@@ -633,13 +634,18 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
   <dialog class="howto" id="remindDlg" aria-labelledby="remindTitle">
     <div class="howto-in">
       <h2 id="remindTitle">毎日のお知らせ</h2>
-      <p class="note">スマホのカレンダーに「ツギハ？ 今日の駅」という毎日の予定を入れて、えらんだ時間に通知が届くようにします。</p>
+      <p class="note" id="remindLead">スマホのカレンダーに「ツギハ？ 今日の駅」という毎日の予定を入れて、えらんだ時間に通知が届くようにします。</p>
       <div><p class="note" style="margin-bottom:6px">お知らせの時間</p><div class="remind-times" id="remindTimes"></div></div>
       <div class="remind-links">
         <a class="btn" id="remindIcs" href="#">iPhoneのカレンダーに追加</a>
         <a class="ghost" id="remindGcal" href="#" target="_blank" rel="noopener">Googleカレンダーに追加（Android など）</a>
       </div>
-      <ol class="remind-steps">
+      <div class="remind-links" id="remindApp" hidden>
+        <button class="btn" type="button" id="remindAppOn">この時間に毎日通知する</button>
+        <button class="ghost" type="button" id="remindAppOff">通知を止める</button>
+        <p class="note" id="remindAppMsg" role="status"></p>
+      </div>
+      <ol class="remind-steps" id="remindSteps">
         <li>iPhoneは、開いた画面で「すべてを追加」か「追加」を押します。</li>
         <li>お知らせをやめたいときは、カレンダーの「ツギハ？ 今日の駅」を開いて「この予定以降をすべて削除」を押します。</li>
         <li>時間を変えたいときは、前の予定を削除してから、もう一度追加してください。</li>
@@ -1796,6 +1802,11 @@ function renderRemind() {
   const pick = store.get("ekiate-reminder", null), hm = (pick && pick.time) || "0800";
   $("remindTimes").innerHTML = REMIND_TIMES.map(t => `<button type="button" data-t="${t}" aria-pressed="${t === hm}">${+t.slice(0, 2)}:${t.slice(2)}</button>`).join("");
   $("remindTimes").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { store.set("ekiate-reminder", { time: b.dataset.t, added: false }); renderRemind(); }));
+  // inside the iPhone app, use the app's own notifications instead of a calendar event
+  const inApp = !!window.TSUGIHA_APP;
+  $("remindIcs").parentElement.hidden = $("remindSteps").hidden = inApp;
+  $("remindApp").hidden = !inApp;
+  if (inApp) $("remindLead").textContent = "えらんだ時間に、毎日アプリから通知が届きます。";
   $("remindIcs").href = `${SITE_URL}reminder/${hm}.ics`;
   const d = new Date(), day = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
   const end = String(+hm + 5).padStart(4, "0");
@@ -1810,6 +1821,17 @@ const markAdded2 = () => { const p = store.get("ekiate-reminder", null) || { tim
 $("remindIcs").addEventListener("click", markAdded);
 $("remindGcal").addEventListener("click", markAdded);
 $("remindBtn").addEventListener("click", openRemind);
+async function appRemind(on) {
+  if (!window.tsugihaApp) return;
+  const hm = (store.get("ekiate-reminder", null) || {}).time || "0800";
+  const r = await window.tsugihaApp.remind(hm, on);
+  $("remindAppMsg").textContent = !r.ok ? "通知が許可されていません。iPhoneの「設定」→「通知」→「ツギハ？」で許可してください。"
+    : on ? `毎日 ${+hm.slice(0, 2)}:${hm.slice(2)} に通知します。` : "通知を止めました。";
+  if (r.ok && on) markAdded2();
+  track("reminder_add", { method: on ? "app" : "app_off", time: hm });
+}
+$("remindAppOn").addEventListener("click", () => appRemind(true));
+$("remindAppOff").addEventListener("click", () => appRemind(false));
 $("remindBtn2").addEventListener("click", openRemind);
 $("remindClose").addEventListener("click", () => closeDlg("remindDlg"));
 
@@ -1945,6 +1967,7 @@ $("feedbackBtn2").addEventListener("click", openFeedback);
 
 // ---- sound settings dialog ----
 function openSound() {
+  if (window.TSUGIHA_APP) $("vibNote").textContent = "正解やはずれのときに、iPhoneが軽く震えます。";
   const st = soundSet();
   $("setSfx").checked = st.sfx; $("setVib").checked = st.vib; $("setBgm").checked = st.bgm;
   openDlg("soundDlg");
@@ -2018,7 +2041,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129054455").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129055225").catch(() => {}));
 </script>
 </body>
 </html>

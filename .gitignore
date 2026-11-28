@@ -5,3 +5,9 @@ __pycache__/
 # local only (announcement drafts)
 告知の下書き.md
 告知用_画像.png
+
+# iPhone app: build output and the copied web files (made by tools/sync_ios.py)
+ios/build/
+ios/Web/
+ios/Tsugiha.xcodeproj/xcuserdata/
+ios/Tsugiha.xcodeproj/project.xcworkspace/xcuserdata/

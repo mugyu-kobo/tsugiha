@@ -1,0 +1,124 @@
+import UIKit
+import UserNotifications
+import WebKit
+
+/// Connects the web page to the iPhone: vibration, the share sheet, daily notifications,
+/// and opening outside links (X, Google Forms, calendars) in Safari.
+final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
+    static let handlerName = "tsugiha"
+    weak var webView: WKWebView?
+
+    /// Runs before the page's own script. The page checks window.TSUGIHA_APP to offer app-only options.
+    static let pageShim = """
+    (function () {
+      const post = m => { try { window.webkit.messageHandlers.\(handlerName).postMessage(m); } catch (e) {} };
+      const define = (obj, name, fn) => { try { Object.defineProperty(obj, name, { value: fn, configurable: true, writable: true }); } catch (e) { obj[name] = fn; } };
+      window.TSUGIHA_APP = { version: "1.0" };
+      define(Navigator.prototype, "vibrate", function (p) { post({ type: "haptic", pattern: Array.isArray(p) ? p : [p] }); return true; });
+      const toDataURL = f => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(f); });
+      define(Navigator.prototype, "canShare", function () { return true; });
+      define(Navigator.prototype, "share", async function (d) {
+        d = d || {};
+        const files = d.files ? await Promise.all(Array.from(d.files).map(toDataURL)) : [];
+        post({ type: "share", text: d.text || "", url: d.url || "", files });
+      });
+      window.tsugihaApp = {
+        remind: (time, on) => new Promise(ok => { window.__tsugihaRemindDone = ok; post({ type: "remind", time, on }); }),
+      };
+    })();
+    """
+
+    // MARK: messages from the page
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "haptic": haptic(body["pattern"] as? [Double] ?? [])
+        case "share": share(text: body["text"] as? String ?? "", url: body["url"] as? String ?? "", files: body["files"] as? [String] ?? [])
+        case "remind": remind(time: body["time"] as? String ?? "0800", on: body["on"] as? Bool ?? true)
+        default: break
+        }
+    }
+
+    /// The web game's vibration patterns become matching iPhone haptics.
+    private func haptic(_ pattern: [Double]) {
+        let first = pattern.first ?? 20
+        switch (pattern.count, first) {
+        case (3, 30), (5, _): UINotificationFeedbackGenerator().notificationOccurred(.success)   // hit, win
+        case (7, _): UINotificationFeedbackGenerator().notificationOccurred(.success)             // fanfare
+        case (1, 120): UINotificationFeedbackGenerator().notificationOccurred(.error)             // miss
+        case (1, 200): UINotificationFeedbackGenerator().notificationOccurred(.warning)           // lost the puzzle
+        default: UIImpactFeedbackGenerator(style: .light).impactOccurred()                        // near, stamp
+        }
+    }
+
+    private func share(text: String, url: String, files: [String]) {
+        var items: [Any] = []
+        for dataURL in files {
+            if let comma = dataURL.firstIndex(of: ","), let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])), let image = UIImage(data: data) {
+                items.append(image)
+            }
+        }
+        if !text.isEmpty { items.append(text) }
+        if let link = URL(string: url), !url.isEmpty { items.append(link) }
+        guard !items.isEmpty, let host = topViewController() else { return }
+        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = host.view
+        host.present(sheet, animated: true)
+    }
+
+    /// One repeating notification at the chosen time ("0800" = 8:00). on=false removes it.
+    private func remind(time: String, on: Bool) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["daily"])
+        guard on else { return reply(["ok": true, "on": false]) }
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            guard granted else { return self.reply(["ok": false, "reason": "denied"]) }
+            let digits = time.filter(\.isNumber)
+            var when = DateComponents()
+            when.hour = Int(digits.prefix(2)) ?? 8
+            when.minute = Int(digits.suffix(2)) ?? 0
+            let content = UNMutableNotificationContent()
+            content.title = "ツギハ？"
+            content.body = "今日の駅が出題されています🚃"
+            content.sound = .default
+            let request = UNNotificationRequest(identifier: "daily", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: true))
+            center.add(request) { error in self.reply(["ok": error == nil, "on": true]) }
+        }
+    }
+
+    private func reply(_ result: [String: Any]) {
+        guard let json = try? JSONSerialization.data(withJSONObject: result), let text = String(data: json, encoding: .utf8) else { return }
+        DispatchQueue.main.async {
+            self.webView?.evaluateJavaScript("window.__tsugihaRemindDone && window.__tsugihaRemindDone(\(text))")
+        }
+    }
+
+    // MARK: links
+
+    /// Pages of the game stay in the app; every other link opens in Safari (or the X app).
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = action.request.url else { return decisionHandler(.cancel) }
+        if url.scheme == BundleSchemeHandler.scheme || url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" {
+            return decisionHandler(.allow)
+        }
+        if action.targetFrame?.isMainFrame ?? true {
+            UIApplication.shared.open(url)
+            return decisionHandler(.cancel)
+        }
+        decisionHandler(.allow)   // embedded frames (none today)
+    }
+
+    /// window.open and target="_blank" links.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url { UIApplication.shared.open(url) }
+        return nil
+    }
+
+    private func topViewController() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        var top = scene?.windows.first(where: \.isKeyWindow)?.rootViewController
+        while let next = top?.presentedViewController { top = next }
+        return top
+    }
+}
