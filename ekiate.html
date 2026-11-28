@@ -47,7 +47,7 @@ h1 { font-family: var(--font-display); font-weight: 900; font-size: 1.6rem; marg
 .mode-tag { font-size: .72rem; font-weight: 700; letter-spacing: .08em; padding: 2px 8px; border-radius: 4px; background: var(--near); color: #1b232c; }
 
 /* station sign */
-.sign { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.sign { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
 .sign-main { padding: 18px 16px 10px; text-align: center; }
 .sign-name { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.2rem, 11vw, 3.2rem); line-height: 1.1; letter-spacing: .12em; }
 .sign-yomi { font-size: .95rem; color: var(--muted); letter-spacing: .2em; margin-top: 4px; min-height: 1.4em; }
@@ -78,7 +78,7 @@ button { font: inherit; cursor: pointer; }
 
 /* guess rows */
 .rows { display: flex; flex-direction: column; gap: 6px; }
-.row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--rule); border-left: 6px solid var(--far); border-radius: 6px; padding: 10px 12px; }
+.row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--rule); border-left: 6px solid var(--far); border-radius: 6px; padding: 10px 12px; }
 .row.near { border-left-color: var(--near); }
 .row.hit { border-left-color: var(--hit); }
 .row.empty { background: transparent; border-style: dashed; border-left-width: 1px; color: var(--muted); min-height: 2.6em; }
@@ -162,11 +162,34 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .qitem p { margin: 0; font-size: .9rem; overflow-wrap: anywhere; }
 .qitem.report { border-color: var(--near); }
 .foot-links { display: flex; gap: 14px; flex-wrap: wrap; }
-.stamp { width: 76px; height: 76px; border-radius: 50%; border: 3px double var(--stamp); color: var(--stamp); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transform: rotate(-8deg); flex: none; padding: 6px; }
-.stamp b { font-family: var(--font-display); font-weight: 900; font-size: .78rem; line-height: 1.15; overflow-wrap: anywhere; }
-.stamp small { font-family: var(--font-mono); font-size: .55rem; margin-top: 2px; }
-.stamp.gold { border-color: var(--near); color: var(--near); }
-.stamp.gold b::before { content: "★"; display: block; font-size: .7em; }
+/* stamps: an illustrated rubber stamp per station, in one of five inks */
+:root { --ink0: #c0392f; --ink1: #2d55a8; --ink2: #1f7a5c; --ink3: #7b3f93; --ink4: #8a5a2b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink0: #ec6a5e; --ink1: #86a6ee; --ink2: #3fbf8f; --ink3: #c58ee0; --ink4: #d6a36c; } }
+:root[data-theme="dark"] { --ink0: #ec6a5e; --ink1: #86a6ee; --ink2: #3fbf8f; --ink3: #c58ee0; --ink4: #d6a36c; }
+.stamp { width: 84px; height: 84px; flex: none; transform: rotate(var(--rot, -6deg)); color: var(--ink0); }
+.stamp svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.stamp[data-ink="1"] { color: var(--ink1); } .stamp[data-ink="2"] { color: var(--ink2); } .stamp[data-ink="3"] { color: var(--ink3); } .stamp[data-ink="4"] { color: var(--ink4); }
+.stamp.gold { color: var(--near); }
+.stamp .nm { font-family: var(--font-display); font-weight: 900; }
+.stamp .tp { font-family: var(--font-display); font-weight: 700; }
+.stamp .dt { font-family: var(--font-mono); font-weight: 600; }
+/* answer marks: ○ right, △ close (same line or within 5km), ✕ miss */
+.mark { display: block; width: 30px; height: 30px; flex: none; }
+.mark.hit { color: var(--hit); } .mark.near { color: var(--near); } .mark.miss { color: var(--stamp); }
+.judge { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; pointer-events: none; opacity: 0; background: color-mix(in srgb, var(--surface) 72%, transparent); }
+.judge .mark { width: 92px; height: 92px; }
+.judge span { font-family: var(--font-display); font-weight: 900; font-size: 1.1rem; }
+.judge.hit span { color: var(--hit); } .judge.near span { color: var(--near); } .judge.miss span { color: var(--stamp); }
+.judge.show { animation: judge-still 1.1s linear; }
+@keyframes judge-still { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .judge.show { animation: judge 1.1s ease-out; }
+  .judge.show .mark { animation: judge-pop 1.1s ease-out; }
+  @keyframes judge { 0% { opacity: 0; } 12%, 75% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes judge-pop { 0% { transform: scale(1.7); } 18% { transform: scale(.92); } 28%, 100% { transform: scale(1); } }
+  .sign.shake { animation: shake .4s ease-in-out; }
+  @keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+}
 .bonus { border-top: 1px dashed var(--rule); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .bonus h3 { margin: 0; font-size: .8rem; letter-spacing: .1em; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
 .bonus h3 .score { font-family: var(--font-mono); letter-spacing: 0; color: var(--ink); }
@@ -180,15 +203,14 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .bonus .opt:disabled { cursor: default; }
 .bonus .why { margin: 0; font-size: .85rem; color: var(--muted); }
 .bonus .end { margin: 0; font-size: .95rem; }
-.stamp.big { width: 96px; height: 96px; }
-.stamp.big b { font-size: 1rem; }
+.stamp.big { width: 116px; height: 116px; }
 .stamp-get { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
 .stamp-get p { margin: 0; font-size: .9rem; line-height: 1.6; }
 .stamp-get .goal { display: block; font-size: .8rem; color: var(--muted); }
 .stamp-get .done { color: var(--stamp); font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) {
   .stamp.press { animation: press .45s cubic-bezier(.2, .9, .3, 1.2); }
-  @keyframes press { 0% { transform: scale(1.8) rotate(-20deg); opacity: 0; } 60% { transform: scale(.92) rotate(-6deg); opacity: 1; } 100% { transform: rotate(-8deg); } }
+  @keyframes press { 0% { transform: scale(1.8) rotate(-20deg); opacity: 0; } 60% { transform: scale(.92) rotate(var(--rot, -6deg)); opacity: 1; } 100% { transform: rotate(var(--rot, -6deg)); } }
 }
 .book-sum { display: flex; align-items: baseline; gap: 8px; }
 .book-sum b { font-family: var(--font-mono); font-size: 2rem; font-variant-numeric: tabular-nums; color: var(--stamp); }
@@ -215,7 +237,36 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .arch .st { font-size: .8rem; color: var(--muted); white-space: nowrap; }
 .arch .st.win { color: var(--hit); font-weight: 700; }
 .arch .st.lose { color: var(--stamp); }
-.stamp-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.stamp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; justify-items: center; }
+.stamp-grid .stamp { width: 88px; height: 88px; }
+/* mini games */
+.mini-menu { display: flex; flex-direction: column; gap: 10px; }
+.mini-card { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 8px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; }
+.mini-card:hover { border-color: var(--line); }
+.mini-card b { font-family: var(--font-display); font-weight: 900; font-size: 1.1rem; }
+.mini-card span { font-size: .88rem; line-height: 1.6; }
+.mini-card small { font-size: .75rem; color: var(--muted); }
+.mini-lead { margin: 0; font-weight: 700; line-height: 1.6; }
+.mini-score { display: flex; justify-content: space-between; align-items: baseline; font-size: .85rem; color: var(--muted); }
+.mini-score b { font-family: var(--font-mono); font-size: 1.4rem; font-variant-numeric: tabular-nums; color: var(--ink); }
+.mini-opts { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mini-opt { font: inherit; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 96px; padding: 12px 8px; border-radius: 8px; border: 2px solid var(--rule); background: var(--bg); color: var(--ink); text-align: center; cursor: pointer; }
+.mini-opt:hover:not(:disabled) { border-color: var(--line); }
+.mini-opt:disabled { cursor: default; }
+.mini-opt b { font-family: var(--font-display); font-weight: 900; font-size: 1.15rem; overflow-wrap: anywhere; }
+.mini-opt small { font-size: .7rem; color: var(--muted); }
+.mini-opt .rk { font-size: .8rem; }
+.mini-opt .rk b { font-family: var(--font-mono); font-size: 1.05rem; }
+.mini-opt.right { border-color: var(--hit); }
+.mini-opt.wrong { border-color: var(--stamp); }
+.mini-opt.dim { opacity: .6; }
+.mini-opt .m { position: absolute; top: 6px; right: 6px; }
+.mini-opt .m .mark { width: 24px; height: 24px; }
+.mini-card:focus-visible, .mini-opt:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
+.mini-opts .judge { border-radius: 8px; }
+.mini-why { margin: 0; font-size: .9rem; line-height: 1.6; }
+.mini-over { display: flex; flex-direction: column; gap: 10px; border-top: 1px dashed var(--rule); padding-top: 12px; }
+.mini-over p { margin: 0; }
 .map-cap { font-size: .75rem; color: var(--muted); padding: 6px 10px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .next b { font-family: var(--font-mono); color: var(--ink); }
 
@@ -229,10 +280,20 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
 }
 </style>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <!-- rubber-stamp look: slightly wobbly edges and patchy ink -->
+  <filter id="inkRough" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="3" result="n2"/>
+    <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 2.3" result="m"/>
+    <feComposite in="d" in2="m" operator="in"/>
+  </filter>
+</defs></svg>
 <div class="wrap">
   <header>
     <h1>ツギハ？</h1>
-    <div class="meta"><button class="howto-btn" id="howtoBtn" type="button">遊び方</button> <button class="howto-btn" id="bookBtn" type="button">スタンプ帳</button> <button class="howto-btn" id="archBtn" type="button">過去問</button> <span id="puzzleNo">No.—</span> <span id="tierTag" class="tier" hidden></span> <span id="modeTag" class="mode-tag" hidden>練習</span></div>
+    <div class="meta"><button class="howto-btn" id="howtoBtn" type="button">遊び方</button> <button class="howto-btn" id="bookBtn" type="button">スタンプ帳</button> <button class="howto-btn" id="archBtn" type="button">過去問</button> <button class="howto-btn" id="miniBtn" type="button">ミニゲーム</button> <span id="puzzleNo">No.—</span> <span id="tierTag" class="tier" hidden></span> <span id="modeTag" class="mode-tag" hidden>練習</span></div>
   </header>
 
   <section class="sign" aria-label="今日の駅">
@@ -246,6 +307,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <span class="r" id="bandR">首都圏版 →</span>
     </div>
     <div class="hints" id="hints"></div>
+    <div class="judge" id="judge" aria-hidden="true"></div>
   </section>
 
   <form class="guess-box" id="form" autocomplete="off">
@@ -280,12 +342,13 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <ol>
         <li>首都圏の駅から、毎日1駅が出題されます。<b>6回以内</b>に当ててください。</li>
         <li>駅名の看板には、駅名の<b>文字数</b>と<b>隣の駅</b>が出ています。ここから考えはじめましょう。</li>
-        <li>駅名を入力すると、正解の駅までの<b>距離</b>と<b>方角</b>が出ます。</li>
+        <li>駅名を入力すると、<b>○</b>（正解）・<b>△</b>（おしい：同じ路線か5km以内）・<b>✕</b>（はずれ）と、正解の駅までの<b>距離</b>と<b>方角</b>が出ます。</li>
         <li>正解の駅と<b>同じ路線</b>が通っていると、路線名が黄色で表示されます。</li>
         <li>外すほどヒントが増えます（3回で鉄道会社、4回でもう一方の隣の駅か路線の数、5回で路線名）。</li>
       </ol>
       <div class="ex">
         <div class="row near">
+          <svg class="mark near" viewBox="0 0 32 32" role="img" aria-label="おしい"><path d="M16 4.5 27.5 25.5h-23z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/></svg>
           <div style="min-width:0"><div class="name">新宿</div>
             <div class="bar"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></div>
             <div class="lines"><span class="chip">JR山手線</span></div>
@@ -310,6 +373,13 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <p class="note">見逃した日の問題を遊べます。過去問の結果は、連続記録や勝率には入りません。正解するとスタンプはもらえます。</p>
       <div class="arch" id="archList"></div>
       <div class="dlg-actions"><button class="btn" type="button" id="archClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="miniDlg" aria-labelledby="miniTitle">
+    <div class="howto-in">
+      <h2 id="miniTitle">ミニゲーム</h2>
+      <div id="miniBody" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div class="dlg-actions"><button class="ghost" type="button" id="miniBack" hidden>ゲームをえらぶ</button><button class="btn" type="button" id="miniClose">閉じる</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="bookDlg" aria-labelledby="bookTitle">
@@ -463,6 +533,23 @@ function startPractice() {
   target = t; guesses = []; done = false; bonus = null; render(); $("guess").focus();
 }
 
+// ---- answer marks ----
+const MARK = {
+  hit: '<circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="4"/>',
+  near: '<path d="M16 4.5 27.5 25.5h-23z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/>',
+  miss: '<path d="M7.5 7.5l17 17m0-17-17 17" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/>',
+};
+const MARK_LABEL = { hit: "正解", near: "おしい", miss: "はずれ" };
+const markOf = r => r.hit ? "hit" : (r.shared.length || r.km < 5) ? "near" : "miss";
+const markSvg = k => `<svg class="mark ${k}" viewBox="0 0 32 32" role="img" aria-label="${MARK_LABEL[k]}">${MARK[k]}</svg>`;
+function judge(k) {
+  const el = $("judge"), sign = el.parentElement;
+  el.innerHTML = markSvg(k) + `<span>${MARK_LABEL[k]}</span>`;
+  el.className = "judge " + k; sign.classList.remove("shake");
+  void el.offsetWidth;
+  el.classList.add("show");
+  if (k === "miss") sign.classList.add("shake");
+}
 function evaluate(g) {
   const km = distKm(g, target), hit = g === target;
   const shared = g.lines.filter(l => target.lines.includes(l));
@@ -518,6 +605,7 @@ function submit(name, raw) {
     if (done) recordStats(st === target);
   }
   render(true);
+  judge(markOf(evaluate(st)));
 }
 
 function recordStats(won) {
@@ -561,8 +649,9 @@ function render(animateLast) {
   let html = "";
   guesses.forEach((g, i) => {
     const r = evaluate(g);
-    const cls = r.hit ? "hit" : (r.shared.length || r.km < 5) ? "near" : "";
+    const mk = markOf(r), cls = mk === "miss" ? "" : mk;
     html += `<div class="row ${cls} ${animateLast && i === guesses.length - 1 ? "new" : ""}">
+      ${markSvg(mk)}
       <div style="min-width:0"><div class="name">${g.name}</div>
         <div class="bar" aria-label="近さ ${r.c}/5">${[0,1,2,3,4].map(k => `<i class="${k < r.c ? "f" : ""}"></i>`).join("")}</div>
         ${r.shared.length && !r.hit ? `<div class="lines">${r.shared.map(l => `<span class="chip">${l}</span>`).join("")}</div>` : ""}
@@ -816,7 +905,79 @@ function lineProgress() {
   return [...by.values()];
 }
 const fmtDay = k => k ? k.slice(5).replace("-", "/") : "";
-const stampHtml = (name, day, cls = "") => `<div class="stamp ${cls}"><b>${escHtml(name)}</b><small>${escHtml(fmtDay(day))}</small></div>`;
+// Each station's stamp is drawn from its data: the picture comes from a word in its name
+// (川 → waves, 山 → mountains, 神/寺 → torii …), big hubs get a station building, the rest a train.
+const hashStr = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
+const MOTIF_RULES = [
+  [/空港/, "plane"], [/城/, "castle"], [/寺|神|宮|社|大師|稲荷|鳥居/, "torii"], [/大学|学園|学芸|学院/, "school"],
+  [/橋/, "bridge"], [/川|河|浜|港|海|島|津|浦|洲|湊|潮|磯|江|渡|瀬|池|沼|湖|沢|水/, "water"],
+  [/桜|梅|花|菊|藤|萩|椿/, "flower"], [/山|峰|岳|峠|丘|台|坂|高尾/, "mountain"],
+  [/森|林|木|松|竹|柳|杉|緑|葉|草|野|原|園|田/, "tree"],
+];
+function motifOf(st) {
+  const n = st.name.replace(/（.*）$/, "");
+  for (const [re, m] of MOTIF_RULES) if (re.test(n)) return m;
+  if (st.rank <= 40 || st.lines.length >= 4) return st.lines.length >= 4 ? "hub" : "city";
+  return ["train", "trainside", "house"][hashStr(st.name) % 3];
+}
+const PAPER = "var(--surface)";
+const rects = (list, fill) => list.map(([x, y, w, h, r]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"${r ? ` rx="${r}"` : ""} fill="${fill}"/>`).join("");
+const ground = y => `<path d="M24 ${y}h52" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
+const waves = (y0, n) => `<path d="${Array.from({ length: n }, (_, i) => `M24 ${y0 + i * 8}q6.5-6 13 0t13 0 13 0 13 0`).join("")}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`;
+const MOTIF_SVG = {
+  train: () => rects([[37, 27, 26, 31, 7]], "currentColor") + rects([[41, 31, 18, 11, 2]], PAPER)
+    + `<circle cx="43" cy="51" r="2.4" fill="${PAPER}"/><circle cx="57" cy="51" r="2.4" fill="${PAPER}"/><path d="M41 58l-7 4m25-4 7 4M27 62h46" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
+  trainside: () => `<path d="M24 37h42q10 0 10 10v7H24z" fill="currentColor"/>` + rects([[28, 41, 6, 6, 1], [37, 41, 6, 6, 1], [46, 41, 6, 6, 1], [55, 41, 6, 6, 1], [66, 41, 6, 5, 1]], PAPER)
+    + [31, 41, 59, 69].map(x => `<circle cx="${x}" cy="56" r="3.2" fill="currentColor" stroke="${PAPER}" stroke-width="1.2"/>`).join("") + ground(60.5),
+  house: () => `<path d="M24 38l26-12 26 12z" fill="currentColor"/>` + rects([[29, 38, 42, 21]], "currentColor")
+    + rects([[33, 42, 9, 7, 1], [58, 42, 9, 7, 1], [45, 45, 10, 14, 1]], PAPER) + `<circle cx="50" cy="33" r="2.6" fill="${PAPER}"/>` + ground(60),
+  city: () => {
+    const b = [[25, 42, 9, 18], [36, 30, 10, 30], [48, 37, 8, 23], [58, 25, 10, 35], [70, 41, 7, 19]];
+    let w = [];
+    for (const [x, y, bw, bh] of b) for (let yy = y + 3; yy < y + bh - 4; yy += 5) for (let xx = x + 2; xx + 2.5 < x + bw - 1; xx += 4) w.push([xx, yy, 2.4, 2.8]);
+    return rects(b, "currentColor") + rects(w, PAPER) + ground(60);
+  },
+  hub: () => rects([[22, 43, 56, 17], [43, 30, 14, 13]], "currentColor") + `<path d="M21 44l4-5h50l4 5zM41 31q9-12 18 0z" fill="currentColor"/>`
+    + `<circle cx="50" cy="36.5" r="3.4" fill="${PAPER}"/>` + rects([[26, 47, 5, 7, 2], [34, 47, 5, 7, 2], [61, 47, 5, 7, 2], [69, 47, 5, 7, 2], [45, 48, 10, 12, 4]], PAPER),
+  mountain: () => `<path d="M22 60 39 33l8 11 12-17 19 33z" fill="currentColor"/><path d="M59 27l-6.4 9 3.2-1 3.2 3 3.2-3 3 1z" fill="${PAPER}"/><circle cx="30" cy="30" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/>`,
+  water: () => `<path d="M42 34h17l-4 4.5h-9z M51 32.5V20l8.5 11.5z" fill="currentColor"/>` + waves(44, 3),
+  bridge: () => {
+    const hang = [34, 42, 50, 58, 66].map(x => { const t = (x - 26) / 48, y = 46 - 48 * t * (1 - t); return `M${x} ${y.toFixed(1)}V46`; }).join("");
+    return `<path d="M26 46Q50 22 74 46" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="${hang}" stroke="currentColor" stroke-width="1.4"/><path d="M21 46h58" stroke="currentColor" stroke-width="3.4"/>`
+      + rects([[30, 46, 4, 10], [66, 46, 4, 10]], "currentColor") + `<path d="M24 59q6.5-6 13 0t13 0 13 0 13 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`;
+  },
+  flower: () => {
+    let p = "";
+    for (let i = 0; i < 5; i++) { const a = -90 + 72 * i, r = a * Math.PI / 180; p += `<ellipse cx="${(50 + 8.5 * Math.cos(r)).toFixed(1)}" cy="${(42 + 8.5 * Math.sin(r)).toFixed(1)}" rx="5.6" ry="8" transform="rotate(${a + 90} ${(50 + 8.5 * Math.cos(r)).toFixed(1)} ${(42 + 8.5 * Math.sin(r)).toFixed(1)})" fill="currentColor"/>`; }
+    return p + `<circle cx="50" cy="42" r="3.4" fill="${PAPER}"/><circle cx="29" cy="31" r="2.2" fill="currentColor"/><circle cx="72" cy="54" r="2.6" fill="currentColor"/><circle cx="70" cy="28" r="1.6" fill="currentColor"/>`;
+  },
+  tree: () => `<path d="M36 28 25 50h22zM61 24 48 50h26z" fill="currentColor"/>` + rects([[34.5, 50, 3, 9], [59.5, 50, 3, 9]], "currentColor") + `<circle cx="74" cy="55" r="3.5" fill="currentColor"/>` + ground(59),
+  torii: () => `<path d="M21 29q29 6 58 0v5q-29 6-58 0z" fill="currentColor"/>` + rects([[29, 40, 42, 3.5], [33, 35, 4.6, 25], [62.4, 35, 4.6, 25], [47.5, 35, 5, 6]], "currentColor") + ground(60),
+  school: () => `<path d="M24 41 50 28l26 13z" fill="currentColor"/><rect x="29.2" y="41" width="41.6" height="18" fill="none" stroke="currentColor" stroke-width="2.4"/>`
+    + `<circle cx="50" cy="36" r="3" fill="${PAPER}"/>` + rects([[33, 45, 5, 5], [41, 45, 5, 5], [54, 45, 5, 5], [62, 45, 5, 5], [46, 49, 8, 10]], "currentColor") + ground(60),
+  plane: () => `<path d="M23 44q0-3.5 6-3.5h35q11 0 13 3.5-2 3.5-13 3.5H29q-6 0-6-3.5z M46 41 37 26h5.5l14 15z M46 47l-9 13h5.5l14-13z M27 41l-3-8h4.5l6.5 8z" fill="currentColor"/>` + rects([[60, 42, 2.5, 2.5], [65, 42, 2.5, 2.5], [70, 42, 2.5, 2.5]], PAPER),
+  castle: () => `<path d="M27 60l4-12h38l4 12zM31 41q19-6 38 0l-5-7H36zM37 30q13-5 26 0l-5-6H42z" fill="currentColor"/>` + rects([[36, 40, 28, 8], [41, 29, 18, 6]], "currentColor")
+    + rects([[40, 42.5, 4, 3], [48, 42.5, 4, 3], [56, 42.5, 4, 3], [47.5, 51, 5, 9, 2]], PAPER),
+};
+function frameSvg(kind) {
+  const ring = (r, w) => kind === 0 ? `<circle cx="50" cy="50" r="${r}"` : kind === 1 ? `<rect x="${50 - r}" y="${50 - r}" width="${2 * r}" height="${2 * r}" rx="${r * .3}"`
+    : `<polygon points="${Array.from({ length: 8 }, (_, i) => { const a = (22.5 + 45 * i) * Math.PI / 180; return `${(50 + r * 1.04 * Math.cos(a)).toFixed(1)},${(50 + r * 1.04 * Math.sin(a)).toFixed(1)}`; }).join(" ")}"`;
+  return `${ring(46, 3.4)} fill="none" stroke="currentColor" stroke-width="3.4"/>${ring(41, 1.2)} fill="none" stroke="currentColor" stroke-width="1.2"/>`;
+}
+const stationByName = name => S.find(s => s.name === name);
+function stampHtml(name, day, cls = "") {
+  const st = stationByName(name) || { name, lines: [], rank: 999 };
+  const h = hashStr(name), gold = /\bgold\b/.test(cls);
+  const base = name.replace(/（.*）$/, ""), fs = Math.min(15, 62 / [...base].length);
+  const top = gold ? "★ 金スタンプ ★" : [...(st.lines[h % Math.max(1, st.lines.length)] || "")].slice(0, 8).join("");
+  const svg = `<svg viewBox="0 0 100 100" role="img" aria-label="${escHtml(name)}駅のスタンプ${gold ? "（金）" : ""}"><g filter="url(#inkRough)" fill="currentColor">`
+    + frameSvg((h >>> 4) % 3)
+    + `<text class="tp" x="50" y="24" text-anchor="middle" font-size="6">${escHtml(top)}</text>`
+    + `<g transform="translate(50 44) scale(.9) translate(-50 -43)">${MOTIF_SVG[motifOf(st)]()}</g>`
+    + `<text class="nm" x="50" y="${(71.5 + fs * .36).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}">${escHtml(base)}</text>`
+    + `<text class="dt" x="50" y="86.5" text-anchor="middle" font-size="6.2">${escHtml(fmtDay(day))}</text></g></svg>`;
+  return `<div class="stamp ${cls}" data-ink="${h % 5}" style="--rot:${(h >>> 8) % 15 - 9}deg">${svg}</div>`;
+}
 function renderStampGet(won) {
   const box = $("stampGet");
   if (!won) { box.innerHTML = ""; return; }
@@ -943,6 +1104,107 @@ function openArchive() {
 }
 $("archBtn").addEventListener("click", openArchive);
 $("archClose").addEventListener("click", () => closeDlg("archDlg"));
+
+// ---- mini games: endless quizzes built from the station data, played until the first miss ----
+// ハイ＆ロー takes the "which is bigger?" format; 仲間はずれ takes the odd-one-out format.
+const MINI = {
+  hl: { title: "乗り降りハイ＆ロー", lead: "1日の乗り降りが多いのはどっちの駅？", menu: "2つの駅のうち、利用者が多いほうをタップ。当たると右の駅が次の問題に残ります。" },
+  odd: { title: "仲間はずれ駅", lead: "3つは同じ路線の駅です。仲間はずれの1駅はどれ？", menu: "4つの駅のうち、1つだけ路線がちがう駅を探します。" },
+};
+let mini = null;
+const miniBest = () => ({ hl: 0, odd: 0, ...store.get("ekiate-mini", {}) });
+const rndOf = a => a[Math.floor(Math.random() * a.length)];
+const mixR = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function hlQuestion(keep) {
+  // better-known stations first; the rank gap shrinks as the streak grows
+  const maxRank = Math.min(700, 120 + mini.streak * 40), gap = Math.max(5, 80 - mini.streak * 8);
+  const pool = S.filter(s => s.rank <= maxRank);
+  const a = keep || rndOf(pool);
+  const close = pool.filter(s => s !== a && Math.abs(s.rank - a.rank) >= gap && Math.abs(s.rank - a.rank) <= gap * 3 + 30);
+  const b = rndOf(close.length ? close : pool.filter(s => s !== a));
+  return { opts: [a, b], ans: a.rank < b.rank ? 0 : 1, why: `${a.name}は首都圏${a.rank}位、${b.name}は${b.rank}位です。` };
+}
+function oddQuestion() {
+  const pool = S.filter(s => s.rank <= Math.min(900, 200 + mini.streak * 60));
+  for (let tries = 0; tries < 300; tries++) {
+    const seed = rndOf(pool), line = rndOf(seed.lines);
+    const same = pool.filter(s => s !== seed && s.lines.includes(line));
+    if (same.length < 2) continue;
+    const three = [seed, ...mixR(same).slice(0, 2)];
+    const c = { lat: three.reduce((t, x) => t + x.lat, 0) / 3, lon: three.reduce((t, x) => t + x.lon, 0) / 3 };
+    // a nearby station that shares no line with two of the three, so only one answer works
+    const odd = mixR(pool.filter(s => !s.lines.includes(line) && !three.includes(s) && distKm(c, s) < 12))
+      .find(s => !s.lines.some(l => three.filter(t => t.lines.includes(l)).length >= 2));
+    if (!odd) continue;
+    const opts = mixR([...three, odd]);
+    return { opts, ans: opts.indexOf(odd), why: `仲間はずれは${odd.name}。ほかの3駅は${line}の駅です。` };
+  }
+  return null;
+}
+function startMini(g) {
+  mini = { g, streak: 0, startBest: miniBest()[g], picked: null, flash: null };
+  mini.q = g === "hl" ? hlQuestion() : oddQuestion();
+  renderMini();
+  $("miniBody").querySelector(".mini-opt")?.focus();
+}
+function miniShareText() { return `ツギハ？ ${MINI[mini.g].title} 🔥${mini.streak}連続\n${GAME_URL}`; }
+function renderMini() {
+  const box = $("miniBody");
+  $("miniBack").hidden = !mini;
+  if (!mini) {
+    const b = miniBest();
+    $("miniTitle").textContent = "ミニゲーム";
+    box.innerHTML = `<div class="mini-menu">${Object.entries(MINI).map(([k, g]) => `<button type="button" class="mini-card" data-g="${k}"><b>${g.title}</b><span>${g.menu}</span><small>外れるまで続きます・自己ベスト ${b[k]}連続</small></button>`).join("")}</div>
+      <p class="note">ミニゲームの記録は、毎日の問題の成績やスタンプには入りません。</p>`;
+    box.querySelectorAll(".mini-card").forEach(c => c.addEventListener("click", () => startMini(c.dataset.g)));
+    return;
+  }
+  const g = MINI[mini.g], q = mini.q, answered = mini.picked != null, over = answered && mini.picked !== q.ans;
+  $("miniTitle").textContent = g.title;
+  if (!q) { box.innerHTML = `<p class="note">問題を作れませんでした。もう一度えらんでください。</p>`; return; }
+  let h = `<p class="mini-lead">${g.lead}</p><div class="mini-score"><span>連続 <b>${mini.streak}</b></span><span>自己ベスト ${miniBest()[mini.g]}連続</span></div>`;
+  h += `<div class="mini-opts">${q.opts.map((s, k) => {
+    const right = k === q.ans, mine = k === mini.picked;
+    const lines = mini.g === "hl" || answered ? `<small>${escHtml(s.lines.slice(0, 2).join("・"))}${s.lines.length > 2 ? " ほか" : ""}</small>` : "";
+    const rank = mini.g !== "hl" ? "" : (k === 0 || answered) ? `<span class="rk">首都圏 <b>${s.rank}</b> 位</span>` : `<span class="rk">首都圏 <b>？</b> 位</span>`;
+    const mark = answered && (right || mine) ? `<span class="m">${markSvg(right ? "hit" : "miss")}</span>` : "";
+    return `<button type="button" class="mini-opt ${answered ? (right ? "right" : mine ? "wrong" : "dim") : ""}" data-k="${k}" ${answered ? "disabled" : ""}><b>${escHtml(s.name)}</b>${lines}${rank}${mark}</button>`;
+  }).join("")}${mini.flash ? `<div class="judge ${mini.flash} show" aria-hidden="true">${markSvg(mini.flash)}<span>${mini.flash === "hit" ? "正解" : "はずれ"}</span></div>` : ""}</div>`;
+  mini.flash = null;
+  if (answered) h += `<p class="mini-why" role="status">${over ? "残念…" : "正解！"} ${escHtml(q.why)}</p>`;
+  if (answered && !over) h += `<div class="actions"><button class="btn" type="button" id="miniNext">次の問題</button></div>`;
+  if (over) {
+    const best = mini.streak > mini.startBest;
+    h += `<div class="mini-over"><p><b>${mini.streak}連続</b>で終了！${best ? " 自己ベスト更新です。" : ""}</p>
+      <div class="share-text">${escHtml(miniShareText())}</div>
+      <div class="actions"><button class="btn" type="button" id="miniCopy">結果をコピー</button><a class="btn link" id="miniX" href="https://x.com/intent/post?text=${encodeURIComponent(miniShareText())}" target="_blank" rel="noopener">Xでポスト</a><button class="ghost" type="button" id="miniAgain">もう一度</button></div></div>`;
+  }
+  box.innerHTML = h;
+  box.querySelectorAll(".mini-opt:not(:disabled)").forEach(b => b.addEventListener("click", () => pickMini(+b.dataset.k)));
+  $("miniNext")?.addEventListener("click", () => {
+    mini.q = mini.g === "hl" ? hlQuestion(mini.q.opts[1]) : oddQuestion(); mini.picked = null;
+    renderMini(); box.querySelector(".mini-opt")?.focus();
+  });
+  $("miniAgain")?.addEventListener("click", () => startMini(mini.g));
+  $("miniCopy")?.addEventListener("click", e => {
+    const btn = e.currentTarget;
+    try { navigator.clipboard.writeText(miniShareText()).then(() => { btn.textContent = "コピーしました"; setTimeout(() => btn.textContent = "結果をコピー", 1800); }); } catch {}
+  });
+}
+function pickMini(k) {
+  mini.picked = k;
+  const ok = k === mini.q.ans;
+  mini.flash = ok ? "hit" : "miss";
+  if (ok) {
+    mini.streak++;
+    const b = miniBest(); if (mini.streak > b[mini.g]) { b[mini.g] = mini.streak; store.set("ekiate-mini", b); }
+  }
+  renderMini();
+  ($("miniNext") || $("miniAgain"))?.focus();
+}
+$("miniBtn").addEventListener("click", () => { mini = null; renderMini(); openDlg("miniDlg"); });
+$("miniBack").addEventListener("click", () => { mini = null; renderMini(); });
+$("miniClose").addEventListener("click", () => closeDlg("miniDlg"));
 
 // ---- how to play: shown on the first visit, and from the header button ----
 function showHowto() { const d = $("howto"); if (d.showModal) { try { d.showModal(); } catch { d.setAttribute("open", ""); } } else d.setAttribute("open", ""); }
