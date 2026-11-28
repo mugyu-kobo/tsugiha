@@ -273,6 +273,12 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 }
 .stamp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; justify-items: center; }
 .stamp-grid .stamp { width: 88px; height: 88px; }
+/* sound settings */
+.sound-set { display: flex; flex-direction: column; gap: 12px; }
+.sound-set label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.sound-set input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--line); flex: none; }
+.sound-set span { display: flex; flex-direction: column; gap: 2px; }
+.sound-set small { font-size: .78rem; color: var(--muted); line-height: 1.5; }
 /* weekend reading quiz */
 .special-banner { font: inherit; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 8px; border: 2px solid var(--near); background: var(--surface); color: var(--ink); cursor: pointer; }
 .special-banner:hover { background: var(--bg); }
@@ -372,7 +378,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
 <div class="wrap">
   <header>
     <h1>ツギハ？</h1>
-    <div class="meta"><button class="howto-btn" id="howtoBtn" type="button">遊び方</button> <button class="howto-btn" id="bookBtn" type="button">スタンプ帳</button> <button class="howto-btn" id="archBtn" type="button">過去問</button> <button class="howto-btn" id="miniBtn" type="button">ミニゲーム</button> <span id="puzzleNo">No.—</span> <span id="tierTag" class="tier" hidden></span> <span id="modeTag" class="mode-tag" hidden>練習</span></div>
+    <div class="meta"><button class="howto-btn" id="howtoBtn" type="button">遊び方</button> <button class="howto-btn" id="bookBtn" type="button">スタンプ帳</button> <button class="howto-btn" id="archBtn" type="button">過去問</button> <button class="howto-btn" id="miniBtn" type="button">ミニゲーム</button> <button class="howto-btn" id="soundBtn" type="button" aria-label="音と振動の設定">🔊</button> <span id="puzzleNo">No.—</span> <span id="tierTag" class="tier" hidden></span> <span id="modeTag" class="mode-tag" hidden>練習</span></div>
   </header>
   <button class="special-banner" id="nanBanner" type="button" hidden><span class="sp-tag">土日限定</span><span class="sp-main"><b>難読駅スペシャル</b><small id="nanBannerSub">読めそうで読めない駅名、5問に挑戦</small></span><span aria-hidden="true">›</span></button>
 
@@ -460,6 +466,17 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <p class="note">見逃した日の問題を遊べます。過去問の結果は、連続記録や勝率には入りません。正解するとスタンプはもらえます。</p>
       <div class="arch" id="archList"></div>
       <div class="dlg-actions"><button class="btn" type="button" id="archClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="soundDlg" aria-labelledby="soundTitle">
+    <div class="howto-in">
+      <h2 id="soundTitle">音と振動</h2>
+      <div class="sound-set">
+        <label><input type="checkbox" id="setSfx"> <span><b>効果音</b><small>正解・はずれ・スタンプのときに鳴ります。iPhoneはマナーモード中は鳴りません。</small></span></label>
+        <label><input type="checkbox" id="setVib"> <span><b>振動</b><small>Androidのスマホで震えます。iPhoneはブラウザが振動に対応していないため、震えません。</small></span></label>
+        <label id="setBgmRow" hidden><input type="checkbox" id="setBgm"> <span><b>BGM</b><small>ゆったりした音楽を流します。最初は切ってあります。音楽：「Morning Commute」（Sunoで制作）</small></span></label>
+      </div>
+      <div class="dlg-actions"><button class="ghost" type="button" id="soundTest">試しに鳴らす</button><button class="btn" type="button" id="soundClose">閉じる</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="nanDlg" aria-labelledby="nanTitle">
@@ -655,6 +672,47 @@ function startPractice() {
   target = t; guesses = []; done = false; bonus = null; render(); $("guess").focus();
 }
 
+// ---- sound and vibration: short sounds made in the browser (no files), settings kept on this device ----
+const SOUND_DEFAULT = { sfx: true, vib: true, bgm: false };
+const soundSet = () => ({ ...SOUND_DEFAULT, ...store.get("ekiate-sound", {}) });
+let actx = null;
+function audio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    // "ambient" on iPhone: follows the silent switch and does not stop other music
+    try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch {}
+    actx = new AC();
+  }
+  if (actx.state === "suspended") actx.resume().catch(() => {});
+  return actx;
+}
+function tone(freq, start, dur, { type = "sine", vol = .18, to = null } = {}) {
+  const a = audio(); if (!a) return;
+  const t0 = a.currentTime + start, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + .02);
+}
+const SFX = {
+  hit: () => { tone(1046.5, 0, .22); tone(1318.5, .1, .22); tone(1568, .2, .4); },                       // ピンポン↑
+  near: () => { tone(784, 0, .16, { vol: .14 }); tone(988, .12, .2, { vol: .14 }); },
+  miss: () => { tone(220, 0, .22, { type: "square", vol: .07, to: 150 }); },                               // ブッ
+  win: () => [523.3, 659.3, 784, 1046.5, 784, 1046.5].forEach((f, i) => tone(f, i * .11, i === 5 ? .5 : .16, { type: "triangle", vol: .16 })),
+  lose: () => { tone(392, 0, .25, { type: "triangle", vol: .12 }); tone(330, .22, .25, { type: "triangle", vol: .12 }); tone(262, .44, .5, { type: "triangle", vol: .12 }); },
+  stamp: () => { tone(180, 0, .18, { vol: .3, to: 70 }); tone(2400, 0, .03, { type: "triangle", vol: .05 }); }, // ポン
+  fanfare: () => [[784, 0], [784, .12], [784, .24], [1046.5, .36], [988, .6], [1046.5, .72], [1318.5, .84]].forEach(([f, t], i) => tone(f, t, i === 6 ? .6 : .14, { type: "triangle", vol: .15 })),
+};
+const VIB = { hit: [30, 40, 30], near: [25], miss: [120], win: [40, 60, 40, 60, 120], lose: [200], stamp: [20], fanfare: [30, 50, 30, 50, 30, 50, 150] };
+function feel(name, delay = 0) {
+  const st = soundSet();
+  const go = () => {
+    if (st.sfx && SFX[name]) try { SFX[name](); } catch {}
+    if (st.vib && navigator.vibrate && VIB[name]) try { navigator.vibrate(VIB[name]); } catch {}
+  };
+  delay ? setTimeout(go, delay) : go();
+}
+
 // ---- answer marks ----
 const MARK = {
   hit: '<circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="4"/>',
@@ -665,6 +723,7 @@ const MARK_LABEL = { hit: "正解", near: "おしい", miss: "はずれ" };
 const markOf = r => r.hit ? "hit" : (r.shared.length || r.km < 5) ? "near" : "miss";
 const markSvg = k => `<svg class="mark ${k}" viewBox="0 0 32 32" role="img" aria-label="${MARK_LABEL[k]}">${MARK[k]}</svg>`;
 function judge(k) {
+  feel(k);
   const el = $("judge"), sign = el.parentElement;
   el.innerHTML = markSvg(k) + `<span>${MARK_LABEL[k]}</span>`;
   el.className = "judge " + k; sign.classList.remove("shake");
@@ -728,6 +787,8 @@ function submit(name, raw) {
   }
   render(true);
   judge(markOf(evaluate(st)));
+  if (st === target) { feel("win", 380); feel("stamp", 1150); }
+  else if (done) feel("lose", 350);
   if (guesses.length === 1) track("puzzle_start", { mode, tier: curTier() });
   if (done) track("puzzle_complete", { mode, tier: curTier(), won: st === target ? "yes" : "no", guesses: guesses.length });
 }
@@ -1123,11 +1184,13 @@ function renderStampGet(won) {
   if (newLines.length) {
     reward += `<div class="reward pop">${badgeHtml(newLines[0], true)}<p><b>路線バッジをゲット！</b><br>${newLines.map(e => escHtml(e.line)).join("・")}の駅をすべて集めました。スタンプ帳で見られます。</p></div>`;
     newLines.forEach(e => track("line_complete", { line: e.line }));
+    feel("fanfare", 1700);
   }
   if (titleUp) {
     const t = titleFor(cnt).name;
     reward += `<div class="reward pop"><span class="title-chip">${escHtml(t)}</span><p><b>称号アップ！</b><br>スタンプ${cnt}駅で「${escHtml(t)}」になりました。</p></div>`;
     track("title_up", { title: t, stamps: cnt });
+    if (!newLines.length) feel("fanfare", 1700);
   }
   box.innerHTML = `<div class="stamp-get">${stampHtml(target.name, me ? me.last : todayKey(), "big" + (fresh ? " press" : "") + (me && me.gold ? " gold" : ""))}
     <p>${head}${newLines.length ? "" : complete.map(e => `<span class="goal done">${escHtml(e.line)}の駅をすべて集めました！</span>`).join("")}${next ? `<span class="goal">${escHtml(next.line)}はあと${next.total - next.have}駅でコンプリート</span>` : ""}</p></div>${reward}`;
@@ -1222,6 +1285,7 @@ function renderBonus() {
 }
 function answerBonus(k) {
   bonus.picks.push(k);
+  feel(k === bonus.qs[bonus.picks.length - 1].ans ? "hit" : "miss");
   if (mode === "daily") store.set("ekiate-bonus", { key: todayKey(), for: bonus.for, picks: bonus.picks });
   if (bonus.picks.length === bonus.qs.length && bonus.picks.every((p, i) => p === bonus.qs[i].ans) && guesses.includes(target)) {
     const all = stamps(); if (all[target.name]) { all[target.name].gold = true; store.set("ekiate-stamps", all); }
@@ -1325,7 +1389,7 @@ function renderNan() {
 function pickNan(k) {
   const n = nanState(), i = n.view;
   if (n.picks.length !== i) return;
-  n.picks.push(k); n.flash = k === n.qs[i].ans ? "hit" : "miss";
+  n.picks.push(k); n.flash = k === n.qs[i].ans ? "hit" : "miss"; feel(n.flash);
   store.set("ekiate-nandoku", { key: n.key, picks: n.picks });
   if (n.picks.length === 5) {
     const score = n.picks.filter((p, j) => p === n.qs[j].ans).length;
@@ -1436,7 +1500,7 @@ function renderMini() {
 function pickMini(k) {
   mini.picked = k;
   const ok = k === mini.q.ans;
-  mini.flash = ok ? "hit" : "miss";
+  mini.flash = ok ? "hit" : "miss"; feel(mini.flash);
   if (!ok) track("mini_game_end", { game: mini.g, streak: mini.streak });
   if (ok) {
     mini.streak++;
@@ -1577,6 +1641,37 @@ $("remindGcal").addEventListener("click", markAdded);
 $("remindBtn").addEventListener("click", openRemind);
 $("remindBtn2").addEventListener("click", openRemind);
 $("remindClose").addEventListener("click", () => closeDlg("remindDlg"));
+
+// ---- background music: "Morning Commute" made with Suno (Pro plan), off until the player turns it on ----
+let bgmEl = null;
+function applyBgm() {
+  const on = soundSet().bgm;
+  if (on && !bgmEl) { bgmEl = new Audio("bgm/morning-commute.m4a"); bgmEl.loop = true; bgmEl.volume = .3; bgmEl.preload = "auto"; }
+  if (!bgmEl) return;
+  if (on && !document.hidden) bgmEl.play().catch(() => {}); else bgmEl.pause();
+}
+document.addEventListener("visibilitychange", applyBgm);
+// browsers start music only after a tap, so a saved "on" starts at the first tap of the visit
+document.addEventListener("pointerdown", function firstTap() { if (soundSet().bgm) applyBgm(); document.removeEventListener("pointerdown", firstTap); });
+$("setBgmRow").hidden = false;
+
+// ---- sound settings dialog ----
+function openSound() {
+  const st = soundSet();
+  $("setSfx").checked = st.sfx; $("setVib").checked = st.vib; $("setBgm").checked = st.bgm;
+  openDlg("soundDlg");
+}
+function saveSound() {
+  const st = { sfx: $("setSfx").checked, vib: $("setVib").checked, bgm: $("setBgm").checked };
+  store.set("ekiate-sound", st);
+  $("soundBtn").textContent = st.sfx || st.bgm ? "🔊" : "🔇";
+  if (typeof applyBgm === "function") applyBgm();
+}
+["setSfx", "setVib", "setBgm"].forEach(id => $(id).addEventListener("change", saveSound));
+$("soundBtn").addEventListener("click", openSound);
+$("soundTest").addEventListener("click", () => { audio(); feel("hit"); feel("stamp", 700); });
+$("soundClose").addEventListener("click", () => closeDlg("soundDlg"));
+$("soundBtn").textContent = soundSet().sfx || soundSet().bgm ? "🔊" : "🔇";
 
 // ---- how to play: shown on the first visit, and from the header button ----
 function showHowto() { const d = $("howto"); if (d.showModal) { try { d.showModal(); } catch { d.setAttribute("open", ""); } } else d.setAttribute("open", ""); }

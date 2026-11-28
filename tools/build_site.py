@@ -67,6 +67,7 @@ for f in ("stations.json", "terms.md"):
     shutil.copy(os.path.join(ROOT, f), OUT)
 shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(OUT, "assets"))
 shutil.copytree(os.path.join(ROOT, "stamps"), os.path.join(OUT, "stamps"))  # stamp pictures (drawn with Google Gemini)
+shutil.copytree(os.path.join(ROOT, "bgm"), os.path.join(OUT, "bgm"))  # background music (made with Suno); fetched only when turned on, not cached for offline
 stamp_files = json.dumps(["stamps/" + f for f in sorted(os.listdir(os.path.join(ROOT, "stamps"))) if f.endswith(".png")])
 open(os.path.join(OUT, ".nojekyll"), "w").close()
 
@@ -105,7 +106,8 @@ const FILES = ["./", "index.html", "stations.json", "terms.md", "manifest.webman
 self.addEventListener("install", e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); }});
 self.addEventListener("activate", e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 self.addEventListener("fetch", e => {{
-  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  // music streams straight from the network (media uses range requests, which the cache cannot store)
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin || new URL(e.request.url).pathname.includes("/bgm/")) return;
   e.respondWith(fetch(e.request).then(r => {{ const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; }}).catch(() => caches.match(e.request, {{ ignoreSearch: true }})));
 }});
 """
