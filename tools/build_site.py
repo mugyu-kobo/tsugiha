@@ -66,6 +66,8 @@ open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(head + page +
 for f in ("stations.json", "terms.md"):
     shutil.copy(os.path.join(ROOT, f), OUT)
 shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(OUT, "assets"))
+shutil.copytree(os.path.join(ROOT, "stamps"), os.path.join(OUT, "stamps"))  # stamp pictures (drawn with Google Gemini)
+stamp_files = json.dumps(["stamps/" + f for f in sorted(os.listdir(os.path.join(ROOT, "stamps"))) if f.endswith(".png")])
 open(os.path.join(OUT, ".nojekyll"), "w").close()  # serve files as they are on GitHub Pages
 
 manifest = {
@@ -82,7 +84,7 @@ json.dump(manifest, open(os.path.join(OUT, "manifest.webmanifest"), "w", encodin
 
 # offline cache: always try the network first so a new day's puzzle and fixes arrive, fall back to the cache offline
 sw = f"""const CACHE = "ekiate-{version}";
-const FILES = ["./", "index.html", "stations.json", "terms.md", "manifest.webmanifest", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
+const FILES = ["./", "index.html", "stations.json", "terms.md", "manifest.webmanifest", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"].concat({stamp_files});
 self.addEventListener("install", e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); }});
 self.addEventListener("activate", e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 self.addEventListener("fetch", e => {{

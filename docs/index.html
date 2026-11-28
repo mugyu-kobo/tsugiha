@@ -309,6 +309,23 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 2.3" result="m"/>
     <feComposite in="d" in2="m" operator="in"/>
   </filter>
+  <!-- stamp pictures drawn with Google Gemini, used as masks so each stamp takes its own ink colour -->
+  <mask id="m-train" maskContentUnits="objectBoundingBox"><image href="stamps/train.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-trainside" maskContentUnits="objectBoundingBox"><image href="stamps/trainside.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-house" maskContentUnits="objectBoundingBox"><image href="stamps/house.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-city" maskContentUnits="objectBoundingBox"><image href="stamps/city.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-hub" maskContentUnits="objectBoundingBox"><image href="stamps/hub.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-mountain" maskContentUnits="objectBoundingBox"><image href="stamps/mountain.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-water" maskContentUnits="objectBoundingBox"><image href="stamps/water.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-bridge" maskContentUnits="objectBoundingBox"><image href="stamps/bridge.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-flower" maskContentUnits="objectBoundingBox"><image href="stamps/flower.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-tree" maskContentUnits="objectBoundingBox"><image href="stamps/tree.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-torii" maskContentUnits="objectBoundingBox"><image href="stamps/torii.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-school" maskContentUnits="objectBoundingBox"><image href="stamps/school.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-plane" maskContentUnits="objectBoundingBox"><image href="stamps/plane.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-castle" maskContentUnits="objectBoundingBox"><image href="stamps/castle.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-sl" maskContentUnits="objectBoundingBox"><image href="stamps/sl.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
+  <mask id="m-platform" maskContentUnits="objectBoundingBox"><image href="stamps/platform.png" width="1" height="1" preserveAspectRatio="xMidYMid meet"/></mask>
 </defs></svg>
 <div class="wrap">
   <header>
@@ -925,7 +942,7 @@ function lineProgress() {
   return [...by.values()];
 }
 const fmtDay = k => k ? k.slice(5).replace("-", "/") : "";
-// Each station's stamp is drawn from its data: the picture comes from a word in its name
+// Each station's stamp is built from its data: the picture (stamps/*.png, drawn with Google Gemini) comes from a word in its name
 // (川 → waves, 山 → mountains, 神/寺 → torii …), big hubs get a station building, the rest a train.
 const hashStr = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };
 const MOTIF_RULES = [
@@ -938,47 +955,8 @@ function motifOf(st) {
   const n = st.name.replace(/（.*）$/, "");
   for (const [re, m] of MOTIF_RULES) if (re.test(n)) return m;
   if (st.rank <= 40 || st.lines.length >= 4) return st.lines.length >= 4 ? "hub" : "city";
-  return ["train", "trainside", "house"][hashStr(st.name) % 3];
+  return ["train", "trainside", "house", "sl", "platform"][hashStr(st.name) % 5];
 }
-const PAPER = "var(--surface)";
-const rects = (list, fill) => list.map(([x, y, w, h, r]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"${r ? ` rx="${r}"` : ""} fill="${fill}"/>`).join("");
-const ground = y => `<path d="M24 ${y}h52" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
-const waves = (y0, n) => `<path d="${Array.from({ length: n }, (_, i) => `M24 ${y0 + i * 8}q6.5-6 13 0t13 0 13 0 13 0`).join("")}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`;
-const MOTIF_SVG = {
-  train: () => rects([[37, 27, 26, 31, 7]], "currentColor") + rects([[41, 31, 18, 11, 2]], PAPER)
-    + `<circle cx="43" cy="51" r="2.4" fill="${PAPER}"/><circle cx="57" cy="51" r="2.4" fill="${PAPER}"/><path d="M41 58l-7 4m25-4 7 4M27 62h46" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
-  trainside: () => `<path d="M24 37h42q10 0 10 10v7H24z" fill="currentColor"/>` + rects([[28, 41, 6, 6, 1], [37, 41, 6, 6, 1], [46, 41, 6, 6, 1], [55, 41, 6, 6, 1], [66, 41, 6, 5, 1]], PAPER)
-    + [31, 41, 59, 69].map(x => `<circle cx="${x}" cy="56" r="3.2" fill="currentColor" stroke="${PAPER}" stroke-width="1.2"/>`).join("") + ground(60.5),
-  house: () => `<path d="M24 38l26-12 26 12z" fill="currentColor"/>` + rects([[29, 38, 42, 21]], "currentColor")
-    + rects([[33, 42, 9, 7, 1], [58, 42, 9, 7, 1], [45, 45, 10, 14, 1]], PAPER) + `<circle cx="50" cy="33" r="2.6" fill="${PAPER}"/>` + ground(60),
-  city: () => {
-    const b = [[25, 42, 9, 18], [36, 30, 10, 30], [48, 37, 8, 23], [58, 25, 10, 35], [70, 41, 7, 19]];
-    let w = [];
-    for (const [x, y, bw, bh] of b) for (let yy = y + 3; yy < y + bh - 4; yy += 5) for (let xx = x + 2; xx + 2.5 < x + bw - 1; xx += 4) w.push([xx, yy, 2.4, 2.8]);
-    return rects(b, "currentColor") + rects(w, PAPER) + ground(60);
-  },
-  hub: () => rects([[22, 43, 56, 17], [43, 30, 14, 13]], "currentColor") + `<path d="M21 44l4-5h50l4 5zM41 31q9-12 18 0z" fill="currentColor"/>`
-    + `<circle cx="50" cy="36.5" r="3.4" fill="${PAPER}"/>` + rects([[26, 47, 5, 7, 2], [34, 47, 5, 7, 2], [61, 47, 5, 7, 2], [69, 47, 5, 7, 2], [45, 48, 10, 12, 4]], PAPER),
-  mountain: () => `<path d="M22 60 39 33l8 11 12-17 19 33z" fill="currentColor"/><path d="M59 27l-6.4 9 3.2-1 3.2 3 3.2-3 3 1z" fill="${PAPER}"/><circle cx="30" cy="30" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/>`,
-  water: () => `<path d="M42 34h17l-4 4.5h-9z M51 32.5V20l8.5 11.5z" fill="currentColor"/>` + waves(44, 3),
-  bridge: () => {
-    const hang = [34, 42, 50, 58, 66].map(x => { const t = (x - 26) / 48, y = 46 - 48 * t * (1 - t); return `M${x} ${y.toFixed(1)}V46`; }).join("");
-    return `<path d="M26 46Q50 22 74 46" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="${hang}" stroke="currentColor" stroke-width="1.4"/><path d="M21 46h58" stroke="currentColor" stroke-width="3.4"/>`
-      + rects([[30, 46, 4, 10], [66, 46, 4, 10]], "currentColor") + `<path d="M24 59q6.5-6 13 0t13 0 13 0 13 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`;
-  },
-  flower: () => {
-    let p = "";
-    for (let i = 0; i < 5; i++) { const a = -90 + 72 * i, r = a * Math.PI / 180; p += `<ellipse cx="${(50 + 8.5 * Math.cos(r)).toFixed(1)}" cy="${(42 + 8.5 * Math.sin(r)).toFixed(1)}" rx="5.6" ry="8" transform="rotate(${a + 90} ${(50 + 8.5 * Math.cos(r)).toFixed(1)} ${(42 + 8.5 * Math.sin(r)).toFixed(1)})" fill="currentColor"/>`; }
-    return p + `<circle cx="50" cy="42" r="3.4" fill="${PAPER}"/><circle cx="29" cy="31" r="2.2" fill="currentColor"/><circle cx="72" cy="54" r="2.6" fill="currentColor"/><circle cx="70" cy="28" r="1.6" fill="currentColor"/>`;
-  },
-  tree: () => `<path d="M36 28 25 50h22zM61 24 48 50h26z" fill="currentColor"/>` + rects([[34.5, 50, 3, 9], [59.5, 50, 3, 9]], "currentColor") + `<circle cx="74" cy="55" r="3.5" fill="currentColor"/>` + ground(59),
-  torii: () => `<path d="M21 29q29 6 58 0v5q-29 6-58 0z" fill="currentColor"/>` + rects([[29, 40, 42, 3.5], [33, 35, 4.6, 25], [62.4, 35, 4.6, 25], [47.5, 35, 5, 6]], "currentColor") + ground(60),
-  school: () => `<path d="M24 41 50 28l26 13z" fill="currentColor"/><rect x="29.2" y="41" width="41.6" height="18" fill="none" stroke="currentColor" stroke-width="2.4"/>`
-    + `<circle cx="50" cy="36" r="3" fill="${PAPER}"/>` + rects([[33, 45, 5, 5], [41, 45, 5, 5], [54, 45, 5, 5], [62, 45, 5, 5], [46, 49, 8, 10]], "currentColor") + ground(60),
-  plane: () => `<path d="M23 44q0-3.5 6-3.5h35q11 0 13 3.5-2 3.5-13 3.5H29q-6 0-6-3.5z M46 41 37 26h5.5l14 15z M46 47l-9 13h5.5l14-13z M27 41l-3-8h4.5l6.5 8z" fill="currentColor"/>` + rects([[60, 42, 2.5, 2.5], [65, 42, 2.5, 2.5], [70, 42, 2.5, 2.5]], PAPER),
-  castle: () => `<path d="M27 60l4-12h38l4 12zM31 41q19-6 38 0l-5-7H36zM37 30q13-5 26 0l-5-6H42z" fill="currentColor"/>` + rects([[36, 40, 28, 8], [41, 29, 18, 6]], "currentColor")
-    + rects([[40, 42.5, 4, 3], [48, 42.5, 4, 3], [56, 42.5, 4, 3], [47.5, 51, 5, 9, 2]], PAPER),
-};
 function frameSvg(kind) {
   const ring = (r, w) => kind === 0 ? `<circle cx="50" cy="50" r="${r}"` : kind === 1 ? `<rect x="${50 - r}" y="${50 - r}" width="${2 * r}" height="${2 * r}" rx="${r * .3}"`
     : `<polygon points="${Array.from({ length: 8 }, (_, i) => { const a = (22.5 + 45 * i) * Math.PI / 180; return `${(50 + r * 1.04 * Math.cos(a)).toFixed(1)},${(50 + r * 1.04 * Math.sin(a)).toFixed(1)}`; }).join(" ")}"`;
@@ -993,7 +971,7 @@ function stampHtml(name, day, cls = "") {
   const svg = `<svg viewBox="0 0 100 100" role="img" aria-label="${escHtml(name)}駅のスタンプ${gold ? "（金）" : ""}"><g filter="url(#inkRough)" fill="currentColor">`
     + frameSvg((h >>> 4) % 3)
     + `<text class="tp" x="50" y="24" text-anchor="middle" font-size="6">${escHtml(top)}</text>`
-    + `<g transform="translate(50 44) scale(.9) translate(-50 -43)">${MOTIF_SVG[motifOf(st)]()}</g>`
+    + `<rect x="28" y="24.5" width="44" height="40" mask="url(#m-${motifOf(st)})"/>`
     + `<text class="nm" x="50" y="${(71.5 + fs * .36).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}">${escHtml(base)}</text>`
     + `<text class="dt" x="50" y="86.5" text-anchor="middle" font-size="6.2">${escHtml(fmtDay(day))}</text></g></svg>`;
   return `<div class="stamp ${cls}" data-ink="${h % 5}" style="--rot:${(h >>> 8) % 15 - 9}deg">${svg}</div>`;
@@ -1282,7 +1260,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129042418").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129043413").catch(() => {}));
 </script>
 </body>
 </html>
