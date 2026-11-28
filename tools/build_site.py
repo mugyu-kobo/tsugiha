@@ -32,7 +32,7 @@ head = f"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>{esc(cfg["title"])}</title>
+<title>{esc(cfg.get("page_title", cfg["title"]))}</title>
 <meta name="description" content="{esc(cfg["description"])}">
 <meta name="theme-color" content="#1f7a5c">
 <link rel="manifest" href="manifest.webmanifest">
@@ -41,7 +41,7 @@ head = f"""<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="{esc(cfg["title"])}">
 <meta property="og:type" content="website">
-<meta property="og:title" content="{esc(cfg["title"])}">
+<meta property="og:title" content="{esc(cfg.get("page_title", cfg["title"]))}">
 <meta property="og:description" content="{esc(cfg["description"])}">
 <meta property="og:url" content="{esc(url)}">
 <meta property="og:image" content="{esc(url)}assets/og.png">

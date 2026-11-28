@@ -55,7 +55,7 @@ for size, name in ((512, "icon-512.png"), (192, "icon-192.png"), (180, "apple-to
 W, H = 1200, 630
 im = Image.new("RGB", (W, H), BG)
 d = ImageDraw.Draw(im)
-d.text((80, 70), "エキあて", font=font("W8", 64), fill=INK)
+d.text((80, 70), "ツギハ？", font=font("W8", 64), fill=INK)
 d.text((80, 156), "毎日1駅、首都圏の駅を当てる駅名パズル", font=font("W6", 34), fill=MUTED)
 plate = (80, 250, 1120, 520)
 d.rounded_rectangle(plate, radius=18, fill=SIGN, outline=(213, 217, 211), width=2)

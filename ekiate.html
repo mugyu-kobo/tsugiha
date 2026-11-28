@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>エキあて</title>
+<title>ツギハ？</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -231,7 +231,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
 
 <div class="wrap">
   <header>
-    <h1>エキあて</h1>
+    <h1>ツギハ？</h1>
     <div class="meta"><button class="howto-btn" id="howtoBtn" type="button">遊び方</button> <button class="howto-btn" id="bookBtn" type="button">スタンプ帳</button> <button class="howto-btn" id="archBtn" type="button">過去問</button> <span id="puzzleNo">No.—</span> <span id="tierTag" class="tier" hidden></span> <span id="modeTag" class="mode-tag" hidden>練習</span></div>
   </header>
 
@@ -276,7 +276,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
 
   <dialog class="howto" id="howto" aria-labelledby="howtoTitle">
     <div class="howto-in">
-      <h2 id="howtoTitle">エキあての遊び方</h2>
+      <h2 id="howtoTitle">ツギハ？の遊び方</h2>
       <ol>
         <li>首都圏の駅から、毎日1駅が出題されます。<b>6回以内</b>に当ててください。</li>
         <li>駅名の看板には、駅名の<b>文字数</b>と<b>隣の駅</b>が出ています。ここから考えはじめましょう。</li>
@@ -337,7 +337,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <label for="tipNick">ニックネーム <span class="sub">掲載するときに表示します。空欄なら表示しません。本名は書かないでください。</span>
         <input id="tipNick" type="text" maxlength="20" placeholder="例：赤羽在住">
       </label>
-      <label class="agree" for="tipAgree"><input id="tipAgree" type="checkbox"> <span><button class="linkish" type="button" id="tipTermsLink">利用規約と投稿ルール</button>に同意します（投稿をエキあてで使うことの許可を含みます）</span></label>
+      <label class="agree" for="tipAgree"><input id="tipAgree" type="checkbox"> <span><button class="linkish" type="button" id="tipTermsLink">利用規約と投稿ルール</button>に同意します（投稿をツギハ？で使うことの許可を含みます）</span></label>
       <p class="err" id="tipErr" role="alert"></p>
       <div class="dlg-actions">
         <button class="ghost" type="button" id="tipCancel">やめる</button>
@@ -581,7 +581,7 @@ function render(animateLast) {
 
 function shareString(won) {
   const stars = TIERS[curTier()].label.split(" ")[0];
-  const head = mode !== "practice" ? `エキあて No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""} ${stars} ${won ? guesses.length : "X"}/${MAX}` : `エキあて 練習 ${won ? guesses.length : "X"}/${MAX}`;
+  const head = mode !== "practice" ? `ツギハ？ No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""} ${stars} ${won ? guesses.length : "X"}/${MAX}` : `ツギハ？ 練習 ${won ? guesses.length : "X"}/${MAX}`;
   const lines = guesses.map(g => { const r = evaluate(g); return "🟩".repeat(r.c) + "⬜".repeat(5 - r.c) + r.dir + (r.shared.length && !r.hit ? "🚃" : ""); });
   const got = Object.keys(stamps()).length;
   const bl = bonus && bonus.for === target.name && bonus.picks.length ? [`ボーナス ${bonus.qs.map((q, i) => i < bonus.picks.length ? (bonus.picks[i] === q.ans ? "✅" : "❌") : "⬜").join("")}`] : [];
