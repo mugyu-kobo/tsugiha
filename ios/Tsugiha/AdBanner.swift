@@ -4,10 +4,14 @@ import UIKit
 /// One banner pinned to the bottom of the screen, shown only on the result screen
 /// (the page asks for it) and never for 応援パック owners.
 ///
-/// The IDs below are Google's official TEST IDs: they show "Test Ad" banners and earn nothing.
-/// Before publishing, replace kAdUnitID here and GADApplicationIdentifier in Info.plist with your own from AdMob.
+/// Debug builds use Google's official TEST unit ("Test Ad", earns nothing) so testing never makes invalid clicks;
+/// Release builds (App Store) use the real unit 「結果画面バナー」 from AdMob.
 final class AdBanner {
+    #if DEBUG
     static let adUnitID = "ca-app-pub-3940256099942544/2934735716"   // TEST banner unit
+    #else
+    static let adUnitID = "ca-app-pub-1627345074464683/5518645782"   // 結果画面バナー
+    #endif
     private static var started = false
     private let banner: BannerView
     private var loaded = false

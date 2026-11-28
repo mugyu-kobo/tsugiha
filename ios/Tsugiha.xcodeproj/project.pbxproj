@@ -8,11 +8,37 @@
 
 /* Begin PBXBuildFile section */
 		7A0000000000000000000101 /* Web in Resources */ = {isa = PBXBuildFile; fileRef = 7A0000000000000000000202 /* Web */; };
+		7A0000000000000000000103 /* TsugihaWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A0000000000000000000203 /* TsugihaWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7A0000000000000000000102 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 7A0000000000000000000C01 /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		7A0000000000000000000E01 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A0000000000000000000701 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7A0000000000000000000602;
+			remoteInfo = TsugihaWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7A0000000000000000000803 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7A0000000000000000000103 /* TsugihaWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		7A0000000000000000000201 /* Tsugiha.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tsugiha.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A0000000000000000000203 /* TsugihaWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TsugihaWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A0000000000000000000202 /* Web */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Web; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -21,13 +47,23 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Tsugiha.entitlements,
 			);
 			target = 7A0000000000000000000601 /* Tsugiha */;
+		};
+		7A0000000000000000000304 /* Exceptions for "TsugihaWidget" folder in "TsugihaWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				TsugihaWidget.entitlements,
+			);
+			target = 7A0000000000000000000602 /* TsugihaWidget */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		7A0000000000000000000301 /* Tsugiha */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (7A0000000000000000000302 /* Exceptions for "Tsugiha" folder in "Tsugiha" target */, ); path = Tsugiha; sourceTree = "<group>"; };
+		7A0000000000000000000303 /* TsugihaWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (7A0000000000000000000304 /* Exceptions for "TsugihaWidget" folder in "TsugihaWidget" target */, ); path = TsugihaWidget; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -39,6 +75,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A0000000000000000000402 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -46,6 +89,7 @@
 			isa = PBXGroup;
 			children = (
 				7A0000000000000000000301 /* Tsugiha */,
+				7A0000000000000000000303 /* TsugihaWidget */,
 				7A0000000000000000000202 /* Web */,
 				7A0000000000000000000502 /* Products */,
 			);
@@ -55,6 +99,7 @@
 			isa = PBXGroup;
 			children = (
 				7A0000000000000000000201 /* Tsugiha.app */,
+				7A0000000000000000000203 /* TsugihaWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -69,10 +114,12 @@
 				7A0000000000000000000801 /* Sources */,
 				7A0000000000000000000401 /* Frameworks */,
 				7A0000000000000000000802 /* Resources */,
+				7A0000000000000000000803 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				7A0000000000000000000D01 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				7A0000000000000000000301 /* Tsugiha */,
@@ -85,6 +132,26 @@
 			productReference = 7A0000000000000000000201 /* Tsugiha.app */;
 			productType = "com.apple.product-type.application";
 		};
+		7A0000000000000000000602 /* TsugihaWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A0000000000000000000903 /* Build configuration list for PBXNativeTarget "TsugihaWidget" */;
+			buildPhases = (
+				7A0000000000000000000804 /* Sources */,
+				7A0000000000000000000402 /* Frameworks */,
+				7A0000000000000000000805 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7A0000000000000000000303 /* TsugihaWidget */,
+			);
+			name = TsugihaWidget;
+			productName = TsugihaWidget;
+			productReference = 7A0000000000000000000203 /* TsugihaWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -96,6 +163,9 @@
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					7A0000000000000000000601 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					7A0000000000000000000602 = {
 						CreatedOnToolsVersion = 27.0;
 					};
 				};
@@ -118,6 +188,7 @@
 			projectRoot = "";
 			targets = (
 				7A0000000000000000000601 /* Tsugiha */,
+				7A0000000000000000000602 /* TsugihaWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -131,6 +202,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A0000000000000000000805 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -141,7 +219,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A0000000000000000000804 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7A0000000000000000000D01 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7A0000000000000000000602 /* TsugihaWidget */;
+			targetProxy = 7A0000000000000000000E01 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		7A0000000000000000000A01 /* Debug */ = {
@@ -196,6 +289,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Tsugiha/Tsugiha.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = QP63K4FRQT;
@@ -229,6 +323,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Tsugiha/Tsugiha.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = QP63K4FRQT;
@@ -257,6 +352,60 @@
 			};
 			name = Release;
 		};
+		7A0000000000000000000A05 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TsugihaWidget/TsugihaWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QP63K4FRQT;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TsugihaWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "ツギハ？";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mugyukobo.tsugiha.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7A0000000000000000000A06 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TsugihaWidget/TsugihaWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QP63K4FRQT;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TsugihaWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "ツギハ？";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mugyukobo.tsugiha.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -274,6 +423,15 @@
 			buildConfigurations = (
 				7A0000000000000000000A03 /* Debug */,
 				7A0000000000000000000A04 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A0000000000000000000903 /* Build configuration list for PBXNativeTarget "TsugihaWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A0000000000000000000A05 /* Debug */,
+				7A0000000000000000000A06 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

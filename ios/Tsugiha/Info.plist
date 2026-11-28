@@ -2,9 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists/1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- AdMob app ID. This is Google's TEST app ID; replace it with your own before publishing. -->
+	<!-- AdMob app ID of ツギハ？ 駅名当てパズル -->
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-1627345074464683~8073491086</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

@@ -241,6 +241,28 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .seg input:checked + span { background: var(--line); color: var(--line-ink); }
 .seg input:focus-visible + span { outline: 3px solid var(--near); outline-offset: -3px; }
 .view-set small { font-size: .78rem; color: var(--muted); }
+/* station photo and summary from Wikipedia */
+.wiki { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: start; }
+.wiki img { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; background: var(--bg); }
+.wiki.noimg { grid-template-columns: 1fr; }
+.wiki p { margin: 0; font-size: .85rem; line-height: 1.6; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.wiki small { grid-column: 1 / -1; font-size: .7rem; color: var(--muted); }
+.wiki small a { color: inherit; }
+/* this week's look back */
+.week { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--bg); }
+.week h3 { margin: 0; font-size: .8rem; letter-spacing: .1em; color: var(--muted); display: flex; justify-content: space-between; }
+.week-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.week-days div { display: flex; flex-direction: column; gap: 2px; align-items: center; font-size: .7rem; color: var(--muted); }
+.week-days b { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-size: .85rem; border: 2px dashed var(--rule); color: var(--muted); }
+.week-days .w b { background: var(--hit); border: 2px solid var(--hit); color: var(--line-ink); }
+.week-days .l b { border: 2px solid var(--stamp); color: var(--stamp); }
+.week-days .t span { color: var(--ink); font-weight: 700; }
+.week p { margin: 0; font-size: .85rem; }
+/* line practice */
+.line-search { font: inherit; font-size: 1rem; padding: 9px 12px; border: 2px solid var(--rule); border-radius: 6px; background: var(--bg); color: var(--ink); }
+.line-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; }
+.line-list button { font: inherit; display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; text-align: left; }
+.line-list button small { color: var(--muted); font-family: var(--font-mono); }
 .seg input:disabled + span { opacity: .45; }
 .ink-dot { display: inline-block; width: .8em; height: .8em; border-radius: 50%; background: currentColor; vertical-align: -.05em; }
 /* ads: one box at the very bottom of the result, never while playing */
@@ -580,10 +602,12 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <div class="stats" id="stats"></div>
     <div id="distBox"></div>
     <div id="ticketBox"></div>
+    <div id="weekBox"></div>
     <details class="fold"><summary>地図で答え合わせ</summary><div class="map" id="map" aria-label="推測した駅と正解の位置"></div></details>
     <details class="fold" id="guideFold"><summary id="guideSum">駅ガイド・みんなのおすすめ</summary><section class="guide" id="guide" aria-label="今日の駅ガイド"></section></details>
     <div class="actions">
       <button class="ghost" id="practiceBtn" type="button">練習でもう1問</button>
+      <button class="ghost" id="lineBtn2" type="button">路線をえらんで練習</button>
       <button class="ghost" id="dailyBtn" type="button" hidden>今日の問題に戻る</button>
     </div>
     <div class="next" id="next"></div>
@@ -647,6 +671,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <div class="menu-list" id="menuList">
         <button type="button" id="howtoBtn"><span aria-hidden="true">📖</span><b>遊び方</b><small>ルールとヒントの説明</small></button>
         <button type="button" id="archBtn"><span aria-hidden="true">🗓️</span><b>過去問</b><small>見逃した日の問題</small></button>
+        <button type="button" id="lineBtn"><span aria-hidden="true">🚃</span><b>路線をえらんで練習</b><small>好きな路線の駅だけで遊ぶ</small></button>
         <button type="button" id="miniBtn"><span aria-hidden="true">🎮</span><b>ミニゲーム</b><small>ハイ＆ロー・仲間はずれ・難読駅</small></button>
         <button type="button" id="supBtn"><span aria-hidden="true">💚</span><b>ツギハ？を応援する</b><small id="supSmall">広告なしの応援パック・投げ銭</small></button>
         <button type="button" id="viewBtn"><span aria-hidden="true">🎨</span><b>見た目</b><small>明るさ・文字の大きさ・背景</small></button>
@@ -718,6 +743,15 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
           <small id="inkNote">すべてのスタンプを好きな色で押せます。</small></fieldset>
       </div>
       <div class="dlg-actions"><button class="btn" type="button" id="viewClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="lineDlg" aria-labelledby="lineTitle">
+    <div class="howto-in">
+      <h2 id="lineTitle">路線をえらんで練習</h2>
+      <p class="note">えらんだ路線の駅から出題します。記録やスタンプには残りません。</p>
+      <input class="line-search" id="lineSearch" type="search" placeholder="路線名でさがす（例：山手、東急）" aria-label="路線名でさがす">
+      <div class="line-list" id="lineList"></div>
+      <div class="dlg-actions"><button class="btn" type="button" id="lineClose">閉じる</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="supDlg" aria-labelledby="supTitle">
@@ -900,7 +934,7 @@ const store = {
 };
 
 // ---- state ----
-let mode = "daily", target, guesses = [], done = false, puzzleDay = null;
+let mode = "daily", target, guesses = [], done = false, puzzleDay = null, practiceLine = null;
 let opened = [];   // hints the player opened early with the 💡 button (indexes 0..2)
 const dayStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const targetFor = day => { const pool = POOLS[tierOf(day)]; return pool[tierIndex(day) % pool.length]; };
@@ -913,7 +947,7 @@ function saveHistory() {
   store.set("ekiate-history", h);
 }
 function startArchive(key) {
-  mode = "archive";
+  mode = "archive"; practiceLine = null;
   const [y, m, d] = key.split("-").map(Number);
   puzzleDay = new Date(y, m - 1, d);
   target = targetFor(puzzleDay); bonus = null;
@@ -924,7 +958,7 @@ function startArchive(key) {
   render(); scrollTo(0, 0); if (!done) $("guess").focus();
 }
 function startDaily() {
-  mode = "daily";
+  mode = "daily"; practiceLine = null;
   const today = dayStart(new Date());
   puzzleDay = today;
   target = targetFor(today);
@@ -935,9 +969,12 @@ function startDaily() {
   done = guesses.some(g => g === target) || guesses.length >= MAX;
   render();
 }
-function startPractice() {
+// practiceLine (declared with the state above): practise with the stations of one line
+function startPractice(line) {
   mode = "practice";
-  const all = POOLS.easy.concat(POOLS.hard); let t; do { t = all[Math.floor(Math.random() * all.length)]; } while (t === target);
+  if (typeof line === "string") practiceLine = line;   // 練習でもう1問 keeps the chosen line
+  const all = practiceLine ? S.filter(s => s.lines.includes(practiceLine)) : POOLS.easy.concat(POOLS.hard);
+  let t; do { t = all[Math.floor(Math.random() * all.length)]; } while (t === target && all.length > 1);
   target = t; guesses = []; opened = []; done = false; bonus = null; render(); $("guess").focus();
 }
 
@@ -1123,7 +1160,7 @@ function render(animateLast) {
   const n = puzzleNo(puzzleDay), won = guesses.includes(target);
   $("puzzleNo").textContent = mode === "practice" ? "" : `No.${n}`;
   $("modeTag").hidden = mode === "daily";
-  $("modeTag").textContent = mode === "archive" ? `過去問 ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()}` : "練習";
+  $("modeTag").textContent = mode === "archive" ? `過去問 ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()}` : practiceLine ? `練習・${practiceLine}` : "練習";
   $("tierTag").hidden = mode === "practice";
   $("tierTag").textContent = TIERS[curTier()].label;
   const tier = curTier(), base = baseName(target), wrong = guesses.filter(g => g !== target).length;
@@ -1176,6 +1213,36 @@ function render(animateLast) {
   if (arriving) { res.classList.remove("arrive"); void res.offsetWidth; res.classList.add("arrive"); }
   $("rows").dataset.ready = "1";
   if (done) renderResult(won);
+  if (mode === "daily") sendAppStatus();
+}
+// the iPhone app's home-screen widget shows today's puzzle and the streak
+let lastDaily = null;
+function sendAppStatus() {
+  if (!window.TSUGIHA_APP || !window.tsugihaApp || !window.tsugihaApp.status) return;
+  if (mode === "daily" && target) lastDaily = { no: puzzleNo(puzzleDay), len: baseName(target).length, tier: curTier(), tries: guesses.length, done, won: guesses.includes(target), name: done ? target.name : "" };
+  if (!lastDaily) return;
+  const s = store.get("ekiate-stats", { streak: 0 }), n = typeof nanState === "function" ? nanState() : null;
+  const nanScore = n ? n.picks.filter((p, i) => p === n.qs[i].ans).length : 0;
+  try { window.tsugihaApp.status({ day: todayKey(), ...lastDaily, streak: s.streak || 0, nanDone: !!(n && n.picks.length === 5), nanScore }); } catch {}
+}
+// this week (Monday to Sunday) from the play history
+function weekHtml() {
+  const hist = playHistory(), today = dayStart(new Date());
+  const mon = new Date(today); mon.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
+  const recs = days.map(d => ({ d, r: hist[todayKey(d)], future: d > today, today: +d === +today }));
+  const wins = recs.filter(x => x.r && x.r.done && x.r.won), avg = wins.length ? wins.reduce((a, x) => a + x.r.guesses.length, 0) / wins.length : 0;
+  const played = recs.filter(x => x.r && x.r.done).length;
+  const label = d => `${d.getMonth() + 1}/${d.getDate()}`;
+  const cells = recs.map(x => {
+    const cls = x.r && x.r.done ? (x.r.won ? "w" : "l") : "", mark = x.r && x.r.done ? (x.r.won ? x.r.guesses.length : "✕") : x.future ? "" : "・";
+    return `<div class="${cls} ${x.today ? "t" : ""}"><b>${mark}</b><span>${"月火水木金土日"[recs.indexOf(x)]}</span></div>`;
+  }).join("");
+  const text = `ツギハ？ 今週のふりかえり ${label(days[0])}〜${label(days[6])}\n${recs.map((x, i) => "月火水木金土日"[i] + (x.r && x.r.done ? (x.r.won ? x.r.guesses.length : "✕") : "－")).join(" ")}\n${wins.length}/${played || 0}日正解${wins.length ? `・平均${avg.toFixed(1)}回` : ""}\n${GAME_URL}`;
+  return { html: `<section class="week" aria-label="今週のふりかえり"><h3><span>今週のふりかえり</span><span>${label(days[0])}〜${label(days[6])}</span></h3>
+    <div class="week-days">${cells}</div>
+    <p>${played ? `今週は <b>${wins.length}日</b> 正解${wins.length ? `、平均 <b>${avg.toFixed(1)}回</b>` : ""}。${today.getDay() === 0 ? "今週もおつかれさまでした！" : ""}` : "今週はまだ記録がありません。"}</p>
+    <div class="actions"><button class="ghost" type="button" id="weekCopy">今週の結果をコピー</button></div></section>`, text };
 }
 
 // open a hint before its turn; the result notes how many were opened
@@ -1198,6 +1265,9 @@ function shareString(won) {
   return [head, ...lines, ...bl, `📮 スタンプ ${got}/${ANSWERS().length}駅`, "", GAME_URL].join("\n");
 }
 function renderResult(won) {
+  const wk = mode === "daily" ? weekHtml() : null;
+  $("weekBox").innerHTML = wk ? wk.html : "";
+  $("weekCopy")?.addEventListener("click", e => { const b = e.currentTarget; try { navigator.clipboard.writeText(wk.text).then(() => { b.textContent = "コピーしました"; setTimeout(() => b.textContent = "今週の結果をコピー", 1800); }); } catch {} track("share", { method: "copy_week" }); });
   renderStampGet(won);
   renderBonus(won);
   $("resultTitle").textContent = won ? `${guesses.length}回目で正解！ ${target.name}駅でした` : `残念… 正解は${target.name}駅でした`;
@@ -1262,10 +1332,28 @@ function renderGuide() {
   h += pick
     ? `<div class="pick"><span class="kind">おすすめ・${pick.kind}</span><b>${pick.name}</b><p>${pick.text}</p><small>${GUIDE_DATE}の情報です。お出かけ前に最新の情報を確認してください。</small></div>`
     : `<p class="pick-empty">この駅のおすすめはまだ準備中です。</p>`;
-  h += `<div class="tips" id="tipsBox"></div>`;
+  h += `<div id="wikiBox"></div><div class="tips" id="tipsBox"></div>`;
   $("guide").innerHTML = h;
   renderTips();
+  if ($("guideFold").open) loadWiki();
 }
+// photo and first lines of the station's Japanese Wikipedia article (CC BY-SA), fetched only when the guide is opened
+const wikiCache = {};
+async function loadWiki() {
+  const t = target, box = $("wikiBox");
+  if (!box || !t || !t.wiki || box.dataset.for === t.name) return;
+  box.dataset.for = t.name;
+  try {
+    const d = wikiCache[t.wiki] || (wikiCache[t.wiki] = await fetch("https://ja.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(t.wiki)).then(r => r.ok ? r.json() : null));
+    if (!d || !d.extract || target !== t) return;
+    const page = "https://ja.wikipedia.org/wiki/" + encodeURIComponent(t.wiki);
+    const img = d.thumbnail && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(d.thumbnail.source) ? d.thumbnail.source : "";
+    const file = img && d.originalimage ? decodeURIComponent(d.originalimage.source.split("/").pop()) : "";
+    box.innerHTML = `<div class="wiki ${img ? "" : "noimg"}">${img ? `<img src="${escHtml(img)}" alt="${escHtml(t.name)}駅の写真" loading="lazy">` : ""}<p>${escHtml(d.extract)}</p>
+      <small>文${img ? "・写真" : ""}：<a href="${escHtml(page)}" target="_blank" rel="noopener">Wikipedia「${escHtml(d.title || t.wiki)}」</a>（CC BY-SA）${file ? `　写真の作者とライセンスは<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">こちら</a>` : ""}</small></div>`;
+  } catch { box.dataset.for = ""; }
+}
+$("guideFold").addEventListener("toggle", () => { if ($("guideFold").open) loadWiki(); });
 
 // ---- みんなのおすすめ: posts go to each viewer's own folder, the owner approves them into "approved" ----
 const KINDS = ["ご当地グルメ", "駅弁", "まち歩き", "名所", "カフェ・甘味", "その他"];
@@ -1720,7 +1808,7 @@ function pickNan(k) {
       if ((s.tickets || 0) < TICKET_MAX) { s.tickets = (s.tickets || 0) + 1; store.set("ekiate-stats", s); n.ticket = true; }
     }
   }
-  renderNan(); updateNanBanner();
+  renderNan(); updateNanBanner(); sendAppStatus();
   ($("nanNext") || $("nanCopy"))?.focus();
 }
 function openNan() {
@@ -2189,6 +2277,23 @@ new MutationObserver(() => updateAds()).observe(document.body, { subtree: true, 
 updateSupport();
 if (IN_APP) { appCall("status"); $("remindSmall").textContent = "決まった時間にアプリから通知"; }
 
+// ---- 路線をえらんで練習 ----
+function renderLines() {
+  const q = $("lineSearch").value.trim();
+  const counts = {}; S.forEach(s => s.lines.forEach(l => counts[l] = (counts[l] || 0) + 1));
+  const list = Object.entries(counts).filter(([l, n]) => n >= 4 && (!q || l.includes(q))).sort((a, b) => b[1] - a[1]);
+  $("lineList").innerHTML = list.length ? list.map(([l, n]) => `<button type="button" data-line="${escHtml(l)}"><span>${escHtml(l)}</span><small>${n}駅</small></button>`).join("") : `<p class="note">見つかりませんでした。</p>`;
+}
+function openLines() { $("lineSearch").value = ""; renderLines(); openDlg("lineDlg"); track("open_line_practice"); }
+$("lineBtn").addEventListener("click", openLines);
+$("lineBtn2").addEventListener("click", openLines);
+$("lineSearch").addEventListener("input", renderLines);
+$("lineList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-line]"); if (!b) return;
+  closeDlg("lineDlg"); startPractice(b.dataset.line); scrollTo(0, 0); track("line_practice", { line: b.dataset.line });
+});
+$("lineClose").addEventListener("click", () => closeDlg("lineDlg"));
+
 // ---- menu: every item closes the menu first, then opens its own screen ----
 $("menuBtn").addEventListener("click", () => openDlg("menuDlg"));
 $("menuClose").addEventListener("click", () => closeDlg("menuDlg"));
@@ -2276,7 +2381,7 @@ async function boot() {
   try {
     const d = await (await fetch("stations.json")).json();
     LINES = d.lines;
-    S = d.stations.map((x, idx) => ({ idx, name: x.n, yomi: x.y, lat: x.a[0], lon: x.a[1], lines: x.l.map(i => LINES[i]), ops: x.o, rank: x.k, nb: x.nb || [] }));
+    S = d.stations.map((x, idx) => ({ idx, name: x.n, yomi: x.y, lat: x.a[0], lon: x.a[1], lines: x.l.map(i => LINES[i]), ops: x.o, rank: x.k, nb: x.nb || [], wiki: x.w || "" }));
     for (const [k, t] of Object.entries(TIERS)) POOLS[k] = shuffled(S.filter(x => x.rank >= t.from && x.rank <= t.to).sort((a, b) => a.rank - b.rank), t.seed);
     $("count").textContent = S.length.toLocaleString();
     startDaily();
@@ -2291,7 +2396,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129073822").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129080627").catch(() => {}));
 </script>
 </body>
 </html>

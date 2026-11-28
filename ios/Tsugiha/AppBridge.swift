@@ -1,6 +1,7 @@
 import UIKit
 import UserNotifications
 import WebKit
+import WidgetKit
 
 /// Connects the web page to the iPhone: vibration, the share sheet, daily notifications,
 /// and opening outside links (X, Google Forms, calendars) in Safari.
@@ -29,6 +30,7 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         remind: (time, on) => new Promise(ok => { window.__tsugihaRemindDone = ok; post({ type: "remind", time, on }); }),
         ad: show => post({ type: "ad", show: !!show }),
         store: d => post({ type: "store", ...d }),
+        status: d => post({ type: "status", json: JSON.stringify(d) }),
       };
     })();
     """
@@ -42,6 +44,7 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         case "share": share(text: body["text"] as? String ?? "", url: body["url"] as? String ?? "", files: body["files"] as? [String] ?? [])
         case "remind": remind(time: body["time"] as? String ?? "0800", on: body["on"] as? Bool ?? true)
         case "ad": ads?.setVisible(body["show"] as? Bool ?? false)
+        case "status": saveStatus(body["json"] as? String ?? "")
         case "store": storeAction(body["action"] as? String ?? "")
         default: break
         }
@@ -99,6 +102,17 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         DispatchQueue.main.async {
             self.webView?.evaluateJavaScript("window.__tsugihaRemindDone && window.__tsugihaRemindDone(\(text))")
         }
+    }
+
+    // MARK: home-screen widget
+
+    private var lastStatus = ""
+    /// The day's progress for the widget (shared App Group), then a widget refresh when it changed.
+    private func saveStatus(_ json: String) {
+        guard json != lastStatus, let data = json.data(using: .utf8) else { return }
+        lastStatus = json
+        UserDefaults(suiteName: "group.com.mugyukobo.tsugiha")?.set(data, forKey: "status")
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     // MARK: 応援パック (one-time purchase)

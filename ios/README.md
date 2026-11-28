@@ -31,13 +31,16 @@ python3 tools/build_site.py && python3 tools/sync_ios.py
 3. iPhone を Mac につなぎ、上の機種名で自分の iPhone を選んで ▶︎ を押す
 4. 初回は iPhone の「設定」→「一般」→「VPNとデバイス管理」で開発元を信頼する
 
+## ホーム画面ウィジェット（TsugihaWidget）
+- 小・中サイズとロック画面用。今日の駅の文字数・何回目か・正解した駅・連続記録・難読駅の結果を表示
+- ゲームの画面が変わるたびに、アプリが App Group（group.com.mugyukobo.tsugiha）に状態を書き、ウィジェットを更新します
+
 ## 応援パック（アプリ内課金）と広告
 - **応援パック**（買い切り）：広告が消える・スタンプのインク色を選べる・スタンプ帳に「応援団」。`Tsugiha/SupportStore.swift`
   - 商品ID：`com.mugyukobo.tsugiha.supporter`（種類：非消耗型）。App Store Connect でこの ID の商品を作ると、本番で買えるようになります
   - Xcode の ▶︎ で動かすと、`Tsugiha.storekit`（テスト用の店）で購入を試せます。お金はかかりません
 - **広告**：遊び終わった結果画面のときだけ、画面の下にバナーを1つ出します（ダイアログを開いている間は隠す）。`Tsugiha/AdBanner.swift`
-  - 今は Google の**テスト用ID**です（「Test Ad」と出て、収益は出ません）
-  - 公開前に、AdMob で自分のアプリと広告ユニットを作り、`AdBanner.swift` の `adUnitID` と `Tsugiha/Info.plist` の `GADApplicationIdentifier` を自分の ID に変えてください
+  - Debug ビルドは Google のテスト用広告、Release ビルド（App Store）は本番の「結果画面バナー」
 - アプリの中では投げ銭リンクは出しません（App Store のルールで、アプリ内の寄付・投げ銭はアプリ内課金にする必要があるため）
 
 ## Web版の広告と投げ銭
