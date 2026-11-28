@@ -1,0 +1,1000 @@
+<meta charset="utf-8">
+<title>エキあて</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one narrow column built like a station name sign — the sign is the puzzle, guesses stack below like timetable rows */
+:root {
+  --bg: #eef0ec;
+  --surface: #fbfbf8;
+  --ink: #1b232c;
+  --muted: #5d6873;
+  --rule: #d5d9d3;
+  --line: #1f7a5c;        /* the "line colour" band */
+  --line-ink: #ffffff;
+  --near: #c98a12;        /* shares a line / close */
+  --far: #c4cac4;
+  --hit: #1f7a5c;
+  --stamp: #c0392f;       /* vermilion stamp ink */
+  --font-display: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161b; --surface: #1b2129; --ink: #e9ece8; --muted: #9aa4ad; --rule: #2d3640;
+    --line: #2f9a74; --line-ink: #ffffff; --near: #e0a63a; --far: #3a444e; --hit: #2f9a74; --stamp: #ec6a5e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161b; --surface: #1b2129; --ink: #e9ece8; --muted: #9aa4ad; --rule: #2d3640;
+  --line: #2f9a74; --line-ink: #ffffff; --near: #e0a63a; --far: #3a444e; --hit: #2f9a74; --stamp: #ec6a5e;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+.wrap {
+  max-width: 520px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+  display: flex; flex-direction: column; gap: 18px;
+}
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--font-display); font-weight: 900; font-size: 1.6rem; margin: 0; letter-spacing: .04em; }
+.meta { font-family: var(--font-mono); font-size: .8rem; color: var(--muted); }
+.mode-tag { font-size: .72rem; font-weight: 700; letter-spacing: .08em; padding: 2px 8px; border-radius: 4px; background: var(--near); color: #1b232c; }
+
+/* station sign */
+.sign { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.sign-main { padding: 18px 16px 10px; text-align: center; }
+.sign-name { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.2rem, 11vw, 3.2rem); line-height: 1.1; letter-spacing: .12em; }
+.sign-yomi { font-size: .95rem; color: var(--muted); letter-spacing: .2em; margin-top: 4px; min-height: 1.4em; }
+.sign-band { background: var(--line); color: var(--line-ink); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 10px; font-weight: 700; font-size: .85rem; gap: 8px; }
+.sign-band .l { text-align: left; } .sign-band .r { text-align: right; }
+.sign-band .c { font-family: var(--font-mono); font-size: .75rem; opacity: .9; }
+.hints { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 10px 12px 14px; border-top: 1px dashed var(--rule); }
+.hint { font-size: .8rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); }
+.hint.on { border-color: var(--near); color: var(--ink); }
+
+/* input */
+.guess-box { position: relative; display: flex; gap: 8px; }
+.guess-box input {
+  flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 12px 14px;
+  border: 2px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink);
+}
+.guess-box input:focus { outline: none; border-color: var(--line); }
+button { font: inherit; cursor: pointer; }
+.btn { padding: 12px 18px; border-radius: 6px; border: none; background: var(--line); color: var(--line-ink); font-weight: 700; }
+.btn:focus-visible, .sugg button:focus-visible, .ghost:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.ghost { padding: 10px 14px; border-radius: 6px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-weight: 700; }
+.sugg { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.sugg button { display: flex; justify-content: space-between; width: 100%; padding: 10px 14px; border: none; background: transparent; color: var(--ink); text-align: left; }
+.sugg button:hover, .sugg button.active { background: var(--bg); }
+.sugg small { color: var(--muted); }
+.msg { min-height: 1.3em; font-size: .85rem; color: var(--near); margin-top: -8px; }
+
+/* guess rows */
+.rows { display: flex; flex-direction: column; gap: 6px; }
+.row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--rule); border-left: 6px solid var(--far); border-radius: 6px; padding: 10px 12px; }
+.row.near { border-left-color: var(--near); }
+.row.hit { border-left-color: var(--hit); }
+.row.empty { background: transparent; border-style: dashed; border-left-width: 1px; color: var(--muted); min-height: 2.6em; }
+.row .name { font-weight: 700; font-size: 1.05rem; min-width: 0; }
+.row .lines { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chip { font-size: .7rem; padding: 1px 7px; border-radius: 3px; background: var(--near); color: #1b232c; font-weight: 700; }
+.row .dist { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: .95rem; text-align: right; }
+.row .dir { font-size: 1.4rem; width: 1.6em; text-align: center; }
+.bar { display: flex; gap: 2px; margin-top: 4px; }
+.bar i { width: 14px; height: 5px; border-radius: 1px; background: var(--far); }
+.bar i.f { background: var(--hit); }
+
+/* result */
+.result { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.result h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 1.25rem; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+.stats b { display: block; font-family: var(--font-mono); font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.stats span { font-size: .72rem; color: var(--muted); }
+.share-text { font-family: var(--font-mono); white-space: pre; background: var(--bg); border-radius: 6px; padding: 10px 12px; font-size: .9rem; overflow-x: auto; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.next { font-size: .85rem; color: var(--muted); }
+.tier { font-family: var(--font-body); font-size: .72rem; font-weight: 700; letter-spacing: .06em; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--rule); color: var(--ink); }
+.btn.link { text-decoration: none; display: inline-flex; align-items: center; }
+.map { background: var(--bg); border-radius: 6px; overflow: hidden; }
+.map svg { display: block; width: 100%; height: auto; }
+.map .bgdot { fill: var(--far); }
+.map .ray { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; fill: none; opacity: .7; }
+.map .g { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+.map .g.near { stroke: var(--near); }
+.map .num { font-family: var(--font-mono); font-size: 9px; font-weight: 600; fill: var(--ink); }
+.map .lbl { font-size: 10px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.map .tgt { fill: var(--hit); stroke: var(--surface); stroke-width: 2; }
+.map .tlbl { font-size: 13px; font-weight: 900; fill: var(--hit); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.howto-btn { font: inherit; font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+dialog.howto { border: none; border-radius: 10px; padding: 0; width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); background: var(--surface); color: var(--ink); }
+dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
+.howto-in { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.howto h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 1.3rem; }
+.howto ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 8px; line-height: 1.6; }
+.howto .ex { display: flex; flex-direction: column; gap: 6px; }
+.howto .ex-cap { font-size: .75rem; color: var(--muted); }
+.howto .tiers { font-size: .85rem; color: var(--muted); line-height: 1.7; }
+.guide { border-top: 1px dashed var(--rule); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.guide h3 { margin: 0; font-size: .8rem; letter-spacing: .1em; color: var(--muted); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: .88rem; margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; min-width: 0; }
+.facts .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.pick { border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.pick .kind { font-size: .7rem; font-weight: 700; letter-spacing: .08em; color: var(--line); }
+.pick b { font-size: 1rem; }
+.pick p { margin: 0; font-size: .88rem; line-height: 1.6; }
+.pick small, .pick-empty { font-size: .75rem; color: var(--muted); }
+.tips { display: flex; flex-direction: column; gap: 8px; }
+.tips h4 { margin: 0; font-size: .8rem; letter-spacing: .1em; color: var(--muted); }
+.tip { border-left: 3px solid var(--near); padding: 4px 0 4px 10px; display: flex; flex-direction: column; gap: 2px; }
+.tip b { font-size: .95rem; }
+.tip p { margin: 0; font-size: .88rem; line-height: 1.6; overflow-wrap: anywhere; }
+.tip .by { display: flex; gap: 10px; align-items: center; font-size: .75rem; color: var(--muted); }
+.linkish { font: inherit; font-size: .75rem; background: none; border: none; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.linkish:focus-visible { outline: 2px solid var(--near); outline-offset: 2px; }
+.note { font-size: .8rem; color: var(--muted); margin: 0; }
+.form { display: flex; flex-direction: column; gap: 10px; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 700; }
+.form label span.sub { font-weight: 400; color: var(--muted); font-size: .75rem; }
+.form input[type=text], .form select, .form textarea { font: inherit; font-weight: 400; font-size: 1rem; padding: 10px 12px; border: 2px solid var(--rule); border-radius: 6px; background: var(--bg); color: var(--ink); }
+.form textarea { min-height: 5.5em; resize: vertical; }
+.form input:focus, .form select:focus, .form textarea:focus { outline: none; border-color: var(--line); }
+.form .agree { flex-direction: row; align-items: flex-start; gap: 8px; font-weight: 400; }
+.form .count { font-weight: 400; font-size: .75rem; color: var(--muted); align-self: flex-end; font-family: var(--font-mono); }
+.form .err { color: var(--near); font-size: .85rem; min-height: 1.2em; margin: 0; }
+.dlg-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.terms-body { font-size: .88rem; line-height: 1.75; max-height: 60vh; overflow: auto; padding-right: 4px; }
+.terms-body h3 { font-size: 1rem; margin: 1.2em 0 .3em; }
+.terms-body h4 { font-size: .9rem; margin: 1em 0 .2em; }
+.terms-body p, .terms-body ul, .terms-body ol { margin: .3em 0; }
+.terms-body ul, .terms-body ol { padding-left: 1.3em; }
+.queue { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow: auto; }
+.qitem { border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.qitem .meta2 { font-size: .75rem; color: var(--muted); }
+.qitem p { margin: 0; font-size: .9rem; overflow-wrap: anywhere; }
+.qitem.report { border-color: var(--near); }
+.foot-links { display: flex; gap: 14px; flex-wrap: wrap; }
+.stamp { width: 76px; height: 76px; border-radius: 50%; border: 3px double var(--stamp); color: var(--stamp); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transform: rotate(-8deg); flex: none; padding: 6px; }
+.stamp b { font-family: var(--font-display); font-weight: 900; font-size: .78rem; line-height: 1.15; overflow-wrap: anywhere; }
+.stamp small { font-family: var(--font-mono); font-size: .55rem; margin-top: 2px; }
+.stamp.gold { border-color: var(--near); color: var(--near); }
+.stamp.gold b::before { content: "★"; display: block; font-size: .7em; }
+.bonus { border-top: 1px dashed var(--rule); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.bonus h3 { margin: 0; font-size: .8rem; letter-spacing: .1em; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.bonus h3 .score { font-family: var(--font-mono); letter-spacing: 0; color: var(--ink); }
+.bonus .q { font-weight: 700; font-size: 1rem; margin: 0; }
+.bonus .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bonus .opt { font: inherit; font-weight: 700; padding: 12px 10px; border-radius: 6px; border: 2px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+.bonus .opt:hover:not(:disabled) { border-color: var(--line); }
+.bonus .opt:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
+.bonus .opt.right { border-color: var(--hit); background: var(--hit); color: var(--line-ink); }
+.bonus .opt.wrong { border-color: var(--stamp); color: var(--stamp); }
+.bonus .opt:disabled { cursor: default; }
+.bonus .why { margin: 0; font-size: .85rem; color: var(--muted); }
+.bonus .end { margin: 0; font-size: .95rem; }
+.stamp.big { width: 96px; height: 96px; }
+.stamp.big b { font-size: 1rem; }
+.stamp-get { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+.stamp-get p { margin: 0; font-size: .9rem; line-height: 1.6; }
+.stamp-get .goal { display: block; font-size: .8rem; color: var(--muted); }
+.stamp-get .done { color: var(--stamp); font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  .stamp.press { animation: press .45s cubic-bezier(.2, .9, .3, 1.2); }
+  @keyframes press { 0% { transform: scale(1.8) rotate(-20deg); opacity: 0; } 60% { transform: scale(.92) rotate(-6deg); opacity: 1; } 100% { transform: rotate(-8deg); } }
+}
+.book-sum { display: flex; align-items: baseline; gap: 8px; }
+.book-sum b { font-family: var(--font-mono); font-size: 2rem; font-variant-numeric: tabular-nums; color: var(--stamp); }
+.book-sum span { color: var(--muted); font-size: .85rem; }
+.book-map { background: var(--bg); border-radius: 6px; overflow: hidden; }
+.book-map svg { display: block; width: 100%; height: auto; }
+.book-map .o { fill: var(--far); }
+.book-map .x { fill: var(--stamp); }
+.book-scroll { max-height: 55vh; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
+.book-scroll > * { flex: none; }
+.book-scroll h3 { margin: 0; font-size: .8rem; letter-spacing: .1em; color: var(--muted); }
+.lineprog { display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; gap: 6px 10px; align-items: center; font-size: .82rem; }
+.lineprog .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lineprog .track { height: 6px; border-radius: 3px; background: var(--far); overflow: hidden; }
+.lineprog .track i { display: block; height: 100%; background: var(--stamp); }
+.lineprog .n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.arch { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow: auto; padding-right: 4px; }
+.arch button { font: inherit; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+.arch button:hover { border-color: var(--line); }
+.arch button:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
+.arch .no { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); font-size: .8rem; }
+.arch .d { font-weight: 700; min-width: 0; }
+.arch .d small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.arch .st { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.arch .st.win { color: var(--hit); font-weight: 700; }
+.arch .st.lose { color: var(--stamp); }
+.stamp-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.map-cap { font-size: .75rem; color: var(--muted); padding: 6px 10px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.next b { font-family: var(--font-mono); color: var(--ink); }
+
+details { font-size: .85rem; color: var(--muted); }
+details summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+details ul { padding-left: 1.2em; line-height: 1.8; }
+footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
+@media (prefers-reduced-motion: no-preference) {
+  .row.new { animation: slide .35s ease-out; }
+  @keyframes slide { from { transform: translateY(-6px); opacity: .3; } to { transform: none; opacity: 1; } }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>エキあて</h1>
+    <div class="meta"><button class="howto-btn" id="howtoBtn" type="button">遊び方</button> <button class="howto-btn" id="bookBtn" type="button">スタンプ帳</button> <button class="howto-btn" id="archBtn" type="button">過去問</button> <span id="puzzleNo">No.—</span> <span id="tierTag" class="tier" hidden></span> <span id="modeTag" class="mode-tag" hidden>練習</span></div>
+  </header>
+
+  <section class="sign" aria-label="今日の駅">
+    <div class="sign-main">
+      <div class="sign-name" id="signName">？？？</div>
+      <div class="sign-yomi" id="signYomi">6回以内に今日の駅を当てよう</div>
+    </div>
+    <div class="sign-band">
+      <span class="l" id="bandL">← 推測</span>
+      <span class="c" id="bandC">0 / 6</span>
+      <span class="r" id="bandR">首都圏版 →</span>
+    </div>
+    <div class="hints" id="hints"></div>
+  </section>
+
+  <form class="guess-box" id="form" autocomplete="off">
+    <input id="guess" type="text" placeholder="駅名を入力（ひらがな・カタカナでもOK）" aria-label="駅名">
+    <button class="btn" id="submit" type="submit">決定</button>
+    <div class="sugg" id="sugg" hidden></div>
+  </form>
+  <div class="msg" id="msg" role="status"></div>
+
+  <section class="rows" id="rows" aria-label="これまでの推測"></section>
+
+  <section class="result" id="result" hidden>
+    <h2 id="resultTitle"></h2>
+    <div id="stampGet"></div>
+    <section class="bonus" id="bonus" aria-label="ボーナス問題"></section>
+    <div class="map" id="map" aria-label="推測した駅と正解の位置"></div>
+    <div class="stats" id="stats"></div>
+    <section class="guide" id="guide" aria-label="今日の駅ガイド"></section>
+    <div class="share-text" id="shareText"></div>
+    <div class="actions">
+      <button class="btn" id="shareBtn" type="button">結果をコピー</button>
+      <a class="btn link" id="xShare" href="#" target="_blank" rel="noopener">Xでポスト</a>
+      <button class="ghost" id="practiceBtn" type="button">練習でもう1問</button>
+      <button class="ghost" id="dailyBtn" type="button" hidden>今日の問題に戻る</button>
+    </div>
+    <div class="next" id="next"></div>
+  </section>
+
+  <dialog class="howto" id="howto" aria-labelledby="howtoTitle">
+    <div class="howto-in">
+      <h2 id="howtoTitle">エキあての遊び方</h2>
+      <ol>
+        <li>首都圏の駅から、毎日1駅が出題されます。<b>6回以内</b>に当ててください。</li>
+        <li>駅名の看板には、駅名の<b>文字数</b>と<b>隣の駅</b>が出ています。ここから考えはじめましょう。</li>
+        <li>駅名を入力すると、正解の駅までの<b>距離</b>と<b>方角</b>が出ます。</li>
+        <li>正解の駅と<b>同じ路線</b>が通っていると、路線名が黄色で表示されます。</li>
+        <li>外すほどヒントが増えます（3回で鉄道会社、4回でもう一方の隣の駅か路線の数、5回で路線名）。</li>
+      </ol>
+      <div class="ex">
+        <div class="row near">
+          <div style="min-width:0"><div class="name">新宿</div>
+            <div class="bar"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></div>
+            <div class="lines"><span class="chip">JR山手線</span></div>
+          </div>
+          <div class="dist">8.4 km</div>
+          <div class="dir">➡️</div>
+        </div>
+        <span class="ex-cap">例：新宿と答えたら、正解は東へ8.4kmの山手線の駅でした。</span>
+      </div>
+      <p class="tiers">月〜木は利用者の多い駅から出題し、隣の駅を両方見せます（★ やさしめ）。金〜日は少しマイナーな駅から出題し、隣の駅は片方だけです（★★ むずかしめ）。正解すると、その駅のガイドが見られます。</p>
+      <button class="btn" id="howtoClose" type="button">はじめる</button>
+    </div>
+  </dialog>
+
+  <div class="foot-links">
+    <button class="linkish" id="termsBtn" type="button">利用規約・投稿ルール・プライバシー</button>
+    <button class="linkish" id="adminBtn" type="button" hidden>投稿の確認</button>
+  </div>
+  <dialog class="howto" id="archDlg" aria-labelledby="archTitle">
+    <div class="howto-in">
+      <h2 id="archTitle">過去問</h2>
+      <p class="note">見逃した日の問題を遊べます。過去問の結果は、連続記録や勝率には入りません。正解するとスタンプはもらえます。</p>
+      <div class="arch" id="archList"></div>
+      <div class="dlg-actions"><button class="btn" type="button" id="archClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="bookDlg" aria-labelledby="bookTitle">
+    <div class="howto-in">
+      <h2 id="bookTitle">駅スタンプ帳</h2>
+      <div class="book-sum"><b id="bookCount">0</b><span id="bookOf">/ 300駅</span></div>
+      <div class="book-scroll" id="bookBody"></div>
+      <div class="dlg-actions"><button class="btn" type="button" id="bookClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="tipDlg" aria-labelledby="tipTitle">
+    <form class="howto-in form" id="tipForm" novalidate>
+      <h2 id="tipTitle">おすすめを教える</h2>
+      <p class="note"><b id="tipStation"></b>駅の近くで、あなたが知っているおすすめを教えてください。運営者が確認してから掲載します。</p>
+      <label for="tipKind">種類
+        <select id="tipKind"></select>
+      </label>
+      <label for="tipName">スポット・お店・駅弁の名前
+        <input id="tipName" type="text" maxlength="30" placeholder="例：〇〇商店街">
+      </label>
+      <label for="tipText">紹介文 <span class="sub">自分の言葉で書いてください。ほかのサイトの文章のコピーは掲載できません。</span>
+        <textarea id="tipText" maxlength="120" placeholder="例：駅を出てすぐの古い商店街。コロッケの食べ歩きが楽しいです。"></textarea>
+        <span class="count" id="tipCount">0 / 120</span>
+      </label>
+      <label for="tipNick">ニックネーム <span class="sub">掲載するときに表示します。空欄なら表示しません。本名は書かないでください。</span>
+        <input id="tipNick" type="text" maxlength="20" placeholder="例：赤羽在住">
+      </label>
+      <label class="agree" for="tipAgree"><input id="tipAgree" type="checkbox"> <span><button class="linkish" type="button" id="tipTermsLink">利用規約と投稿ルール</button>に同意します（投稿をエキあてで使うことの許可を含みます）</span></label>
+      <p class="err" id="tipErr" role="alert"></p>
+      <div class="dlg-actions">
+        <button class="ghost" type="button" id="tipCancel">やめる</button>
+        <button class="btn" type="submit" id="tipSend">送る</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="howto" id="termsDlg" aria-labelledby="termsTitle">
+    <div class="howto-in">
+      <h2 id="termsTitle">利用規約・投稿ルール・プライバシー</h2>
+      <div class="terms-body" id="termsBody">読み込み中…</div>
+      <div class="dlg-actions"><button class="btn" type="button" id="termsClose">閉じる</button></div>
+    </div>
+  </dialog>
+
+  <dialog class="howto" id="adminDlg" aria-labelledby="adminTitle">
+    <div class="howto-in">
+      <h2 id="adminTitle">投稿の確認</h2>
+      <p class="note">承認すると、その駅のガイドに掲載されます。報告が届いた投稿は、掲載をやめることができます。</p>
+      <div class="queue" id="queue"></div>
+      <div class="dlg-actions"><button class="btn" type="button" id="adminClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <footer>プロトタイプ版：首都圏の<span id="count">約1,400</span>駅を収録（新幹線・ケーブルカーを除く）。路線名は一部を通称に置きかえ、JR山手線は運行区間の駅に付けています。<br>
+  出典：「国土数値情報（鉄道データ）」（国土交通省）（https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html）、「国土数値情報（駅別乗降客数データ）」（国土交通省）（https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-S12-2024.html）を加工して作成（2026年11月28日取得）。読みがなはWikidata（CC0）を利用し、一部を補っています。</footer>
+</div>
+
+<script>
+// Station data: built from 国土数値情報（鉄道データ） + readings from Wikidata, loaded from stations.json
+let S = [], LINES = [];
+// Where people come to play. Change this when the game moves to its own site.
+const GAME_URL = "https://claude.ai/artifact/9k3ckykuauZgoGmhCKGDkS";
+// Difficulty: ridership rank ranges. Mon–Thu easy, Fri–Sun hard.
+const TIERS = {
+  easy: { label: "★ やさしめ", from: 1, to: 120, seed: 20261101 },
+  hard: { label: "★★ むずかしめ", from: 121, to: 300, seed: 20261102 },
+};
+const tierOf = d => (d.getDay() >= 1 && d.getDay() <= 4) ? "easy" : "hard";
+const MAX = 6, EPOCH = new Date(2026, 10, 1); // 2026-11-01 = No.1
+const ARROWS = ["⬆️","↗️","➡️","↘️","⬇️","↙️","⬅️","↖️"];
+const $ = id => document.getElementById(id);
+
+// ---- deterministic daily order ----
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const POOLS = {};
+function shuffled(arr, seed) { const r = mulberry32(seed), a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// how many earlier days (since EPOCH) had the same tier as d — so each tier walks its own list without repeats
+function tierIndex(d) { const t = tierOf(d); let n = 0; for (let x = new Date(EPOCH); x < d; x.setDate(x.getDate() + 1)) if (tierOf(x) === t) n++; return n; }
+function todayKey(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function puzzleNo(d = new Date()) { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((t - EPOCH) / 864e5) + 1; }
+
+// ---- geometry ----
+const rad = x => x * Math.PI / 180;
+function distKm(a, b) { const R = 6371, dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon); const h = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2; return 2 * R * Math.asin(Math.sqrt(h)); }
+function bearingIdx(a, b) { const y = Math.sin(rad(b.lon-a.lon))*Math.cos(rad(b.lat)); const x = Math.cos(rad(a.lat))*Math.sin(rad(b.lat)) - Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lon-a.lon)); const deg = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; return Math.round(deg / 45) % 8; }
+function bearingDeg(a, b) { return (bearingIdxRaw(a, b) + 360) % 360; }
+function bearingIdxRaw(a, b) { const y = Math.sin(rad(b.lon-a.lon))*Math.cos(rad(b.lat)); const x = Math.cos(rad(a.lat))*Math.sin(rad(b.lat)) - Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lon-a.lon)); return Math.atan2(y, x) * 180 / Math.PI; }
+const baseName = t => t.name.replace(/（.*）$/, "");
+const curTier = () => mode !== "practice" ? tierOf(puzzleDay) : (target.rank <= TIERS.easy.to ? "easy" : "hard");
+// pick the two neighbours a station sign would show: same line, opposite directions, best-known first
+function neighborPair(t) {
+  const c = [];
+  for (const g of t.nb || []) {
+    const ns = g.map(i => S[i]).filter(Boolean);
+    if (ns.length === 1) c.push({ a: ns[0], b: null, k: [1, ns[0].rank, 0] });
+    for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
+      const a = ns[i], b = ns[j];
+      let diff = Math.abs(bearingDeg(t, a) - bearingDeg(t, b)); if (diff > 180) diff = 360 - diff;
+      if (diff < 100) continue;
+      c.push({ a, b, k: [0, Math.max(a.rank, b.rank), distKm(t, a) + distKm(t, b)] });
+    }
+  }
+  c.sort((x, y) => x.k[0] - y.k[0] || x.k[1] - y.k[1] || x.k[2] - y.k[2]);
+  if (!c.length) return null;
+  const { a, b } = c[0];
+  return b && b.lon < a.lon ? { left: b, right: a } : { left: a, right: b };
+}
+function closeness(km) { return Math.max(0, Math.min(4, Math.round(4 * (1 - km / 40)))); } // 0..4 of 5 squares, 5 = hit
+
+// ---- storage (safe) ----
+const store = {
+  get(k, f) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+// ---- state ----
+let mode = "daily", target, guesses = [], done = false, puzzleDay = null;
+const dayStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const targetFor = day => { const pool = POOLS[tierOf(day)]; return pool[tierIndex(day) % pool.length]; };
+// results of daily and past puzzles, keyed by the puzzle's date (this device only)
+const playHistory = () => store.get("ekiate-history", {});
+function saveHistory() {
+  if (mode === "practice") return;
+  const h = playHistory();
+  h[todayKey(puzzleDay)] = { guesses: guesses.map(g => g.name), done, won: guesses.includes(target) };
+  store.set("ekiate-history", h);
+}
+function startArchive(key) {
+  mode = "archive";
+  const [y, m, d] = key.split("-").map(Number);
+  puzzleDay = new Date(y, m - 1, d);
+  target = targetFor(puzzleDay); bonus = null;
+  const rec = playHistory()[key];
+  guesses = rec ? rec.guesses.map(g => S.find(s => s.name === g)).filter(Boolean) : [];
+  done = guesses.includes(target) || guesses.length >= MAX;
+  render(); scrollTo(0, 0); if (!done) $("guess").focus();
+}
+function startDaily() {
+  mode = "daily";
+  const today = dayStart(new Date());
+  puzzleDay = today;
+  target = targetFor(today);
+  bonus = null;
+  const saved = store.get("ekiate-day-v2", null);
+  guesses = (saved && saved.key === todayKey()) ? saved.guesses.map(g => S.find(s => s.name === g)).filter(Boolean) : [];
+  done = guesses.some(g => g === target) || guesses.length >= MAX;
+  render();
+}
+function startPractice() {
+  mode = "practice";
+  const all = POOLS.easy.concat(POOLS.hard); let t; do { t = all[Math.floor(Math.random() * all.length)]; } while (t === target);
+  target = t; guesses = []; done = false; bonus = null; render(); $("guess").focus();
+}
+
+function evaluate(g) {
+  const km = distKm(g, target), hit = g === target;
+  const shared = g.lines.filter(l => target.lines.includes(l));
+  return { km, hit, shared, dir: hit ? "🎯" : ARROWS[bearingIdx(g, target)], c: hit ? 5 : closeness(km) };
+}
+
+// ---- input ----
+const toHira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+function matches(q) {
+  q = toHira(q.trim()); if (!q) return [];
+  const used = new Set(guesses.map(g => g.name));
+  return S.filter(s => !used.has(s.name) && (s.name.includes(q) || (s.yomi && s.yomi.includes(q)) || toHira(s.name).includes(q)))
+          .sort((a, b) => (b.name.startsWith(q) || !!(b.yomi && b.yomi.startsWith(q))) - (a.name.startsWith(q) || !!(a.yomi && a.yomi.startsWith(q))) || a.rank - b.rank)
+          .slice(0, 8);
+}
+let active = 0;
+function showSugg() {
+  const list = matches($("guess").value), box = $("sugg");
+  if (!list.length) { box.hidden = true; return; }
+  active = Math.min(active, list.length - 1);
+  box.innerHTML = list.map((s, i) => `<button type="button" data-n="${s.name}" class="${i===active?"active":""}">${s.name}<small>${s.lines.slice(0, 2).join("・")}${s.lines.length > 2 ? " ほか" : ""}</small></button>`).join("");
+  box.hidden = false;
+}
+$("guess").addEventListener("input", () => { active = 0; showSugg(); $("msg").textContent = ""; });
+$("guess").addEventListener("keydown", e => {
+  const n = $("sugg").querySelectorAll("button").length;
+  if (e.key === "ArrowDown" && n) { e.preventDefault(); active = (active + 1) % n; showSugg(); }
+  if (e.key === "ArrowUp" && n) { e.preventDefault(); active = (active - 1 + n) % n; showSugg(); }
+  if (e.key === "Escape") $("sugg").hidden = true;
+});
+$("sugg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) submit(b.dataset.n); });
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = $("guess").value.trim(); if (!v) return;
+  const exact = S.find(s => s.name === v || (s.yomi && s.yomi === toHira(v)));
+  const list = matches(v);
+  submit(exact ? exact.name : (!$("sugg").hidden && list[active] ? list[active].name : null), v);
+});
+document.addEventListener("click", e => { if (!e.target.closest(".guess-box")) $("sugg").hidden = true; });
+
+function submit(name, raw) {
+  if (done) return;
+  const st = name && S.find(s => s.name === name);
+  if (!st) { $("msg").textContent = `「${raw}」は収録駅にありません。候補から選んでください。`; return; }
+  if (guesses.includes(st)) { $("msg").textContent = `${st.name}はもう答えました。`; return; }
+  guesses.push(st);
+  done = st === target || guesses.length >= MAX;
+  if (st === target) justStamped = addStamp(st);
+  $("guess").value = ""; $("sugg").hidden = true; $("msg").textContent = "";
+  saveHistory();
+  if (mode === "daily") {
+    store.set("ekiate-day-v2", { key: todayKey(), guesses: guesses.map(g => g.name) });
+    if (done) recordStats(st === target);
+  }
+  render(true);
+}
+
+function recordStats(won) {
+  const s = store.get("ekiate-stats", { played: 0, wins: 0, streak: 0, best: 0, dist: [0,0,0,0,0,0], last: null });
+  if (s.last === todayKey()) return;
+  s.played++; s.last = todayKey();
+  if (won) { s.wins++; s.streak++; s.best = Math.max(s.best, s.streak); s.dist[guesses.length - 1]++; } else s.streak = 0;
+  store.set("ekiate-stats", s);
+}
+
+// ---- render ----
+function render(animateLast) {
+  const n = puzzleNo(puzzleDay), won = guesses.includes(target);
+  $("puzzleNo").textContent = mode === "practice" ? "" : `No.${n}`;
+  $("modeTag").hidden = mode === "daily";
+  $("modeTag").textContent = mode === "archive" ? `過去問 ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()}` : "練習";
+  $("tierTag").hidden = mode === "practice";
+  $("tierTag").textContent = TIERS[curTier()].label;
+  const tier = curTier(), base = baseName(target), wrong = guesses.filter(g => g !== target).length;
+  $("signName").textContent = done ? target.name : "？".repeat(base.length);
+  $("signYomi").textContent = done ? (target.yomi || target.lines.join("・")) : `${base.length}文字の駅・${MAX}回以内に当てよう`;
+  // neighbours on the sign band: easy shows both from the start, hard shows the better-known one and the other after 4 misses
+  const nb = neighborPair(target);
+  const famous = nb && nb.right && nb.right.rank < nb.left.rank ? "right" : "left";
+  const showSide = side => { if (!nb || !nb[side]) return false; return done || tier === "easy" || side === famous || wrong >= 4; };
+  $("bandL").textContent = nb && nb.left ? `← ${showSide("left") ? nb.left.name : "？？？"}` : "←";
+  $("bandR").textContent = nb && nb.right ? `${showSide("right") ? nb.right.name : "？？？"} →` : "→";
+  $("bandC").textContent = `${guesses.length} / ${MAX}`;
+
+  const hidden = nb && nb.left && nb.right && tier === "hard" ? nb[famous === "left" ? "right" : "left"] : null;
+  const hints = [
+    { at: 3, label: "鉄道会社", val: target.ops.join("・") },
+    hidden ? { at: 4, label: "もう一方の隣の駅", val: hidden.name } : { at: 4, label: "路線の数", val: `${target.lines.length}路線` },
+    { at: 5, label: "路線のひとつ", val: target.lines[Math.floor(target.lines.length / 2)] },
+  ];
+  $("hints").innerHTML = hints.map(h => {
+    const on = done || wrong >= h.at;
+    return `<span class="hint ${on ? "on" : ""}">${h.label}：${on ? h.val : `${h.at}回外すと公開`}</span>`;
+  }).join("");
+
+  let html = "";
+  guesses.forEach((g, i) => {
+    const r = evaluate(g);
+    const cls = r.hit ? "hit" : (r.shared.length || r.km < 5) ? "near" : "";
+    html += `<div class="row ${cls} ${animateLast && i === guesses.length - 1 ? "new" : ""}">
+      <div style="min-width:0"><div class="name">${g.name}</div>
+        <div class="bar" aria-label="近さ ${r.c}/5">${[0,1,2,3,4].map(k => `<i class="${k < r.c ? "f" : ""}"></i>`).join("")}</div>
+        ${r.shared.length && !r.hit ? `<div class="lines">${r.shared.map(l => `<span class="chip">${l}</span>`).join("")}</div>` : ""}
+      </div>
+      <div class="dist">${r.hit ? "正解" : r.km.toFixed(1) + " km"}</div>
+      <div class="dir" aria-label="方角">${r.dir}</div>
+    </div>`;
+  });
+  for (let i = guesses.length; i < MAX; i++) html += `<div class="row empty"></div>`;
+  $("rows").innerHTML = html;
+
+  $("guess").disabled = $("submit").disabled = done;
+  $("result").hidden = !done;
+  if (done) renderResult(won);
+}
+
+function shareString(won) {
+  const stars = TIERS[curTier()].label.split(" ")[0];
+  const head = mode !== "practice" ? `エキあて No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""} ${stars} ${won ? guesses.length : "X"}/${MAX}` : `エキあて 練習 ${won ? guesses.length : "X"}/${MAX}`;
+  const lines = guesses.map(g => { const r = evaluate(g); return "🟩".repeat(r.c) + "⬜".repeat(5 - r.c) + r.dir + (r.shared.length && !r.hit ? "🚃" : ""); });
+  const got = Object.keys(stamps()).length;
+  const bl = bonus && bonus.for === target.name && bonus.picks.length ? [`ボーナス ${bonus.qs.map((q, i) => i < bonus.picks.length ? (bonus.picks[i] === q.ans ? "✅" : "❌") : "⬜").join("")}`] : [];
+  return [head, ...lines, ...bl, `📮 スタンプ ${got}/${ANSWERS().length}駅`, "", GAME_URL].join("\n");
+}
+function renderResult(won) {
+  renderStampGet(won);
+  renderBonus(won);
+  $("resultTitle").textContent = won ? `${guesses.length}回目で正解！ ${target.name}駅でした` : `残念… 正解は${target.name}駅でした`;
+  const s = store.get("ekiate-stats", { played: 0, wins: 0, streak: 0, best: 0 });
+  $("stats").innerHTML = mode === "daily"
+    ? [["プレイ", s.played], ["勝率", s.played ? Math.round(s.wins / s.played * 100) + "%" : "—"], ["連続", s.streak], ["最高連続", s.best]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("")
+    : "";
+  $("stats").hidden = mode !== "daily";
+  $("shareText").textContent = shareString(won);
+  $("xShare").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareString(won));
+  drawMap();
+  renderGuide();
+  $("dailyBtn").hidden = mode === "daily";
+  $("practiceBtn").textContent = mode === "practice" ? "次の練習問題" : "練習でもう1問";
+  tick();
+}
+function tick() {
+  if (mode !== "daily" || $("result").hidden) { $("next").textContent = ""; return; }
+  const now = new Date(), t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), d = Math.max(0, t - now);
+  const p = x => String(x).padStart(2, "0");
+  $("next").innerHTML = `次の問題まで <b>${p(Math.floor(d/36e5))}:${p(Math.floor(d/6e4)%60)}:${p(Math.floor(d/1e3)%60)}</b>`;
+}
+setInterval(tick, 1000);
+
+$("shareBtn").addEventListener("click", () => {
+  const txt = $("shareText").textContent;
+  const ok = () => { $("shareBtn").textContent = "コピーしました"; setTimeout(() => $("shareBtn").textContent = "結果をコピー", 1800); };
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents($("shareText")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); $("shareBtn").textContent = "選択しました。コピーしてください"; };
+  try { navigator.clipboard.writeText(txt).then(ok, fallback); } catch { fallback(); }
+});
+$("practiceBtn").addEventListener("click", startPractice);
+$("dailyBtn").addEventListener("click", startDaily);
+
+// ---- station guide: facts from the data for every station, plus hand-written picks ----
+// Picks are samples to check before release. Write them in your own words; never copy text or photos from other sites.
+const GUIDE = {
+  "新御徒町": { kind: "まち歩き", name: "佐竹商店街", text: "駅のすぐそばにある、明治時代から続く古い商店街。アーケードの下を歩くだけで下町の空気が味わえます。" },
+  "三田": { kind: "名所", name: "慶應義塾大学 三田キャンパス", text: "駅から歩いてすぐ。重厚な旧図書館の建物は外から眺めるだけでも見ごたえがあります。" },
+  "関内": { kind: "名所", name: "横浜スタジアム", text: "駅前に広がる横浜公園の中にある野球場。試合の日は駅から人の流れが続きます。" },
+  "市ヶ谷": { kind: "まち歩き", name: "外濠沿いの釣り堀", text: "駅のホームから見える外濠には、昔ながらの釣り堀があります。電車を眺めながらのんびりできます。" },
+  "本厚木": { kind: "ご当地グルメ", name: "厚木シロコロ・ホルモン", text: "厚木のご当地グルメとして知られるホルモン焼き。駅の周りに食べられる店が集まっています。" },
+  "赤羽": { kind: "まち歩き", name: "赤羽一番街", text: "昼から飲める店も多い、にぎやかな商店街。せんべろの街として知られています。" },
+  "成城学園前": { kind: "まち歩き", name: "成城の住宅街", text: "駅の周りには並木道と落ち着いた住宅街が広がり、散歩にぴったりです。" },
+};
+const GUIDE_DATE = "2026年11月時点";
+function renderGuide() {
+  const t = target, pick = GUIDE[t.name];
+  let h = `<h3>${t.name}駅ガイド</h3><dl class="facts">
+    <dt>読み</dt><dd>${t.yomi}</dd>
+    <dt>乗降客数</dt><dd>首都圏 <span class="num">${t.rank}</span> 位 / <span class="num">${S.length.toLocaleString()}</span> 駅</dd>
+    <dt>路線</dt><dd>${t.lines.join("・")}（${t.lines.length}路線）</dd>
+    <dt>鉄道会社</dt><dd>${t.ops.join("・")}</dd>
+  </dl>`;
+  h += pick
+    ? `<div class="pick"><span class="kind">おすすめ・${pick.kind}</span><b>${pick.name}</b><p>${pick.text}</p><small>${GUIDE_DATE}の情報です。お出かけ前に最新の情報を確認してください。</small></div>`
+    : `<p class="pick-empty">この駅のおすすめはまだ準備中です。</p>`;
+  h += `<div class="tips" id="tipsBox"></div>`;
+  $("guide").innerHTML = h;
+  renderTips();
+}
+
+// ---- みんなのおすすめ: posts go to each viewer's own folder, the owner approves them into "approved" ----
+const KINDS = ["ご当地グルメ", "駅弁", "まち歩き", "名所", "カフェ・甘味", "その他"];
+const escHtml = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+let onClaude = false, db = null, myId = null, isAdmin = false, tipsUnsub = null, tipsFor = null, approved = [], postsReady = false;
+function closeDlg(id) { const d = $(id); d.close ? d.close() : d.removeAttribute("open"); }
+function openDlg(id) { const d = $(id); if (d.showModal) { try { d.showModal(); return; } catch {} } d.setAttribute("open", ""); }
+
+async function initPosts() {
+  try {
+    if (window.claude?.use) {
+      onClaude = true;
+      const [d, u] = await Promise.all([claude.use("db"), claude.use("user")]);
+      if (d && u) { myId = await u.id(); db = myId ? d : null; isAdmin = db ? await u.canEdit() : false; }
+    }
+  } catch { db = null; }
+  postsReady = true;
+  $("adminBtn").hidden = !isAdmin;
+  if (!$("result").hidden) renderTips();
+}
+
+function watchTips(station) {
+  if (!db || tipsFor === station) return;
+  if (tipsUnsub) tipsUnsub();
+  tipsFor = station; approved = [];
+  const timer = setTimeout(() => { if (tipsFor === station) renderTipsList(true); }, 10000);
+  tipsUnsub = db.collection("approved").where("station", "==", station).limit(20).onSnapshot(snap => {
+    clearTimeout(timer);
+    approved = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.approvedAt || 0) - (a.approvedAt || 0));
+    renderTipsList();
+  }, () => { clearTimeout(timer); renderTipsList(true); });
+}
+
+function renderTips() {
+  const box = $("tipsBox"); if (!box) return;
+  if (!postsReady) { box.innerHTML = `<h4>みんなのおすすめ</h4><p class="note">読み込み中…</p>`; return; }
+  if (!db) { box.innerHTML = `<h4>みんなのおすすめ</h4><p class="note">${onClaude ? "おすすめの投稿と閲覧は、claude.aiにログインしてこのページを開いたときに使えます。" : "みんなのおすすめの投稿は準備中です。"}</p>`; return; }
+  box.innerHTML = `<h4>みんなのおすすめ</h4><div id="tipsList" class="tips"><p class="note">読み込み中…</p></div>
+    <div class="actions"><button class="ghost" type="button" id="tipOpen">この駅のおすすめを教える</button></div>`;
+  $("tipOpen").addEventListener("click", openTipForm);
+  tipsFor = null; watchTips(target.name);
+}
+function renderTipsList(failed) {
+  const el = $("tipsList"); if (!el) return;
+  if (failed) { el.innerHTML = `<p class="note">投稿を読み込めませんでした。時間をおいて開き直してください。</p>`; return; }
+  if (!approved.length) { el.innerHTML = `<p class="note">まだ投稿はありません。最初のおすすめを教えてください。</p>`; return; }
+  el.innerHTML = approved.slice(0, 5).map(t => `<div class="tip"><span class="kind" style="font-size:.7rem;font-weight:700;color:var(--line)">${escHtml(t.kind)}</span><b>${escHtml(t.name)}</b><p>${escHtml(t.text)}</p>
+    <span class="by">${t.nick ? `<span>${escHtml(t.nick)}さん</span>` : ""}<button class="linkish" type="button" data-report="${escHtml(t.id)}">問題を報告</button></span></div>`).join("");
+  el.querySelectorAll("[data-report]").forEach(b => b.addEventListener("click", () => reportTip(b.dataset.report, b)));
+}
+
+// one doc per viewer under tips/<id>: { items: [...] }. Only that viewer and the owner can see it.
+async function appendMine(item) {
+  const ref = db.doc("tips/" + myId);
+  const cur = await ref.get();
+  const items = (cur.exists && Array.isArray(cur.data().items)) ? cur.data().items : [];
+  if (items.length >= 50) throw { code: "too_many" };
+  await ref.set({ items: items.concat([item]), updatedAt: Date.now() });
+}
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+function openTipForm() {
+  $("tipStation").textContent = target.name;
+  $("tipKind").innerHTML = KINDS.map(k => `<option>${k}</option>`).join("");
+  ["tipName", "tipText"].forEach(id => $(id).value = "");
+  $("tipAgree").checked = false; $("tipErr").textContent = ""; $("tipCount").textContent = "0 / 120";
+  $("tipSend").disabled = false; $("tipSend").textContent = "送る";
+  openDlg("tipDlg"); $("tipName").focus();
+}
+$("tipText").addEventListener("input", () => $("tipCount").textContent = `${$("tipText").value.length} / 120`);
+$("tipCancel").addEventListener("click", () => closeDlg("tipDlg"));
+$("tipForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("tipName").value.trim(), text = $("tipText").value.trim(), nick = $("tipNick").value.trim();
+  if (!name) { $("tipErr").textContent = "スポットの名前を入れてください。"; return; }
+  if (text.length < 10) { $("tipErr").textContent = "紹介文は10文字以上で書いてください。"; return; }
+  if (!$("tipAgree").checked) { $("tipErr").textContent = "送るには、利用規約と投稿ルールへの同意が必要です。"; return; }
+  $("tipSend").disabled = true; $("tipSend").textContent = "送っています…";
+  try {
+    await appendMine({ id: newId(), type: "tip", station: target.name, kind: $("tipKind").value, name, text, nick, at: Date.now() });
+    closeDlg("tipDlg");
+    $("tipsList")?.insertAdjacentHTML("afterbegin", `<p class="note" style="color:var(--line)">送りました。運営者が確認してから掲載します。</p>`);
+  } catch (err) {
+    $("tipErr").textContent = err?.code === "too_many" ? "送れる件数の上限に達しました。" : "送れませんでした。このページを開いている権限では投稿できないか、通信に失敗しました。";
+    $("tipSend").disabled = false; $("tipSend").textContent = "送る";
+  }
+});
+async function reportTip(id, btn) {
+  btn.disabled = true;
+  try { await appendMine({ id: newId(), type: "report", tipId: id, station: target.name, at: Date.now() }); btn.textContent = "報告しました"; }
+  catch { btn.textContent = "報告できませんでした"; }
+}
+
+// ---- owner / editor: review queue ----
+async function loadQueue() {
+  const q = $("queue"); q.innerHTML = `<p class="note">読み込み中…</p>`;
+  try {
+    const [tipsSnap, modSnap, apprSnap] = await Promise.all([db.collection("tips").get(), db.doc("mod/state").get(), db.collection("approved").get()]);
+    const done = new Set(modSnap.exists ? (modSnap.data().done || []) : []);
+    const live = new Map(apprSnap.docs.map(d => [d.id, d.data()]));
+    const all = [];
+    tipsSnap.docs.forEach(d => (d.data().items || []).forEach(it => all.push({ ...it, from: d.id })));
+    const pending = all.filter(it => it.type === "tip" && !done.has(it.id));
+    const reports = all.filter(it => it.type === "report" && !done.has(it.id) && live.has(it.tipId));
+    if (!pending.length && !reports.length) { q.innerHTML = `<p class="note">確認待ちの投稿はありません。</p>`; return; }
+    q.innerHTML = reports.map(r => { const t = live.get(r.tipId); return `<div class="qitem report"><span class="meta2">報告あり・${escHtml(r.station)}駅</span><b>${escHtml(t.name)}</b><p>${escHtml(t.text)}</p>
+        <div class="dlg-actions"><button class="ghost" type="button" data-keep="${escHtml(r.id)}">問題なし</button><button class="btn" type="button" data-remove="${escHtml(r.id)}" data-tip="${escHtml(r.tipId)}">掲載をやめる</button></div></div>`; }).join("")
+      + pending.sort((a, b) => a.at - b.at).map(t => `<div class="qitem"><span class="meta2">${escHtml(t.station)}駅・${escHtml(t.kind)}・${new Date(t.at).toLocaleString("ja-JP")}${t.nick ? "・" + escHtml(t.nick) : ""}</span><b>${escHtml(t.name)}</b><p>${escHtml(t.text)}</p>
+        <div class="dlg-actions"><button class="ghost" type="button" data-reject="${escHtml(t.id)}">載せない</button><button class="btn" type="button" data-approve="${escHtml(t.id)}">承認して掲載</button></div></div>`).join("");
+    const byId = new Map(all.map(it => [it.id, it]));
+    const markDone = async id => { const ref = db.doc("mod/state"), cur = await ref.get(); const list = cur.exists ? (cur.data().done || []) : []; await ref.set({ done: list.concat([id]) }); };
+    const act = async (btn, fn) => { btn.closest(".qitem").querySelectorAll("button").forEach(b => b.disabled = true); try { await fn(); btn.closest(".qitem").remove(); if (!q.querySelector(".qitem")) q.innerHTML = `<p class="note">確認待ちの投稿はありません。</p>`; } catch { btn.textContent = "失敗しました"; } };
+    q.querySelectorAll("[data-approve]").forEach(b => b.addEventListener("click", () => act(b, async () => {
+      const t = byId.get(b.dataset.approve);
+      await db.doc("approved/" + t.id).set({ station: t.station, kind: t.kind, name: t.name, text: t.text, nick: t.nick || "", approvedAt: Date.now() });
+      await markDone(t.id);
+    })));
+    q.querySelectorAll("[data-reject]").forEach(b => b.addEventListener("click", () => act(b, () => markDone(b.dataset.reject))));
+    q.querySelectorAll("[data-keep]").forEach(b => b.addEventListener("click", () => act(b, () => markDone(b.dataset.keep))));
+    q.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => act(b, async () => { await db.doc("approved/" + b.dataset.tip).delete(); await markDone(b.dataset.remove); })));
+  } catch { q.innerHTML = `<p class="note">読み込めませんでした。時間をおいて開き直してください。</p>`; }
+}
+$("adminBtn").addEventListener("click", () => { openDlg("adminDlg"); loadQueue(); });
+$("adminClose").addEventListener("click", () => closeDlg("adminDlg"));
+
+// ---- terms: rendered from terms.md (a small subset of Markdown) ----
+let termsLoaded = false;
+async function openTerms() {
+  openDlg("termsDlg");
+  if (termsLoaded) return;
+  try {
+    const md = await (await fetch("terms.md")).text();
+    let html = "", list = null;
+    const flush = () => { if (list) { html += `</${list}>`; list = null; } };
+    for (const raw of md.split("\n")) {
+      const line = raw.trim();
+      if (line.startsWith("# ")) continue;
+      if (line.startsWith("### ")) { flush(); html += `<h4>${escHtml(line.slice(4))}</h4>`; }
+      else if (line.startsWith("## ")) { flush(); html += `<h3>${escHtml(line.slice(3))}</h3>`; }
+      else if (line.startsWith("- ")) { if (list !== "ul") { flush(); html += "<ul>"; list = "ul"; } html += `<li>${escHtml(line.slice(2))}</li>`; }
+      else if (/^\d+\. /.test(line)) { if (list !== "ol") { flush(); html += "<ol>"; list = "ol"; } html += `<li>${escHtml(line.replace(/^\d+\. /, ""))}</li>`; }
+      else if (!line) flush();
+      else { flush(); html += `<p>${escHtml(line)}</p>`; }
+    }
+    flush(); $("termsBody").innerHTML = html; termsLoaded = true;
+  } catch { $("termsBody").textContent = "読み込めませんでした。ページを再読み込みしてください。"; }
+}
+$("termsBtn").addEventListener("click", openTerms);
+$("tipTermsLink").addEventListener("click", openTerms);
+$("termsClose").addEventListener("click", () => closeDlg("termsDlg"));
+
+// ---- stamp book: every solved station gets a stamp, kept on this device only ----
+let justStamped = null;
+const stamps = () => store.get("ekiate-stamps", {});
+const ANSWERS = () => POOLS.easy.concat(POOLS.hard);
+function addStamp(st) {
+  const all = stamps(), had = all[st.name];
+  all[st.name] = { first: had ? had.first : todayKey(), last: todayKey(), count: (had ? had.count : 0) + 1 };
+  store.set("ekiate-stamps", all);
+  return { name: st.name, isNew: !had };
+}
+// stations that can be answers, grouped by line, for "あと◯駅" progress
+function lineProgress() {
+  const got = stamps(), by = new Map();
+  for (const t of ANSWERS()) for (const l of t.lines) { const e = by.get(l) || { line: l, total: 0, have: 0 }; e.total++; if (got[t.name]) e.have++; by.set(l, e); }
+  return [...by.values()];
+}
+const fmtDay = k => k ? k.slice(5).replace("-", "/") : "";
+const stampHtml = (name, day, cls = "") => `<div class="stamp ${cls}"><b>${escHtml(name)}</b><small>${escHtml(fmtDay(day))}</small></div>`;
+function renderStampGet(won) {
+  const box = $("stampGet");
+  if (!won) { box.innerHTML = ""; return; }
+  const got = stamps(), me = got[target.name], n = Object.keys(got).length;
+  const fresh = justStamped && justStamped.name === target.name;
+  const prog = lineProgress().filter(e => target.lines.includes(e.line) && e.total >= 3);
+  const complete = prog.filter(e => e.have === e.total);
+  const next = prog.filter(e => e.have < e.total).sort((a, b) => (a.total - a.have) - (b.total - b.have))[0];
+  const head = fresh && justStamped.isNew ? `スタンプをゲット！ これで <b>${n}</b> / ${ANSWERS().length}駅です。`
+    : me && me.count > 1 ? `${me.count}回目のスタンプです。（${n} / ${ANSWERS().length}駅）` : `スタンプ帳に記録済みです。（${n} / ${ANSWERS().length}駅）`;
+  box.innerHTML = `<div class="stamp-get">${stampHtml(target.name, me ? me.last : todayKey(), "big" + (fresh ? " press" : "") + (me && me.gold ? " gold" : ""))}
+    <p>${head}${complete.map(e => `<span class="goal done">${escHtml(e.line)}の駅をすべて集めました！</span>`).join("")}${next ? `<span class="goal">${escHtml(next.line)}はあと${next.total - next.have}駅でコンプリート</span>` : ""}</p></div>`;
+  justStamped = null;
+}
+function openBook() {
+  const got = stamps(), ans = ANSWERS(), names = Object.keys(got).filter(n => ans.some(a => a.name === n));
+  $("bookCount").textContent = names.length;
+  $("bookOf").textContent = `/ ${ans.length}駅`;
+  // map of every answer station, collected ones in stamp ink
+  const lat = ans.map(a => a.lat), lon = ans.map(a => a.lon);
+  const y0 = Math.min(...lat), y1 = Math.max(...lat), x0 = Math.min(...lon), x1 = Math.max(...lon), k = Math.cos(rad((y0 + y1) / 2));
+  const W = 360, pad = 10, sc = (W - 2 * pad) / ((x1 - x0) * k), H = Math.round((y1 - y0) * sc + 2 * pad);
+  const dots = ans.map(a => `<circle class="${got[a.name] ? "x" : "o"}" cx="${(pad + (a.lon - x0) * k * sc).toFixed(1)}" cy="${(pad + (y1 - a.lat) * sc).toFixed(1)}" r="${got[a.name] ? 3.2 : 1.8}"/>`).join("");
+  let h = `<div class="book-map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="集めた駅の地図">${dots}</svg></div>`;
+  const prog = lineProgress().filter(e => e.total >= 3).sort((a, b) => (b.have / b.total) - (a.have / a.total) || b.total - a.total).slice(0, 12);
+  h += `<h3>路線ごとの集まり具合</h3><div class="lineprog">${prog.map(e => `<span class="name">${escHtml(e.line)}</span><span class="track"><i style="width:${Math.round(e.have / e.total * 100)}%"></i></span><span class="n">${e.have}/${e.total}</span>`).join("")}</div>`;
+  const list = names.sort((a, b) => (got[b].first || "").localeCompare(got[a].first || ""));
+  h += `<h3>集めたスタンプ</h3>` + (list.length ? `<div class="stamp-grid">${list.map(n => stampHtml(n, got[n].first, got[n].gold ? "gold" : "")).join("")}</div>` : `<p class="note">まだスタンプはありません。駅を当てると、ここにスタンプが集まります。</p>`);
+  h += `<p class="note">スタンプは、この端末のブラウザの中だけに保存されます。</p>`;
+  $("bookBody").innerHTML = h;
+  openDlg("bookDlg");
+}
+$("bookBtn").addEventListener("click", openBook);
+$("bookClose").addEventListener("click", () => closeDlg("bookDlg"));
+
+// ---- bonus quiz: three questions about the answer station, built from the data ----
+// Daily puzzles use a fixed seed so everyone gets the same questions that day.
+let bonus = null;
+function makeBonus() {
+  const t = target, seed = mode !== "practice" ? 770000 + puzzleNo(puzzleDay) : Math.floor(Math.random() * 1e9);
+  const r = mulberry32(seed), pick = a => a[Math.floor(r() * a.length)];
+  const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const qs = [];
+  const near = S.filter(s => s !== t).map(s => ({ s, km: distKm(t, s) })).sort((a, b) => a.km - b.km);
+  // 1. which one is next to it
+  const nbSet = new Set(t.nb.flat());
+  const nbs = [...nbSet].map(i => S[i]).filter(Boolean).sort((a, b) => a.rank - b.rank);
+  if (nbs.length) {
+    const right = pick(nbs.slice(0, 3));
+    const wrong = mix(near.filter(x => !nbSet.has(x.s.idx) && x.km > 0.8).slice(0, 10).map(x => x.s)).slice(0, 3);
+    if (wrong.length === 3) {
+      const opts = mix([right, ...wrong]);
+      qs.push({ q: `${t.name}駅の隣の駅はどれ？`, opts: opts.map(o => o.name), ans: opts.indexOf(right), why: `正解は${right.name}。${t.name}駅の隣には${nbs.map(n => n.name).join("・")}があります。` });
+    }
+  }
+  // 2. which line runs through it
+  const mine = new Set(t.lines), right2 = pick(t.lines);
+  const others = [...new Set(near.slice(0, 60).flatMap(x => x.s.lines))].filter(l => !mine.has(l));
+  if (others.length >= 3) {
+    const opts = mix([right2, ...mix(others).slice(0, 3)]);
+    qs.push({ q: `${t.name}駅を通る路線はどれ？`, opts, ans: opts.indexOf(right2), why: `正解は${right2}。${t.name}駅には${t.lines.join("・")}が通っています。` });
+  }
+  // 3. which has more passengers
+  const rivals = S.filter(s => s !== t && Math.abs(s.rank - t.rank) >= 5 && Math.abs(s.rank - t.rank) <= 60);
+  if (rivals.length) {
+    const o = pick(rivals), opts = mix([t, o]), more = t.rank < o.rank ? t : o;
+    qs.push({ q: "1日の乗降客数が多いのはどっち？", opts: opts.map(x => x.name), ans: opts.indexOf(more), why: `正解は${more.name}。${t.name}は首都圏${t.rank}位、${o.name}は${o.rank}位です。` });
+  }
+  bonus = { for: t.name, qs, picks: [] };
+  if (mode === "daily") { const saved = store.get("ekiate-bonus", null); if (saved && saved.key === todayKey() && saved.for === t.name) bonus.picks = saved.picks; }
+}
+function renderBonus() {
+  if (!bonus || bonus.for !== target.name) makeBonus();
+  const box = $("bonus"), { qs, picks } = bonus;
+  if (!qs.length) { box.innerHTML = ""; return; }
+  // the question on screen: the one just answered (to show why), or the next one after "次の問題"
+  if (bonus.view == null) bonus.view = Math.min(picks.length, qs.length - 1);
+  const i = bonus.view, q = qs[i], answered = picks.length > i;
+  const score = picks.filter((p, k) => p === qs[k].ans).length;
+  let h = `<h3><span>ボーナス問題 ${i + 1} / ${qs.length}</span><span class="score">正解 ${score}</span></h3>`;
+  h += `<p class="q">${escHtml(q.q)}</p><div class="opts">${q.opts.map((o, k) => {
+    const cls = answered ? (k === q.ans ? "right" : k === picks[i] ? "wrong" : "") : "";
+    return `<button class="opt ${cls}" type="button" data-k="${k}" ${answered ? "disabled" : ""}>${escHtml(o)}</button>`;
+  }).join("")}</div>`;
+  if (answered) {
+    h += `<p class="why">${picks[i] === q.ans ? "正解！ " : "残念… "}${escHtml(q.why)}</p>`;
+    if (i < qs.length - 1) h += `<div class="actions"><button class="btn" type="button" id="bonusNext">次の問題</button></div>`;
+    else {
+      const perfect = score === qs.length;
+      h += `<p class="end">${perfect ? (guesses.includes(target) ? "全問正解！ この駅のスタンプが金色になりました。" : "全問正解！") : `${qs.length}問中${score}問正解でした。`}</p>`;
+    }
+  }
+  box.innerHTML = h;
+  box.querySelectorAll(".opt:not(:disabled)").forEach(btn => btn.addEventListener("click", () => answerBonus(+btn.dataset.k)));
+  $("bonusNext")?.addEventListener("click", () => { bonus.view = i + 1; renderBonus(); box.querySelector(".opt")?.focus(); });
+}
+function answerBonus(k) {
+  bonus.picks.push(k);
+  if (mode === "daily") store.set("ekiate-bonus", { key: todayKey(), for: bonus.for, picks: bonus.picks });
+  if (bonus.picks.length === bonus.qs.length && bonus.picks.every((p, i) => p === bonus.qs[i].ans) && guesses.includes(target)) {
+    const all = stamps(); if (all[target.name]) { all[target.name].gold = true; store.set("ekiate-stamps", all); }
+    renderStampGet(true);
+  }
+  renderBonus();
+  $("shareText").textContent = shareString(guesses.includes(target));
+  $("xShare").href = "https://x.com/intent/post?text=" + encodeURIComponent($("shareText").textContent);
+}
+
+// ---- past puzzles: every day from No.1 to yesterday ----
+function openArchive() {
+  const h = playHistory(), today = dayStart(new Date()), days = [];
+  for (let d = new Date(EPOCH); d < today; d.setDate(d.getDate() + 1)) days.push(new Date(d));
+  days.reverse();
+  const wd = "日月火水木金土";
+  $("archList").innerHTML = days.length ? days.map(d => {
+    const key = todayKey(d), rec = h[key], stars = TIERS[tierOf(d)].label.split(" ")[0];
+    let st = `<span class="st">未プレイ</span>`;
+    if (rec && rec.done) st = rec.won ? `<span class="st win">✅ ${rec.guesses.length}回・${escHtml(targetFor(d).name)}</span>` : `<span class="st lose">❌ ${escHtml(targetFor(d).name)}</span>`;
+    else if (rec && rec.guesses.length) st = `<span class="st">途中（${rec.guesses.length}回）</span>`;
+    return `<button type="button" data-key="${key}"><span class="no">No.${puzzleNo(d)}</span><span class="d">${d.getMonth() + 1}/${d.getDate()}（${wd[d.getDay()]}）<small>${stars}</small></span>${st}</button>`;
+  }).join("") : `<p class="note">過去問はまだありません。</p>`;
+  $("archList").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { closeDlg("archDlg"); startArchive(b.dataset.key); }));
+  openDlg("archDlg");
+}
+$("archBtn").addEventListener("click", openArchive);
+$("archClose").addEventListener("click", () => closeDlg("archDlg"));
+
+// ---- how to play: shown on the first visit, and from the header button ----
+function showHowto() { const d = $("howto"); if (d.showModal) { try { d.showModal(); } catch { d.setAttribute("open", ""); } } else d.setAttribute("open", ""); }
+$("howtoBtn").addEventListener("click", showHowto);
+$("howtoClose").addEventListener("click", () => { $("howto").close ? $("howto").close() : $("howto").removeAttribute("open"); store.set("ekiate-seen-howto", true); $("guess").focus(); });
+$("howto").addEventListener("close", () => store.set("ekiate-seen-howto", true));
+
+// ---- result map: every station as a faint dot, guesses numbered, the answer highlighted ----
+function drawMap() {
+  const pts = guesses.concat(guesses.includes(target) ? [] : [target]);
+  const k = Math.cos(rad(target.lat));
+  let x0 = Math.min(...pts.map(p => p.lon)), x1 = Math.max(...pts.map(p => p.lon));
+  let y0 = Math.min(...pts.map(p => p.lat)), y1 = Math.max(...pts.map(p => p.lat));
+  const W = 360, H = 240, pad = 28;
+  let spanX = Math.max((x1 - x0) * k, 0.06), spanY = Math.max(y1 - y0, 0.04);
+  if (spanX / spanY > (W - 2*pad) / (H - 2*pad)) spanY = spanX * (H - 2*pad) / (W - 2*pad); else spanX = spanY * (W - 2*pad) / (H - 2*pad);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const X = lon => W / 2 + (lon - cx) * k / spanX * (W - 2*pad), Y = lat => H / 2 - (lat - cy) / spanY * (H - 2*pad);
+  const inView = s => { const x = X(s.lon), y = Y(s.lat); return x > -4 && x < W + 4 && y > -4 && y < H + 4; };
+  const esc = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  const anchor = x => x > W - 70 ? "end" : x < 70 ? "start" : "middle";
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img">`;
+  svg += S.filter(inView).map(s => `<circle class="bgdot" cx="${X(s.lon).toFixed(1)}" cy="${Y(s.lat).toFixed(1)}" r="1.3"/>`).join("");
+  const tx = X(target.lon), ty = Y(target.lat);
+  guesses.forEach(g => { if (g !== target) svg += `<line class="ray" x1="${X(g.lon).toFixed(1)}" y1="${Y(g.lat).toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}"/>`; });
+  guesses.forEach((g, i) => {
+    if (g === target) return;
+    const x = X(g.lon), y = Y(g.lat), r = evaluate(g), near = r.shared.length || r.km < 5;
+    svg += `<circle class="g ${near ? "near" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"/><text class="num" x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle">${i + 1}</text>`;
+    svg += `<text class="lbl" x="${x.toFixed(1)}" y="${(y + 18).toFixed(1)}" text-anchor="${anchor(x)}">${esc(g.name)}</text>`;
+  });
+  svg += `<circle class="tgt" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="8"/>`;
+  svg += `<text class="tlbl" x="${tx.toFixed(1)}" y="${(ty - 13).toFixed(1)}" text-anchor="${anchor(tx)}">${esc(target.name)}</text>`;
+  svg += `</svg>`;
+  const kmW = spanX / k * 111;
+  $("map").innerHTML = svg + `<div class="map-cap"><span>点は周辺の駅。数字は推測した順番です。</span><span>横幅 約${Math.round(kmW * W / (W - 2*pad))}km</span></div>`;
+}
+
+async function boot() {
+  $("signYomi").textContent = "駅データを読み込み中…";
+  try {
+    const d = await (await fetch("stations.json")).json();
+    LINES = d.lines;
+    S = d.stations.map((x, idx) => ({ idx, name: x.n, yomi: x.y, lat: x.a[0], lon: x.a[1], lines: x.l.map(i => LINES[i]), ops: x.o, rank: x.k, nb: x.nb || [] }));
+    for (const [k, t] of Object.entries(TIERS)) POOLS[k] = shuffled(S.filter(x => x.rank >= t.from && x.rank <= t.to).sort((a, b) => a.rank - b.rank), t.seed);
+    $("count").textContent = S.length.toLocaleString();
+    startDaily();
+    if (!store.get("ekiate-seen-howto", false)) showHowto();
+  } catch (e) {
+    $("signYomi").textContent = "駅データを読み込めませんでした。ページを再読み込みしてください。";
+  }
+}
+boot();
+initPosts();
+</script>

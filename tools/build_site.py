@@ -1,0 +1,96 @@
+"""Build the public website into docs/ from ekiate.html.
+
+ekiate.html is written for Claude artifacts, which add <html>/<head>/<body> when publishing.
+This script adds them for a normal website, plus link-preview tags, the app manifest,
+icons, an offline cache, and the site URL used in shared results.
+
+Run:  python3 tools/build_site.py
+Then publish the docs/ folder (GitHub Pages: Settings > Pages > Deploy from branch, /docs).
+Settings live in site.config.json.
+"""
+import json, os, re, shutil, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "docs")
+cfg = json.load(open(os.path.join(ROOT, "site.config.json"), encoding="utf-8"))
+url = cfg["url"].rstrip("/") + "/"
+if "YOUR-GITHUB-NAME" in url:
+    print("note: site.config.json still has the placeholder URL; shared links and previews will point there")
+
+page = open(os.path.join(ROOT, "ekiate.html"), encoding="utf-8").read()
+# the artifact page carries its own charset/title/viewport-fit tags at the top; the real <head> takes over those
+page = re.sub(r'<meta charset="utf-8">\s*', "", page, count=1)
+page = re.sub(r"<title>.*?</title>\s*", "", page, count=1)
+page = re.sub(r'<meta name="claude:viewport-fit-sides"[^>]*>\s*', "", page, count=1)
+page, n = re.subn(r'const GAME_URL = "[^"]*";', f'const GAME_URL = "{url}";', page, count=1)
+assert n == 1, "GAME_URL not found in ekiate.html"
+
+version = time.strftime("%Y%m%d%H%M%S")
+esc = lambda s: s.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+head = f"""<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{esc(cfg["title"])}</title>
+<meta name="description" content="{esc(cfg["description"])}">
+<meta name="theme-color" content="#1f7a5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{esc(cfg["title"])}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{esc(cfg["title"])}">
+<meta property="og:description" content="{esc(cfg["description"])}">
+<meta property="og:url" content="{esc(url)}">
+<meta property="og:image" content="{esc(url)}assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>:root{{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}body{{margin:0;font:14px system-ui,-apple-system,sans-serif}}img{{max-width:100%}}[hidden]{{display:none!important}}</style>
+{cfg.get("analytics_html", "")}
+</head>
+<body>
+"""
+tail = f"""
+<script>
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v={version}").catch(() => {{}}));
+</script>
+</body>
+</html>
+"""
+
+if os.path.isdir(OUT):
+    shutil.rmtree(OUT)
+os.makedirs(OUT)
+open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(head + page + tail)
+for f in ("stations.json", "terms.md"):
+    shutil.copy(os.path.join(ROOT, f), OUT)
+shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(OUT, "assets"))
+open(os.path.join(OUT, ".nojekyll"), "w").close()  # serve files as they are on GitHub Pages
+
+manifest = {
+    "name": cfg["title"], "short_name": cfg["title"], "description": cfg["description"],
+    "start_url": "./", "scope": "./", "display": "standalone",
+    "background_color": "#eef0ec", "theme_color": "#1f7a5c", "lang": "ja",
+    "icons": [
+        {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+        {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png"},
+        {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    ],
+}
+json.dump(manifest, open(os.path.join(OUT, "manifest.webmanifest"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+# offline cache: always try the network first so a new day's puzzle and fixes arrive, fall back to the cache offline
+sw = f"""const CACHE = "ekiate-{version}";
+const FILES = ["./", "index.html", "stations.json", "terms.md", "manifest.webmanifest", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
+self.addEventListener("install", e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); }});
+self.addEventListener("activate", e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
+self.addEventListener("fetch", e => {{
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(r => {{ const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; }}).catch(() => caches.match(e.request, {{ ignoreSearch: true }})));
+}});
+"""
+open(os.path.join(OUT, "sw.js"), "w", encoding="utf-8").write(sw)
+print("built", OUT, "for", url)
+for f in sorted(os.listdir(OUT)):
+    print(" ", f)
