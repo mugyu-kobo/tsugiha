@@ -118,6 +118,17 @@ button { font: inherit; cursor: pointer; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
 .stats b { display: block; font-family: var(--font-mono); font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .stats span { font-size: .72rem; color: var(--muted); }
+.dist { display: flex; flex-direction: column; gap: 5px; }
+.dist h3 { margin: 0 0 2px; font-size: .8rem; letter-spacing: .1em; color: var(--muted); display: flex; justify-content: space-between; }
+.dist h3 small { letter-spacing: 0; font-family: var(--font-mono); }
+.dr { display: grid; grid-template-columns: 2.6em 1fr; gap: 8px; align-items: center; font-size: .8rem; }
+.dr > span:first-child { color: var(--muted); text-align: right; font-family: var(--font-mono); }
+.dbar { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dbar i { display: block; height: 18px; border-radius: 3px; background: var(--far); }
+.dbar b { font-family: var(--font-mono); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.dr.today .dbar i { background: var(--hit); }
+.dr.today > span:first-child { color: var(--ink); font-weight: 700; }
+.dr.miss.today .dbar i { background: var(--stamp); }
 .tickets { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 6px; background: var(--bg); }
 .tickets > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-left: 4px; }
 .tickets b { font-size: .92rem; }
@@ -442,6 +453,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <section class="bonus" id="bonus" aria-label="ボーナス問題"></section>
     <div class="map" id="map" aria-label="推測した駅と正解の位置"></div>
     <div class="stats" id="stats"></div>
+    <div id="distBox"></div>
     <div id="ticketBox"></div>
     <section class="guide" id="guide" aria-label="今日の駅ガイド"></section>
     <div class="share-text" id="shareText"></div>
@@ -872,6 +884,16 @@ function recordStats(won) {
   s.note = note;
   store.set("ekiate-stats", s);
 }
+// how many guesses the daily wins took, plus misses, as horizontal bars; today's row is highlighted
+function distHtml(s, wonToday) {
+  const dist = (s.dist || [0, 0, 0, 0, 0, 0]).slice(0, MAX), lost = Math.max(0, (s.played || 0) - (s.wins || 0));
+  const rows = dist.map((n, i) => ({ label: `${i + 1}回`, n, today: wonToday && guesses.length === i + 1 })).concat([{ label: "✕", n: lost, today: !wonToday, miss: true }]);
+  const top = Math.max(1, ...rows.map(r => r.n));
+  const avg = s.wins ? (dist.reduce((t, n, i) => t + n * (i + 1), 0) / s.wins).toFixed(1) : "—";
+  return `<div class="dist"><h3><span>正解までの回数</span><small>平均 ${avg}回</small></h3>`
+    + rows.map(r => `<div class="dr${r.today ? " today" : ""}${r.miss ? " miss" : ""}"><span>${r.label}</span><span class="dbar"><i style="width:${Math.max(r.n ? 8 : 0, Math.round(r.n / top * 86))}%"></i><b>${r.n}</b></span></div>`).join("")
+    + `</div>`;
+}
 function ticketHtml(s) {
   const n = s.tickets || 0, note = s.note && s.note.day === todayKey() ? s.note : null, msgs = [];
   if (note && note.used) msgs.push(`<b>おやすみ券を${note.used}枚使って、連続記録を守りました！</b>`);
@@ -953,6 +975,7 @@ function renderResult(won) {
     : "";
   $("stats").hidden = mode !== "daily";
   $("ticketBox").innerHTML = mode === "daily" ? ticketHtml({ tickets: 0, ...s }) : "";
+  $("distBox").innerHTML = mode === "daily" ? distHtml(s, won) : "";
   $("shareText").textContent = shareString(won);
   $("xShare").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareString(won));
   drawMap();
@@ -1877,7 +1900,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129051531").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129051741").catch(() => {}));
 </script>
 </body>
 </html>
