@@ -118,6 +118,15 @@ button { font: inherit; cursor: pointer; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
 .stats b { display: block; font-family: var(--font-mono); font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .stats span { font-size: .72rem; color: var(--muted); }
+.tickets { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 6px; background: var(--bg); }
+.tickets > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-left: 4px; }
+.tickets b { font-size: .92rem; }
+.tickets small { font-size: .75rem; color: var(--muted); line-height: 1.5; }
+.ticket { flex: none; width: 40px; height: 28px; display: grid; place-items: center; font-family: var(--font-display); font-weight: 900; font-size: .85rem; color: #1b232c; background: var(--near); border-radius: 4px;
+  -webkit-mask: radial-gradient(circle 5px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 5px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat; }
+.ticket.empty { background: var(--far); color: var(--muted); opacity: .6; }
+.ticket-msg { margin: 0; font-size: .88rem; line-height: 1.6; }
 .share-text { font-family: var(--font-mono); white-space: pre; background: var(--bg); border-radius: 6px; padding: 10px 12px; font-size: .9rem; overflow-x: auto; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .next { font-size: .85rem; color: var(--muted); }
@@ -373,6 +382,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <section class="bonus" id="bonus" aria-label="ボーナス問題"></section>
     <div class="map" id="map" aria-label="推測した駅と正解の位置"></div>
     <div class="stats" id="stats"></div>
+    <div id="ticketBox"></div>
     <section class="guide" id="guide" aria-label="今日の駅ガイド"></section>
     <div class="share-text" id="shareText"></div>
     <div class="actions">
@@ -409,6 +419,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
         <span class="ex-cap">例：新宿と答えたら、正解は東へ8.4kmの山手線の駅でした。</span>
       </div>
       <p class="tiers">月〜木は利用者の多い駅から出題し、隣の駅を両方見せます（★ やさしめ）。金〜日は少しマイナーな駅から出題し、隣の駅は片方だけです（★★ むずかしめ）。正解すると、その駅のガイドが見られます。</p>
+      <p class="tiers">毎日の問題で<b>7日連続</b>で正解すると「おやすみ券」が1枚もらえます（最大2枚）。1日遊べなかった日があっても、次に遊んだときに券を1枚使って、連続記録が続きます。</p>
       <button class="btn" id="howtoClose" type="button">はじめる</button>
     </div>
   </dialog>
@@ -689,12 +700,39 @@ function submit(name, raw) {
   if (done) track("puzzle_complete", { mode, tier: curTier(), won: st === target ? "yes" : "no", guesses: guesses.length });
 }
 
+// おやすみ券: every 7 daily wins in a row gives one (up to 2). A ticket covers one missed day,
+// used automatically at the next daily puzzle. A wrong answer still ends the streak.
+const TICKET_EVERY = 7, TICKET_MAX = 2;
+const keyToDate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const daysBetween = (a, b) => Math.round((keyToDate(b) - keyToDate(a)) / 864e5);
 function recordStats(won) {
-  const s = store.get("ekiate-stats", { played: 0, wins: 0, streak: 0, best: 0, dist: [0,0,0,0,0,0], last: null });
-  if (s.last === todayKey()) return;
-  s.played++; s.last = todayKey();
-  if (won) { s.wins++; s.streak++; s.best = Math.max(s.best, s.streak); s.dist[guesses.length - 1]++; } else s.streak = 0;
+  const s = { tickets: 0, ...store.get("ekiate-stats", { played: 0, wins: 0, streak: 0, best: 0, dist: [0,0,0,0,0,0], last: null }) };
+  const today = todayKey();
+  if (s.last === today) return;
+  const note = { day: today, used: 0, earned: 0, lost: 0 };
+  // days skipped since the last daily puzzle (tickets are kept when today's answer is wrong, since the streak ends anyway)
+  const missed = s.last ? daysBetween(s.last, today) - 1 : 0;
+  if (missed > 0 && s.streak > 0 && won) {
+    if (s.tickets >= missed) { s.tickets -= missed; note.used = missed; track("ticket_used", { count: missed }); }
+    else { note.lost = s.streak; s.streak = 0; }
+  }
+  s.played++; s.last = today;
+  if (won) {
+    s.wins++; s.streak++; s.best = Math.max(s.best, s.streak); s.dist[guesses.length - 1]++;
+    if (s.streak % TICKET_EVERY === 0 && s.tickets < TICKET_MAX) { s.tickets++; note.earned = 1; track("ticket_earned", { streak: s.streak }); }
+  } else s.streak = 0;
+  s.note = note;
   store.set("ekiate-stats", s);
+}
+function ticketHtml(s) {
+  const n = s.tickets || 0, note = s.note && s.note.day === todayKey() ? s.note : null, msgs = [];
+  if (note && note.used) msgs.push(`<b>おやすみ券を${note.used}枚使って、連続記録を守りました！</b>`);
+  if (note && note.lost) msgs.push(`お休みした日があったので、${note.lost}日の連続記録はリセットされました。`);
+  if (note && note.earned) msgs.push(`<b>${s.streak}日連続正解！ おやすみ券を1枚もらいました。</b>`);
+  const toNext = TICKET_EVERY - (s.streak % TICKET_EVERY);
+  const icons = Array.from({ length: TICKET_MAX }, (_, i) => `<span class="ticket ${i < n ? "" : "empty"}" aria-hidden="true">休</span>`).join("");
+  return `<div class="tickets">${icons}<div><b>おやすみ券 ${n}枚</b><small>${n >= TICKET_MAX ? "最大まで持っています。" : `あと${toNext}日連続で正解すると1枚もらえます。`}1日休んでも、1枚で連続記録が続きます。</small></div></div>`
+    + msgs.map(m => `<p class="ticket-msg">${m}</p>`).join("");
 }
 
 // ---- render ----
@@ -766,6 +804,7 @@ function renderResult(won) {
     ? [["プレイ", s.played], ["勝率", s.played ? Math.round(s.wins / s.played * 100) + "%" : "—"], ["連続", s.streak], ["最高連続", s.best]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("")
     : "";
   $("stats").hidden = mode !== "daily";
+  $("ticketBox").innerHTML = mode === "daily" ? ticketHtml({ tickets: 0, ...s }) : "";
   $("shareText").textContent = shareString(won);
   $("xShare").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareString(won));
   drawMap();
@@ -1442,7 +1481,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129044719").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129045110").catch(() => {}));
 </script>
 </body>
 </html>
