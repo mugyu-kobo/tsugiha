@@ -31,7 +31,22 @@ python3 tools/build_site.py && python3 tools/sync_ios.py
 3. iPhone を Mac につなぎ、上の機種名で自分の iPhone を選んで ▶︎ を押す
 4. 初回は iPhone の「設定」→「一般」→「VPNとデバイス管理」で開発元を信頼する
 
+## 応援パック（アプリ内課金）と広告
+- **応援パック**（買い切り）：広告が消える・スタンプのインク色を選べる・スタンプ帳に「応援団」。`Tsugiha/SupportStore.swift`
+  - 商品ID：`com.mugyukobo.tsugiha.supporter`（種類：非消耗型）。App Store Connect でこの ID の商品を作ると、本番で買えるようになります
+  - Xcode の ▶︎ で動かすと、`Tsugiha.storekit`（テスト用の店）で購入を試せます。お金はかかりません
+- **広告**：遊び終わった結果画面のときだけ、画面の下にバナーを1つ出します（ダイアログを開いている間は隠す）。`Tsugiha/AdBanner.swift`
+  - 今は Google の**テスト用ID**です（「Test Ad」と出て、収益は出ません）
+  - 公開前に、AdMob で自分のアプリと広告ユニットを作り、`AdBanner.swift` の `adUnitID` と `Tsugiha/Info.plist` の `GADApplicationIdentifier` を自分の ID に変えてください
+- アプリの中では投げ銭リンクは出しません（App Store のルールで、アプリ内の寄付・投げ銭はアプリ内課金にする必要があるため）
+
+## Web版の広告と投げ銭
+`site.config.json` の `money` に書くと出るようになります（空のままなら出ません）。
+- `adsense_client`（例 `ca-pub-1234…`）と `adsense_slot`：Google AdSense の広告ユニット
+- `tip_url`：OFUSE や Ko-fi などの応援ページの URL
+- 書いたら `python3 tools/build_site.py` で作り直して公開。`?adpreview=1` を付けて開くと、広告の場所だけ確認できます
+
 ## App Store に出すとき（参考）
 - Apple Developer Program（年額 $99）への登録が必要です
 - 中身が Web ページだけのアプリは審査で断られることがあります（ガイドライン 4.2）。このアプリはオフライン動作・振動・通知・共有シートを足していますが、通るかは審査しだいです
-- プライバシーの申告で、Google アナリティクス（利用状況の計測）を使っていることを書く必要があります
+- プライバシーの申告で、Google アナリティクス（利用状況の計測）と AdMob（広告）を使っていることを書く必要があります

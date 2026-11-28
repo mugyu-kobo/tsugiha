@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		7A0000000000000000000101 /* Web in Resources */ = {isa = PBXBuildFile; fileRef = 7A0000000000000000000202 /* Web */; };
+		7A0000000000000000000102 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 7A0000000000000000000C01 /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -15,8 +16,18 @@
 		7A0000000000000000000202 /* Web */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Web; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		7A0000000000000000000302 /* Exceptions for "Tsugiha" folder in "Tsugiha" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 7A0000000000000000000601 /* Tsugiha */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		7A0000000000000000000301 /* Tsugiha */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Tsugiha; sourceTree = "<group>"; };
+		7A0000000000000000000301 /* Tsugiha */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (7A0000000000000000000302 /* Exceptions for "Tsugiha" folder in "Tsugiha" target */, ); path = Tsugiha; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -24,6 +35,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7A0000000000000000000102 /* GoogleMobileAds in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -66,6 +78,9 @@
 				7A0000000000000000000301 /* Tsugiha */,
 			);
 			name = Tsugiha;
+			packageProductDependencies = (
+				7A0000000000000000000C01 /* GoogleMobileAds */,
+			);
 			productName = Tsugiha;
 			productReference = 7A0000000000000000000201 /* Tsugiha.app */;
 			productType = "com.apple.product-type.application";
@@ -94,6 +109,9 @@
 			);
 			mainGroup = 7A0000000000000000000501;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7A0000000000000000000B01 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7A0000000000000000000502 /* Products */;
 			projectDirPath = "";
@@ -183,6 +201,7 @@
 				DEVELOPMENT_TEAM = QP63K4FRQT;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Tsugiha/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "ツギハ？";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -215,6 +234,7 @@
 				DEVELOPMENT_TEAM = QP63K4FRQT;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Tsugiha/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "ツギハ？";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -259,6 +279,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7A0000000000000000000B01 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7A0000000000000000000C01 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A0000000000000000000B01 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 7A0000000000000000000701 /* Project object */;
 }

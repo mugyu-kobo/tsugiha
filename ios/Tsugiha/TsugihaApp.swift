@@ -17,7 +17,7 @@ extension UIColor {
     /// Same background colours as the web page, so nothing flashes white while it loads.
     static let gameBackground = UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0x12 / 255, green: 0x16 / 255, blue: 0x1b / 255, alpha: 1)
+            ? UIColor(red: 0x14 / 255, green: 0x1a / 255, blue: 0x21 / 255, alpha: 1)
             : UIColor(red: 0xee / 255, green: 0xf0 / 255, blue: 0xec / 255, alpha: 1)
     }
 }

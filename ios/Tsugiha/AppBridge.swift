@@ -7,6 +7,9 @@ import WebKit
 final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     static let handlerName = "tsugiha"
     weak var webView: WKWebView?
+    /// The bottom banner on the result screen (AdMob).
+    var ads: AdBanner?
+    private lazy var store = SupportStore { [weak self] on in self?.send("supporter", ["on": on]) }
 
     /// Runs before the page's own script. The page checks window.TSUGIHA_APP to offer app-only options.
     static let pageShim = """
@@ -24,6 +27,8 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
       });
       window.tsugihaApp = {
         remind: (time, on) => new Promise(ok => { window.__tsugihaRemindDone = ok; post({ type: "remind", time, on }); }),
+        ad: show => post({ type: "ad", show: !!show }),
+        store: d => post({ type: "store", ...d }),
       };
     })();
     """
@@ -36,6 +41,8 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         case "haptic": haptic(body["pattern"] as? [Double] ?? [])
         case "share": share(text: body["text"] as? String ?? "", url: body["url"] as? String ?? "", files: body["files"] as? [String] ?? [])
         case "remind": remind(time: body["time"] as? String ?? "0800", on: body["on"] as? Bool ?? true)
+        case "ad": ads?.setVisible(body["show"] as? Bool ?? false)
+        case "store": storeAction(body["action"] as? String ?? "")
         default: break
         }
     }
@@ -91,6 +98,36 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         guard let json = try? JSONSerialization.data(withJSONObject: result), let text = String(data: json, encoding: .utf8) else { return }
         DispatchQueue.main.async {
             self.webView?.evaluateJavaScript("window.__tsugihaRemindDone && window.__tsugihaRemindDone(\(text))")
+        }
+    }
+
+    // MARK: 応援パック (one-time purchase)
+
+    private func storeAction(_ action: String) {
+        Task { @MainActor in
+            switch action {
+            case "status":
+                send("supporter", ["on": await store.isSupporter()])
+            case "product":
+                send("product", ["price": await store.product()?.displayPrice ?? ""])
+            case "buy":
+                let result = await store.buy()
+                send("purchase", ["ok": result.ok, "reason": result.reason])
+                send("supporter", ["on": await store.isSupporter()])
+            case "restore":
+                let on = await store.restore()
+                send("purchase", ["ok": on, "reason": on ? "restored" : "restored_none"])
+                send("supporter", ["on": on])
+            default: break
+            }
+        }
+    }
+
+    /// Calls window.__tsugihaEvent(name, data) in the page.
+    func send(_ name: String, _ data: [String: Any]) {
+        guard let json = try? JSONSerialization.data(withJSONObject: data), let text = String(data: json, encoding: .utf8) else { return }
+        DispatchQueue.main.async {
+            self.webView?.evaluateJavaScript("window.__tsugihaEvent && window.__tsugihaEvent(\"\(name)\", \(text))")
         }
     }
 

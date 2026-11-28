@@ -3,9 +3,10 @@ import WebKit
 
 /// Shows the bundled game (ios/Web, copied from docs/ by tools/sync_ios.py) in a web view.
 struct GameView: UIViewRepresentable {
+    /// A plain view holding the game and, under it, the ad banner.
     func makeCoordinator() -> AppBridge { AppBridge() }
 
-    func makeUIView(context: Context) -> WKWebView {
+    func makeUIView(context: Context) -> UIView {
         let config = WKWebViewConfiguration()
         // Pages are served from the app bundle at tsugiha://app/…, so fetch("stations.json") and localStorage work.
         config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: BundleSchemeHandler.scheme)
@@ -29,8 +30,20 @@ struct GameView: UIViewRepresentable {
         #endif
         context.coordinator.webView = webView
         webView.load(URLRequest(url: BundleSchemeHandler.startURL))
-        return webView
+
+        let container = UIView()
+        container.backgroundColor = .gameBackground
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(webView)
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: container.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            webView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+        ])
+        context.coordinator.ads = AdBanner(in: container)
+        return container
     }
 
-    func updateUIView(_ webView: WKWebView, context: Context) {}
+    func updateUIView(_ view: UIView, context: Context) {}
 }

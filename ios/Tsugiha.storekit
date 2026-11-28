@@ -1,0 +1,30 @@
+{
+  "identifier" : "6F1C2A10",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "300",
+      "familyShareable" : false,
+      "internalID" : "6755000001",
+      "localizations" : [
+        {
+          "description" : "広告が出なくなり、スタンプのインクの色を選べます。",
+          "displayName" : "応援パック",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "com.mugyukobo.tsugiha.supporter",
+      "referenceName" : "応援パック",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "",
+    "_developerTeamID" : "QP63K4FRQT",
+    "_locale" : "ja",
+    "_storefront" : "JPN",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 4, "minor" : 0 }
+}

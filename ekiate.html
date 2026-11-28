@@ -219,6 +219,22 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .seg input:checked + span { background: var(--line); color: var(--line-ink); }
 .seg input:focus-visible + span { outline: 3px solid var(--near); outline-offset: -3px; }
 .view-set small { font-size: .78rem; color: var(--muted); }
+.seg input:disabled + span { opacity: .45; }
+.ink-dot { display: inline-block; width: .8em; height: .8em; border-radius: 50%; background: currentColor; vertical-align: -.05em; }
+/* ads: one box at the very bottom of the result, never while playing */
+.ad-box { display: flex; flex-direction: column; gap: 4px; border-top: 1px dashed var(--rule); padding-top: 10px; }
+.ad-label { font-size: .68rem; color: var(--muted); letter-spacing: .1em; }
+.ad-fill { min-height: 100px; display: grid; place-items: center; border-radius: 6px; background: var(--bg); color: var(--muted); font-size: .8rem; }
+.ad-fill:has(ins) { background: none; display: block; }
+body.app-ad { padding-bottom: 58px; }
+/* support */
+.sup-sec { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--rule); }
+.sup-sec h3 { margin: 0; font-size: 1rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.sup-sec h3 span { font-family: var(--font-mono); color: var(--hit); }
+.sup-sec ul { margin: 0; padding-left: 1.2em; line-height: 1.7; font-size: .9rem; }
+.sup-sec p { margin: 0; font-size: .85rem; line-height: 1.6; color: var(--muted); }
+.sup-thanks { color: var(--hit) !important; font-weight: 700; }
+.sup-mark { display: inline-block; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--hit); color: var(--line-ink); margin-left: 6px; vertical-align: .15em; }
 .howto .tiers { font-size: .85rem; color: var(--muted); line-height: 1.7; }
 .guide { border-top: 1px dashed var(--rule); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .guide h3 { margin: 0; font-size: .8rem; letter-spacing: .1em; color: var(--muted); }
@@ -550,6 +566,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     </div>
     <div class="next" id="next"></div>
     <div class="remind-nudge" id="remindNudge" hidden><span>⏰ 明日も忘れないように、毎日のお知らせを設定しませんか？</span><button class="ghost" type="button" id="remindBtn2">設定する</button></div>
+    <div class="ad-box" id="adBox" hidden><span class="ad-label">広告</span><div class="ad-fill" id="adFill"></div></div>
   </section>
 
   <dialog class="howto" id="howto" aria-labelledby="howtoTitle">
@@ -609,9 +626,10 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
         <button type="button" id="howtoBtn"><span aria-hidden="true">📖</span><b>遊び方</b><small>ルールとヒントの説明</small></button>
         <button type="button" id="archBtn"><span aria-hidden="true">🗓️</span><b>過去問</b><small>見逃した日の問題</small></button>
         <button type="button" id="miniBtn"><span aria-hidden="true">🎮</span><b>ミニゲーム</b><small>ハイ＆ロー・仲間はずれ・難読駅</small></button>
+        <button type="button" id="supBtn"><span aria-hidden="true">💚</span><b>ツギハ？を応援する</b><small id="supSmall">広告なしの応援パック・投げ銭</small></button>
         <button type="button" id="viewBtn"><span aria-hidden="true">🎨</span><b>見た目</b><small>明るさ・文字の大きさ・背景</small></button>
         <button type="button" id="soundBtn"><span aria-hidden="true" id="soundIcon">🔊</span><b>音と振動</b><small>効果音・振動・BGM</small></button>
-        <button type="button" data-go="remindBtn"><span aria-hidden="true">⏰</span><b>毎日のお知らせ</b><small>カレンダーに通知を入れる</small></button>
+        <button type="button" data-go="remindBtn"><span aria-hidden="true">⏰</span><b>毎日のお知らせ</b><small id="remindSmall">カレンダーに通知を入れる</small></button>
         <button type="button" data-go="moveBtn"><span aria-hidden="true">💾</span><b>データの引き継ぎ</b><small>別のスマホに記録を移す</small></button>
         <button type="button" id="feedbackBtn"><span aria-hidden="true">✉️</span><b>ご意見・不具合を送る</b><small>感想・ほしい機能・おかしな所</small></button>
         <button type="button" data-go="termsBtn"><span aria-hidden="true">📄</span><b>利用規約・プライバシー</b><small>投稿ルールも</small></button>
@@ -669,8 +687,35 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
           <label><input type="radio" name="vBg" value="on"><span>表示する</span></label>
           <label><input type="radio" name="vBg" value="off"><span>表示しない</span></label></div>
           <small>電車の動きは、スマホの「視差効果を減らす」がオンのときは止まります。</small></fieldset>
+        <fieldset id="inkSet"><legend>スタンプのインク <span class="sup-mark">応援パック</span></legend><div class="seg">
+          <label><input type="radio" name="vInk" value="auto"><span>おまかせ</span></label>
+          <label><input type="radio" name="vInk" value="0"><span style="color:var(--ink0)"><i class="ink-dot"></i> 朱</span></label>
+          <label><input type="radio" name="vInk" value="1"><span style="color:var(--ink1)"><i class="ink-dot"></i> 藍</span></label>
+          <label><input type="radio" name="vInk" value="2"><span style="color:var(--ink2)"><i class="ink-dot"></i> 緑</span></label>
+          <label><input type="radio" name="vInk" value="3"><span style="color:var(--ink3)"><i class="ink-dot"></i> 紫</span></label></div>
+          <small id="inkNote">すべてのスタンプを好きな色で押せます。</small></fieldset>
       </div>
       <div class="dlg-actions"><button class="btn" type="button" id="viewClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="supDlg" aria-labelledby="supTitle">
+    <div class="howto-in">
+      <h2 id="supTitle">ツギハ？を応援する</h2>
+      <p class="note">ツギハ？は個人で作っています。応援していただけると、新しい駅や問題を作り続ける力になります。</p>
+      <section class="sup-sec" id="supPack" hidden>
+        <h3>応援パック（買い切り）<span id="supPrice"></span></h3>
+        <ul><li>広告が出なくなります</li><li>スタンプのインクの色を選べます</li><li>スタンプ帳に「応援団」のしるしが付きます</li></ul>
+        <p id="supMsg" role="status"></p>
+        <div class="actions"><button class="btn" type="button" id="supBuy">購入する</button><button class="ghost" type="button" id="supRestore">購入を復元</button></div>
+      </section>
+      <section class="sup-sec" id="supTip" hidden>
+        <h3>投げ銭で応援</h3>
+        <p>好きな金額で応援できます。外部の応援サイトが開きます。</p>
+        <p id="supTipNote"></p>
+        <div class="actions"><a class="btn link" id="supTipLink" href="#" target="_blank" rel="noopener">☕ 応援ページを開く</a></div>
+      </section>
+      <p class="note">広告について：広告は、遊び終わったあとの結果画面のいちばん下に1つだけ出します。遊んでいる途中や、問題の上には出しません。</p>
+      <div class="dlg-actions"><button class="btn" type="button" id="supClose">閉じる</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="nanDlg" aria-labelledby="nanTitle">
@@ -1399,7 +1444,7 @@ function stampHtml(name, day, cls = "") {
     + `<rect x="28" y="24.5" width="44" height="40" mask="url(#m-${motifOf(st)})"/>`
     + `<text class="nm" x="50" y="${(71.5 + fs * .36).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}">${escHtml(base)}</text>`
     + `<text class="dt" x="50" y="86.5" text-anchor="middle" font-size="6.2">${escHtml(fmtDay(day))}</text></g></svg>`;
-  return `<div class="stamp ${cls}" data-ink="${h % 5}" style="--rot:${(h >>> 8) % 15 - 9}deg">${svg}</div>`;
+  return `<div class="stamp ${cls}" data-ink="${inkFor(h)}" style="--rot:${(h >>> 8) % 15 - 9}deg">${svg}</div>`;
 }
 // titles for the number of stations collected
 const TITLES = [[0, "はじめての乗客"], [5, "駅めぐりビギナー"], [15, "駅めぐり見習い"], [30, "駅員"], [60, "駅長"], [100, "鉄道博士"], [200, "路線マスター"], [300, "首都圏マスター"]];
@@ -1452,7 +1497,7 @@ function openBook() {
   const dots = ans.map(a => `<circle class="${got[a.name] ? "x" : "o"}" cx="${(pad + (a.lon - x0) * k * sc).toFixed(1)}" cy="${(pad + (y1 - a.lat) * sc).toFixed(1)}" r="${got[a.name] ? 3.2 : 1.8}"/>`).join("");
   let h = `<div class="book-map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="集めた駅の地図">${dots}</svg></div>`;
   const t = titleFor(names.length);
-  h = `<p class="book-rank">称号：<b>${escHtml(t.name)}</b>${t.next ? `<small>あと${t.next[0] - names.length}駅で「${escHtml(t.next[1])}」</small>` : ""}</p>` + h;
+  h = `<p class="book-rank">称号：<b>${escHtml(t.name)}</b>${isSupporter() ? `<span class="sup-mark">💚 応援団</span>` : ""}${t.next ? `<small>あと${t.next[0] - names.length}駅で「${escHtml(t.next[1])}」</small>` : ""}</p>` + h;
   const lines = lineProgress().filter(e => e.total >= 3)
     .sort((a, b) => (b.have === b.total) - (a.have === a.total) || (a.total - a.have) - (b.total - b.have) || b.have - a.have);
   h += `<h3>路線バッジ ${lines.filter(e => e.have === e.total).length} / ${lines.length}</h3><p class="note">路線ごとに、出題される駅をすべて集めるとバッジがもらえます。あと少しの路線から並んでいます。</p>`
@@ -2030,14 +2075,97 @@ const syncBgMotion = () => { try { lessMotion.matches || document.hidden ? bgMap
 syncBgMotion(); lessMotion.addEventListener?.("change", syncBgMotion); document.addEventListener("visibilitychange", syncBgMotion);
 $("viewBtn").addEventListener("click", () => {
   const v = viewPrefs();
-  for (const [name, val] of [["vTheme", v.theme], ["vSize", v.size], ["vBg", v.bg]]) document.querySelector(`input[name=${name}][value=${val}]`).checked = true;
+  for (const [name, val] of [["vTheme", v.theme], ["vSize", v.size], ["vBg", v.bg], ["vInk", v.ink ?? "auto"]]) document.querySelector(`input[name=${name}][value="${val}"]`).checked = true;
+  updateSupport();
   openDlg("viewDlg"); track("open_view");
 });
 $("viewSet").addEventListener("change", e => {
-  const key = { vTheme: "theme", vSize: "size", vBg: "bg" }[e.target.name]; if (!key) return;
+  const key = { vTheme: "theme", vSize: "size", vBg: "bg", vInk: "ink" }[e.target.name]; if (!key) return;
   store.set(VIEW_KEY, { ...viewPrefs(), [key]: e.target.value }); applyView(); track("view_set", { [key]: e.target.value });
+  if (key === "ink") render();
 });
 $("viewClose").addEventListener("click", () => closeDlg("viewDlg"));
+
+// ---- support: the app sells a one-time 応援パック (StoreKit); the website shows one ad and a tip link ----
+// Settings come from site.config.json "money" (filled in by tools/build_site.py). Empty = that part is not shown.
+const MONEY = window.TSUGIHA_MONEY || {};
+const IN_APP = !!window.TSUGIHA_APP;
+const isSupporter = () => !!store.get("ekiate-supporter", null);
+function inkFor(h) { try { const v = viewPrefs().ink; if (isSupporter() && v !== undefined && v !== "auto") return v; } catch {} return h % 5; }
+const appCall = (action, extra) => { try { window.tsugihaApp.store({ action, ...extra }); } catch {} };
+// replies from the app: supporter status, the product's price, the result of a purchase
+window.__tsugihaEvent = (name, d) => {
+  d = d || {};
+  if (name === "supporter") {
+    const was = isSupporter();
+    if (d.on) store.set("ekiate-supporter", { since: (store.get("ekiate-supporter", null) || {}).since || todayKey() }); else localStorage.removeItem("ekiate-supporter");
+    if (was !== !!d.on) { render(); updateSupport(); }
+    updateAds();
+  }
+  if (name === "product") { $("supPrice").textContent = d.price || ""; if (!d.price) supMsg("いまは購入できません（App Storeで準備中です）。"); $("supBuy").disabled = !d.price; }
+  if (name === "purchase") {
+    $("supBuy").disabled = false;
+    if (d.ok) { supMsg("ありがとうございます！ 応援パックが有効になりました。", true); track("purchase_supporter"); }
+    else supMsg({ cancelled: "購入をキャンセルしました。", pending: "購入の承認待ちです。承認されると有効になります。", restored_none: "復元できる購入が見つかりませんでした。" }[d.reason] || "購入できませんでした。時間をおいてもう一度お試しください。");
+  }
+};
+function supMsg(t, good) { const m = $("supMsg"); m.textContent = t; m.classList.toggle("sup-thanks", !!good); }
+function updateSupport() {
+  const sup = isSupporter();
+  $("supSmall").textContent = sup ? "応援ありがとうございます！" : IN_APP ? "広告なしの応援パック" : "投げ銭・広告について";
+  const ink = $("inkSet");
+  ink.querySelectorAll("input").forEach(i => i.disabled = !sup);
+  $("inkNote").textContent = sup ? "すべてのスタンプを好きな色で押せます。" : IN_APP ? "応援パックを買うと選べるようになります。" : "アプリ版の応援パックで選べるようになります。";
+}
+$("supBtn").addEventListener("click", () => {
+  const sup = isSupporter();
+  // in the app only the in-app purchase (App Store rules); on the web only the tip link
+  $("supPack").hidden = !IN_APP;
+  $("supTip").hidden = IN_APP;
+  $("supTipLink").hidden = !MONEY.tip_url;
+  if (MONEY.tip_url) $("supTipLink").href = MONEY.tip_url;
+  $("supTipNote").textContent = MONEY.tip_url ? (MONEY.tip_note || "") : "応援ページは準備中です。";
+  if (IN_APP) {
+    $("supBuy").hidden = sup;
+    supMsg(sup ? "応援パックは有効です。いつもありがとうございます！" : "", sup);
+    if (!sup) { $("supPrice").textContent = "…"; $("supBuy").disabled = true; appCall("product"); }
+  }
+  openDlg("supDlg"); track("open_support");
+});
+$("supBuy").addEventListener("click", () => { $("supBuy").disabled = true; supMsg("App Storeにつないでいます…"); appCall("buy"); });
+$("supRestore").addEventListener("click", () => { supMsg("購入を確認しています…"); appCall("restore"); });
+$("supClose").addEventListener("click", () => closeDlg("supDlg"));
+
+// ads: only after the day's game is over, only for non-supporters, hidden while a dialog is open (app banner)
+let appAdShown = false;
+function updateAds() {
+  const done = !$("result").hidden, sup = isSupporter();
+  if (IN_APP) {
+    const show = done && !sup && !document.querySelector("dialog[open]");
+    if (document.body.classList.contains("app-ad") !== (done && !sup)) document.body.classList.toggle("app-ad", done && !sup);
+    if (show !== appAdShown) { appAdShown = show; try { window.tsugihaApp.ad(show); } catch {} }
+    return;
+  }
+  const preview = /[?&]adpreview\b/.test(location.search), real = !!(MONEY.adsense_client && MONEY.adsense_slot);
+  const box = $("adBox"), on = done && !sup && (real || preview);
+  if (box.hidden === on) box.hidden = !on;   // only on change: the observer below watches "hidden"
+  if (!on || box.dataset.loaded) return;
+  box.dataset.loaded = "1";
+  if (!real) { $("adFill").textContent = "（ここに広告が1つ入ります）"; return; }
+  const ins = document.createElement("ins");
+  ins.className = "adsbygoogle"; ins.style.display = "block";
+  ins.dataset.adClient = MONEY.adsense_client; ins.dataset.adSlot = MONEY.adsense_slot;
+  ins.dataset.adFormat = "auto"; ins.dataset.fullWidthResponsive = "true";
+  $("adFill").append(ins);
+  const s = document.createElement("script");
+  s.async = true; s.crossOrigin = "anonymous";
+  s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(MONEY.adsense_client);
+  document.head.append(s);
+  (window.adsbygoogle = window.adsbygoogle || []).push({});
+}
+new MutationObserver(() => updateAds()).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open", "hidden"] });
+updateSupport();
+if (IN_APP) { appCall("status"); $("remindSmall").textContent = "決まった時間にアプリから通知"; }
 
 // ---- menu: every item closes the menu first, then opens its own screen ----
 $("menuBtn").addEventListener("click", () => openDlg("menuDlg"));

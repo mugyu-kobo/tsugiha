@@ -48,6 +48,7 @@ head = f"""<!doctype html>
 <meta name="twitter:card" content="summary_large_image">
 <style>:root{{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}body{{margin:0;font:14px system-ui,-apple-system,sans-serif}}img{{max-width:100%}}[hidden]{{display:none!important}}</style>
 {cfg.get("analytics_html", "")}
+<script>window.TSUGIHA_MONEY={json.dumps(cfg.get("money", {}), ensure_ascii=False)};</script>
 </head>
 <body>
 """
