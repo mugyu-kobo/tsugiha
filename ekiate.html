@@ -86,7 +86,7 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .menu-list button { font: inherit; display: grid; grid-template-columns: 2em 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; }
 .menu-list button:hover { border-color: var(--line); }
 .menu-list button:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
-.menu-list span { grid-row: 1 / 3; font-size: 1.3rem; text-align: center; }
+.menu-list span, .menu-list > button > .ico, #soundIcon > .ico { grid-row: 1 / 3; font-size: 1.3rem; text-align: center; }
 .menu-list b { font-size: .95rem; }
 .menu-list small { font-size: .75rem; color: var(--muted); }
 h1 { font-family: var(--font-display); font-weight: 900; font-size: 1.6rem; margin: 0; letter-spacing: .04em; }
@@ -254,6 +254,19 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .line-list button { font: inherit; display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; text-align: left; }
 .line-list button small { color: var(--muted); font-family: var(--font-mono); }
 .seg input:disabled + span { opacity: .45; }
+.ico { width: 1.2em; height: 1.2em; flex: none; vertical-align: -.22em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.top-btn .ico { color: var(--stamp); }
+#menuBtn .ico { color: inherit; }
+.menu-list .ico { width: 1.6em; height: 1.6em; color: var(--line); justify-self: center; }
+.foot-links .ico, .remind-nudge .ico { color: var(--line); margin-right: 3px; }
+.ht-card .ht-ic .ico { width: 1.5em; height: 1.5em; }
+.hint .ico, .hint-open .ico { color: var(--near); margin-right: 2px; }
+.row .dir .ico { width: 1.5em; height: 1.5em; color: var(--ink); stroke-width: 2.3; transform: rotate(var(--r, 0deg)); vertical-align: middle; }
+.row.hit .dir .ico { color: var(--hit); }
+.tip-row .ico { width: 1.6em; height: 1.6em; }
+.sup-mark .ico { width: 1.1em; height: 1.1em; vertical-align: -.25em; }
+.arch .st .ico { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+.arch .st.win .ico { color: var(--hit); } .arch .st.lose .ico { color: var(--stamp); }
 .skin-dot { display: inline-block; width: .8em; height: .8em; border-radius: 3px; vertical-align: -.05em; }
 .seg.wrap4 { flex-wrap: wrap; }
 .seg.wrap4 label { flex: 1 1 25%; }
@@ -524,6 +537,8 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
 <!-- background: an imaginary route map in faint ink; small trains run along the lines -->
 <div class="bg-map" aria-hidden="true"><svg id="bgMap" viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path id="rt0" d="M-40 170H110L190 250V520L270 600H440" stroke="#2f9a74"/><path id="rt1" d="M70 -40V290L150 370H440" stroke="#e0a63a"/><path id="rt2" d="M-40 720H90L170 640V430L250 350V-40" stroke="#4a7bd0"/><path id="rt3" d="M440 90H330L290 130V780L250 820V900" stroke="#d0584b"/><path id="rt4" d="M-40 470H40L120 550V900" stroke="#9b6cc4"/></g><circle class="st" cx="110" cy="170" r="7"/><circle class="st" cx="190" cy="250" r="7"/><circle class="st" cx="190" cy="390" r="7"/><circle class="st" cx="190" cy="520" r="7"/><circle class="st" cx="270" cy="600" r="7"/><circle class="st" cx="70" cy="120" r="7"/><circle class="st" cx="70" cy="290" r="7"/><circle class="st" cx="150" cy="370" r="7"/><circle class="st" cx="290" cy="370" r="7"/><circle class="st" cx="90" cy="720" r="7"/><circle class="st" cx="170" cy="640" r="7"/><circle class="st" cx="170" cy="430" r="7"/><circle class="st" cx="250" cy="350" r="7"/><circle class="st" cx="250" cy="150" r="7"/><circle class="st" cx="330" cy="90" r="7"/><circle class="st" cx="290" cy="250" r="7"/><circle class="st" cx="290" cy="520" r="7"/><circle class="st" cx="290" cy="700" r="7"/><circle class="st" cx="40" cy="470" r="7"/><circle class="st" cx="120" cy="550" r="7"/><circle class="st" cx="120" cy="760" r="7"/><g><rect x="-14" y="-6" width="28" height="12" rx="5" fill="#2f9a74"/><rect x="-9" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="-2" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="5" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><animateMotion dur="46s" begin="-5s" repeatCount="indefinite" rotate="auto"><mpath href="#rt0"/></animateMotion></g><g><rect x="-14" y="-6" width="28" height="12" rx="5" fill="#e0a63a"/><rect x="-9" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="-2" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="5" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><animateMotion dur="38s" begin="-20s" repeatCount="indefinite" rotate="auto"><mpath href="#rt1"/></animateMotion></g><g><rect x="-14" y="-6" width="28" height="12" rx="5" fill="#4a7bd0"/><rect x="-9" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="-2" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="5" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><animateMotion dur="52s" begin="-33s" repeatCount="indefinite" rotate="auto"><mpath href="#rt2"/></animateMotion></g><g><rect x="-14" y="-6" width="28" height="12" rx="5" fill="#d0584b"/><rect x="-9" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="-2" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="5" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><animateMotion dur="60s" begin="-12s" repeatCount="indefinite" rotate="auto"><mpath href="#rt3"/></animateMotion></g><g><rect x="-14" y="-6" width="28" height="12" rx="5" fill="#9b6cc4"/><rect x="-9" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="-2" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="5" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><animateMotion dur="42s" begin="-27s" repeatCount="indefinite" rotate="auto"><mpath href="#rt4"/></animateMotion></g></svg></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <!-- line icons of the game (instead of emoji, which look different on every phone) -->
+  <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M10 3h4a1 1 0 0 1 1 1v4.2c0 .9.4 1.7 1 2.3h-8c.6-.6 1-1.4 1-2.3V4a1 1 0 0 1 1-1z"/><rect x="4.5" y="10.5" width="15" height="5" rx="1"/><path d="M7 19.5h10"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1V19c-3-1-6-.8-9 1-3-1.8-6-2-9-1z"/><path d="M12 6.5V20"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M9 21l1.5-4M15 21l-1.5-4M10 6.5h4"/><circle cx="8.5" cy="13.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="13.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-game" viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.5 4.5v1a3.5 3.5 0 0 1-6.4 2L13.5 14h-3l-1.1 1.5a3.5 3.5 0 0 1-6.4-2v-1A4.5 4.5 0 0 1 7.5 8z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.5" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="13" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.7-1 1.2-1.9-.6-1.1.2-2.3 1.4-2.3H17a4 4 0 0 0 4-4C21 7.2 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="10" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5m0-5-5 5"/></symbol><symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.6 1.8M5 3.5 2.8 5.7M19 3.5l2.2 2.2"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7.5 3v5h7V3M7 21v-6.5h10V21"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16.5h5"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 7.5h18V10a2 2 0 0 0 0 4v2.5H3V14a2 2 0 0 0 0-4z"/><path d="M15 7.5v2M15 11.2v1.6M15 14.5v2"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol><symbol id="i-bento" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 11h18M11 11v8"/><circle cx="7" cy="15" r="1.6"/><path d="M14 14.5h4M14 17h3M6 3.5h12"/></symbol><symbol id="i-shinkansen" viewBox="0 0 24 24"><path d="M2.5 16.5c.5-5 6-8.5 13-8.5 3.5 0 6 2.3 6 5.3v3.2z"/><path d="M2.5 16.5h19M11 11.5h3.5M17 11.5h2M5 20h14"/></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 9h12v4.5A5.5 5.5 0 0 1 10.5 19h-1A5.5 5.5 0 0 1 4 13.5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c-.8 1 .8 1.5 0 2.5M12 3.5c-.8 1 .8 1.5 0 2.5"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 19.5v-15M6 10.5l6-6 6 6"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-cross" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11m0-11-11 11"/></symbol><symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 21c-4 0-6.5-2.6-6.5-6.2 0-3.6 2.8-5.4 3.8-8.8 1.8 1.4 2.2 3 2 4.5 1.2-.8 2-2.2 2-3.8 2.6 2 4.2 4.8 4.2 8.1 0 3.6-2.5 6.2-5.5 6.2z"/></symbol>
   <!-- rubber-stamp look: slightly wobbly edges and patchy ink -->
   <filter id="inkRough" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" seed="7" result="n"/>
@@ -554,8 +569,8 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
   <header>
     <h1>ツギハ？</h1>
     <div class="top-btns">
-      <button class="top-btn" id="bookBtn" type="button"><span aria-hidden="true">📮</span>スタンプ帳</button>
-      <button class="top-btn" id="menuBtn" type="button" aria-haspopup="dialog"><span aria-hidden="true">☰</span>メニュー</button>
+      <button class="top-btn" id="bookBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-stamp"/></svg>スタンプ帳</button>
+      <button class="top-btn" id="menuBtn" type="button" aria-haspopup="dialog"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>メニュー</button>
     </div>
   </header>
   <!-- header picture (drawn with Google Gemini); a little train runs along the track now and then -->
@@ -610,7 +625,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <button class="ghost" id="dailyBtn" type="button" hidden>今日の問題に戻る</button>
     </div>
     <div class="next" id="next"></div>
-    <div class="remind-nudge" id="remindNudge" hidden><span>⏰ 明日も忘れないように、毎日のお知らせを設定しませんか？</span><button class="ghost" type="button" id="remindBtn2">設定する</button></div>
+    <div class="remind-nudge" id="remindNudge" hidden><span><svg class="ico" aria-hidden="true"><use href="#i-alarm"/></svg>明日も忘れないように、毎日のお知らせを設定しませんか？</span><button class="ghost" type="button" id="remindBtn2">設定する</button></div>
     <div class="ad-box" id="adBox" hidden><span class="ad-label">広告</span><div class="ad-fill" id="adFill"></div></div>
   </section>
 
@@ -624,7 +639,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
         <li><span class="ht-n">3</span><div><b>マークで絞りこむ</b><span>正解の駅までの<em>距離</em>と<em>方角</em>も出ます。</span>
           <span class="ht-legend"><span class="lg-item"><svg class="mark hit" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="4"/></svg>正解</span><span class="lg-item"><svg class="mark near" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.5 27.5 25.5h-23z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/></svg>おしい</span><span class="lg-item"><svg class="mark miss" viewBox="0 0 32 32" aria-hidden="true"><path d="M7.5 7.5l17 17m0-17-17 17" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></svg>はずれ</span></span>
           <span class="ht-small">おしい＝同じ路線が通っている か 5km以内。同じ路線は<span class="chip">黄色</span>で出ます。</span></div></li>
-        <li><span class="ht-n">4</span><div><b>ヒントを使う</b><span>外すたびにヒントが増えます。「💡 ヒントを1つ開く」で先に見ることもできます。</span></div></li>
+        <li><span class="ht-n">4</span><div><b>ヒントを使う</b><span>外すたびにヒントが増えます。「<svg class="ico" aria-hidden="true"><use href="#i-bulb"/></svg>ヒントを1つ開く」で先に見ることもできます。</span></div></li>
       </ol>
       <div class="ex">
         <div class="row near">
@@ -634,25 +649,25 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
             <div class="lines"><span class="chip">JR山手線</span></div>
           </div>
           <div class="dist">8.4 km</div>
-          <div class="dir">➡️</div>
+          <div class="dir" aria-label="東"><svg class="ico" style="--r:90deg" aria-hidden="true"><use href="#i-arrow"/></svg></div>
         </div>
         <span class="ex-cap">例：新宿と答えたら → 正解は<b>東へ8.4km</b>の、<b>山手線</b>が通る駅</span>
       </div>
       <h3 class="ht-sub">もっと楽しむ</h3>
       <div class="ht-cards">
-        <div class="ht-card"><span class="ht-ic" aria-hidden="true">★</span><div><b>曜日でむずかしさが変わる</b><span>月〜木は★やさしめ（隣の駅が両方）、金〜日は★★むずかしめ（片方だけ）。</span></div></div>
-        <div class="ht-card"><span class="ht-ic" aria-hidden="true">🎫</span><div><b>おやすみ券</b><span>7日連続で正解すると1枚（最大2枚）。遊べない日があっても連続記録が続きます。</span></div></div>
-        <div class="ht-card"><span class="ht-ic" aria-hidden="true">📖</span><div><b>難読駅スペシャル</b><span>読みにくい駅名の読み方を当てる5問。毎日出題、土日は全問正解でおやすみ券。</span></div></div>
-        <div class="ht-card"><span class="ht-ic" aria-hidden="true">📮</span><div><b>スタンプ帳</b><span>当てた駅のスタンプが集まります。路線を集めきると<b>バッジ</b>、数に応じて<b>称号</b>も。</span></div></div>
+        <div class="ht-card"><span class="ht-ic" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg></span><div><b>曜日でむずかしさが変わる</b><span>月〜木は★やさしめ（隣の駅が両方）、金〜日は★★むずかしめ（片方だけ）。</span></div></div>
+        <div class="ht-card"><span class="ht-ic" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg></span><div><b>おやすみ券</b><span>7日連続で正解すると1枚（最大2枚）。遊べない日があっても連続記録が続きます。</span></div></div>
+        <div class="ht-card"><span class="ht-ic" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg></span><div><b>難読駅スペシャル</b><span>読みにくい駅名の読み方を当てる5問。毎日出題、土日は全問正解でおやすみ券。</span></div></div>
+        <div class="ht-card"><span class="ht-ic" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-stamp"/></svg></span><div><b>スタンプ帳</b><span>当てた駅のスタンプが集まります。路線を集めきると<b>バッジ</b>、数に応じて<b>称号</b>も。</span></div></div>
       </div>
       <div class="dlg-actions"><button class="btn" id="howtoClose" type="button">はじめる</button></div>
     </div>
   </dialog>
 
   <div class="foot-links">
-    <button class="linkish" id="remindBtn" type="button">⏰ 毎日のお知らせ</button>
-    <button class="linkish" id="moveBtn" type="button">💾 データの引き継ぎ</button>
-    <button class="linkish" id="feedbackBtn2" type="button">✉️ ご意見・不具合を送る</button>
+    <button class="linkish" id="remindBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-alarm"/></svg>毎日のお知らせ</button>
+    <button class="linkish" id="moveBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg>データの引き継ぎ</button>
+    <button class="linkish" id="feedbackBtn2" type="button"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg>ご意見・不具合を送る</button>
     <button class="linkish" id="termsBtn" type="button">利用規約・投稿ルール・プライバシー</button>
     <button class="linkish" id="adminBtn" type="button" hidden>投稿の確認</button>
   </div>
@@ -668,17 +683,17 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <div class="howto-in">
       <h2 id="menuTitle">メニュー</h2>
       <div class="menu-list" id="menuList">
-        <button type="button" id="howtoBtn"><span aria-hidden="true">📖</span><b>遊び方</b><small>ルールとヒントの説明</small></button>
-        <button type="button" id="archBtn"><span aria-hidden="true">🗓️</span><b>過去問</b><small>見逃した日の問題</small></button>
-        <button type="button" id="lineBtn"><span aria-hidden="true">🚃</span><b>路線をえらんで練習</b><small>好きな路線の駅だけで遊ぶ</small></button>
-        <button type="button" id="miniBtn"><span aria-hidden="true">🎮</span><b>ミニゲーム</b><small>ハイ＆ロー・仲間はずれ・難読駅</small></button>
-        <button type="button" id="supBtn"><span aria-hidden="true">💚</span><b>ツギハ？を応援する</b><small id="supSmall">広告なしの応援パック・投げ銭</small></button>
-        <button type="button" id="viewBtn"><span aria-hidden="true">🎨</span><b>見た目</b><small>明るさ・文字の大きさ・背景</small></button>
-        <button type="button" id="soundBtn"><span aria-hidden="true" id="soundIcon">🔊</span><b>音と振動</b><small>効果音・振動・BGM</small></button>
-        <button type="button" data-go="remindBtn"><span aria-hidden="true">⏰</span><b>毎日のお知らせ</b><small id="remindSmall">カレンダーに通知を入れる</small></button>
-        <button type="button" data-go="moveBtn"><span aria-hidden="true">💾</span><b>データの引き継ぎ</b><small>別のスマホに記録を移す</small></button>
-        <button type="button" id="feedbackBtn"><span aria-hidden="true">✉️</span><b>ご意見・不具合を送る</b><small>感想・ほしい機能・おかしな所</small></button>
-        <button type="button" data-go="termsBtn"><span aria-hidden="true">📄</span><b>利用規約・プライバシー</b><small>投稿ルールも</small></button>
+        <button type="button" id="howtoBtn"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><b>遊び方</b><small>ルールとヒントの説明</small></button>
+        <button type="button" id="archBtn"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><b>過去問</b><small>見逃した日の問題</small></button>
+        <button type="button" id="lineBtn"><svg class="ico" aria-hidden="true"><use href="#i-train"/></svg><b>路線をえらんで練習</b><small>好きな路線の駅だけで遊ぶ</small></button>
+        <button type="button" id="miniBtn"><svg class="ico" aria-hidden="true"><use href="#i-game"/></svg><b>ミニゲーム</b><small>ハイ＆ロー・仲間はずれ・難読駅</small></button>
+        <button type="button" id="supBtn"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><b>ツギハ？を応援する</b><small id="supSmall">広告なしの応援パック・投げ銭</small></button>
+        <button type="button" id="viewBtn"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><b>見た目</b><small>明るさ・文字の大きさ・背景</small></button>
+        <button type="button" id="soundBtn"><span id="soundIcon" style="display:contents"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg></span><b>音と振動</b><small>効果音・振動・BGM</small></button>
+        <button type="button" data-go="remindBtn"><svg class="ico" aria-hidden="true"><use href="#i-alarm"/></svg><b>毎日のお知らせ</b><small id="remindSmall">カレンダーに通知を入れる</small></button>
+        <button type="button" data-go="moveBtn"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg><b>データの引き継ぎ</b><small>別のスマホに記録を移す</small></button>
+        <button type="button" id="feedbackBtn"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><b>ご意見・不具合を送る</b><small>感想・ほしい機能・おかしな所</small></button>
+        <button type="button" data-go="termsBtn"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg><b>利用規約・プライバシー</b><small>投稿ルールも</small></button>
       </div>
       <div class="dlg-actions"><button class="btn" type="button" id="menuClose">閉じる</button></div>
     </div>
@@ -776,14 +791,14 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <section class="sup-sec" id="supTipApp" hidden>
         <h3>投げ銭で応援 <span id="tipCount"></span></h3>
         <p>何回でも応援できます。特典はありませんが、スタンプ帳に応援した回数が出ます。</p>
-        <div class="tip-row"><button class="btn" type="button" data-tip="ekiben">🍱 駅弁をおごる<small id="tipPriceEkiben">…</small></button><button class="btn" type="button" data-tip="tokkyu">🚄 特急券をおごる<small id="tipPriceTokkyu">…</small></button></div>
+        <div class="tip-row"><button class="btn" type="button" data-tip="ekiben"><svg class="ico" aria-hidden="true"><use href="#i-bento"/></svg>駅弁をおごる<small id="tipPriceEkiben">…</small></button><button class="btn" type="button" data-tip="tokkyu"><svg class="ico" aria-hidden="true"><use href="#i-shinkansen"/></svg>特急券をおごる<small id="tipPriceTokkyu">…</small></button></div>
         <p id="tipMsg" role="status"></p>
       </section>
       <section class="sup-sec" id="supTip" hidden>
         <h3>投げ銭で応援</h3>
         <p>好きな金額で応援できます。外部の応援サイトが開きます。</p>
         <p id="supTipNote"></p>
-        <div class="actions"><a class="btn link" id="supTipLink" href="#" target="_blank" rel="noopener">☕ 応援ページを開く</a></div>
+        <div class="actions"><a class="btn link" id="supTipLink" href="#" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-coffee"/></svg>応援ページを開く</a></div>
       </section>
       <p class="note">広告について：広告は、遊び終わったあとの結果画面のいちばん下に1つだけ出します。遊んでいる途中や、問題の上には出しません。</p>
       <div class="dlg-actions"><button class="btn" type="button" id="supClose">閉じる</button></div>
@@ -899,7 +914,10 @@ const TIERS = {
 };
 const tierOf = d => (d.getDay() >= 1 && d.getDay() <= 4) ? "easy" : "hard";
 const MAX = 6, EPOCH = new Date(2026, 10, 1); // 2026-11-01 = No.1
-const ARROWS = ["⬆️","↗️","➡️","↘️","⬇️","↙️","⬅️","↖️"];
+const ARROWS = ["⬆️","↗️","➡️","↘️","⬇️","↙️","⬅️","↖️"];   // for the shared text; the screen draws an arrow icon
+const ico = (k, cls = "", style = "") => `<svg class="ico${cls ? " " + cls : ""}" aria-hidden="true"${style ? ` style="${style}"` : ""}><use href="#i-${k}"/></svg>`;
+const DIR_NAMES = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
+const dirIcon = r => r.hit ? ico("target") : ico("arrow", "", `--r:${ARROWS.indexOf(r.dir) * 45}deg`);
 const $ = id => document.getElementById(id);
 
 // ---- deterministic daily order ----
@@ -1200,8 +1218,8 @@ function render(animateLast) {
   const seen = $("hints").dataset.seen || "", key = (i) => `${target.name}-${i}`;
   $("hints").innerHTML = hints.map((h, i) => {
     const on = isOn(i), early = opened.includes(i) && wrong < h.at, fresh = on && seen && !seen.split(",").includes(key(i));
-    return `<span class="hint ${on ? "on" : ""} ${fresh ? "fresh" : ""}">${early ? "💡" : ""}${h.label}：${on ? escHtml(h.val) : `${h.at}回外すと公開`}</span>`;
-  }).join("") + (nextLocked >= 0 ? `<button class="hint-open" type="button" id="hintOpen">💡 ヒントを1つ開く</button>` : "");
+    return `<span class="hint ${on ? "on" : ""} ${fresh ? "fresh" : ""}">${early ? ico("bulb") : ""}${h.label}：${on ? escHtml(h.val) : `${h.at}回外すと公開`}</span>`;
+  }).join("") + (nextLocked >= 0 ? `<button class="hint-open" type="button" id="hintOpen">${ico("bulb")}ヒントを1つ開く</button>` : "");
   $("hints").dataset.seen = "x," + hints.map((h, i) => isOn(i) ? key(i) : "").join(",");   // a hint pops only when it first opens
   $("hintOpen")?.addEventListener("click", () => openHint(nextLocked));
 
@@ -1216,7 +1234,7 @@ function render(animateLast) {
         ${r.shared.length && !r.hit ? `<div class="lines">${r.shared.map(l => `<span class="chip">${l}</span>`).join("")}</div>` : ""}
       </div>
       <div class="dist">${r.hit ? "正解" : r.km.toFixed(1) + " km"}</div>
-      <div class="dir" aria-label="方角">${r.dir}</div>
+      <div class="dir" aria-label="${r.hit ? "正解" : "方角：" + DIR_NAMES[ARROWS.indexOf(r.dir)]}">${dirIcon(r)}</div>
     </div>`;
   });
   if (!done) for (let i = guesses.length; i < MAX; i++) html += `<div class="row empty"></div>`;   // empty slots only while playing
@@ -1622,7 +1640,7 @@ function openBook() {
   const dots = ans.map(a => `<circle class="${got[a.name] ? "x" : "o"}" cx="${(pad + (a.lon - x0) * k * sc).toFixed(1)}" cy="${(pad + (y1 - a.lat) * sc).toFixed(1)}" r="${got[a.name] ? 3.2 : 1.8}"/>`).join("");
   let h = `<div class="book-map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="集めた駅の地図">${dots}</svg></div>`;
   const t = titleFor(names.length);
-  h = `<p class="book-rank">称号：<b>${escHtml(t.name)}</b>${isSupporter() ? `<span class="sup-mark">💚 応援団</span>` : ""}${(store.get("ekiate-tips", 0) || 0) ? `<span class="sup-mark">🍱 応援 ${store.get("ekiate-tips", 0)}回</span>` : ""}${t.next ? `<small>あと${t.next[0] - names.length}駅で「${escHtml(t.next[1])}」</small>` : ""}</p>` + h;
+  h = `<p class="book-rank">称号：<b>${escHtml(t.name)}</b>${isSupporter() ? `<span class="sup-mark">${ico("heart")} 応援団</span>` : ""}${(store.get("ekiate-tips", 0) || 0) ? `<span class="sup-mark">${ico("bento")} 応援 ${store.get("ekiate-tips", 0)}回</span>` : ""}${t.next ? `<small>あと${t.next[0] - names.length}駅で「${escHtml(t.next[1])}」</small>` : ""}</p>` + h;
   const lines = lineProgress().filter(e => e.total >= 3)
     .sort((a, b) => (b.have === b.total) - (a.have === a.total) || (a.total - a.have) - (b.total - b.have) || b.have - a.have);
   h += `<h3>路線バッジ ${lines.filter(e => e.have === e.total).length} / ${lines.length}</h3><p class="note">路線ごとに、出題される駅をすべて集めるとバッジがもらえます。あと少しの路線から並んでいます。</p>`
@@ -1727,7 +1745,7 @@ function openArchive() {
   $("archList").innerHTML = days.length ? days.map(d => {
     const key = todayKey(d), rec = h[key], stars = TIERS[tierOf(d)].label.split(" ")[0];
     let st = `<span class="st">未プレイ</span>`;
-    if (rec && rec.done) st = rec.won ? `<span class="st win">✅ ${rec.guesses.length}回・${escHtml(targetFor(d).name)}</span>` : `<span class="st lose">❌ ${escHtml(targetFor(d).name)}</span>`;
+    if (rec && rec.done) st = rec.won ? `<span class="st win">${ico("check")} ${rec.guesses.length}回・${escHtml(targetFor(d).name)}</span>` : `<span class="st lose">${ico("cross")} ${escHtml(targetFor(d).name)}</span>`;
     else if (rec && rec.guesses.length) st = `<span class="st">途中（${rec.guesses.length}回）</span>`;
     return `<button type="button" data-key="${key}"><span class="no">No.${puzzleNo(d)}</span><span class="d">${d.getMonth() + 1}/${d.getDate()}（${wd[d.getDay()]}）<small>${stars}</small></span>${st}</button>`;
   }).join("") : `<p class="note">過去問はまだありません。</p>`;
@@ -2394,14 +2412,14 @@ function openSound() {
 function saveSound() {
   const st = { sfx: $("setSfx").checked, vib: $("setVib").checked, bgm: $("setBgm").checked };
   store.set("ekiate-sound", st);
-  $("soundIcon").textContent = st.sfx || st.bgm ? "🔊" : "🔇";
+  $("soundIcon").innerHTML = ico(st.sfx || st.bgm ? "sound" : "mute");
   if (typeof applyBgm === "function") applyBgm();
 }
 ["setSfx", "setVib", "setBgm"].forEach(id => $(id).addEventListener("change", saveSound));
 $("soundBtn").addEventListener("click", openSound);
 $("soundTest").addEventListener("click", () => { audio(); feel("hit"); feel("stamp", 700); });
 $("soundClose").addEventListener("click", () => closeDlg("soundDlg"));
-$("soundIcon").textContent = soundSet().sfx || soundSet().bgm ? "🔊" : "🔇";
+$("soundIcon").innerHTML = ico(soundSet().sfx || soundSet().bgm ? "sound" : "mute");
 
 // ---- how to play: shown on the first visit, and from the header button ----
 function showHowto() { const d = $("howto"); if (d.showModal) { try { d.showModal(); } catch { d.setAttribute("open", ""); } } else d.setAttribute("open", ""); }
