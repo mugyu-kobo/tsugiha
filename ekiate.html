@@ -41,7 +41,33 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
   padding-block: 20px 40px;
   display: flex; flex-direction: column; gap: 18px;
 }
-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top-btns { display: flex; gap: 6px; }
+.top-btn { font: inherit; font-size: .8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.top-btn:hover { border-color: var(--line); }
+.top-btn:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
+.wrap > .meta { margin-top: -12px; display: flex; gap: 8px; align-items: center; }
+/* header picture: landscape in faint ink, train in line colour */
+.hero { position: relative; aspect-ratio: 1100 / 255; margin: -8px 0 -10px; overflow: hidden; }
+.hero-art { position: absolute; inset: 0; background: var(--muted); opacity: .5; -webkit-mask: url(assets/hero.png) center / 100% 100% no-repeat; mask: url(assets/hero.png) center / 100% 100% no-repeat; }
+.hero-train { position: absolute; bottom: 5.5%; left: 6%; height: 30%; aspect-ratio: 600 / 149; }
+.hero-train i { position: absolute; inset: 0; }
+.hero-train .b { background: var(--bg); -webkit-mask: url(assets/train-body.png) center / 100% 100% no-repeat; mask: url(assets/train-body.png) center / 100% 100% no-repeat; }
+.hero-train .l { background: var(--line); -webkit-mask: url(assets/train-lines.png) center / 100% 100% no-repeat; mask: url(assets/train-lines.png) center / 100% 100% no-repeat; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-train { left: -32%; animation: hero-run 16s linear 1.5s infinite; }
+  @keyframes hero-run { 0% { left: -32%; } 55%, 100% { left: 104%; } }
+  .hero.dash .hero-train { animation: hero-dash 1.8s cubic-bezier(.5, 0, .3, 1) 1; }
+  @keyframes hero-dash { 0% { left: -32%; } 100% { left: 104%; } }
+}
+/* menu */
+.menu-list { display: flex; flex-direction: column; gap: 6px; }
+.menu-list button { font: inherit; display: grid; grid-template-columns: 2em 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; }
+.menu-list button:hover { border-color: var(--line); }
+.menu-list button:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
+.menu-list span { grid-row: 1 / 3; font-size: 1.3rem; text-align: center; }
+.menu-list b { font-size: .95rem; }
+.menu-list small { font-size: .75rem; color: var(--muted); }
 h1 { font-family: var(--font-display); font-weight: 900; font-size: 1.6rem; margin: 0; letter-spacing: .04em; }
 .meta { font-family: var(--font-mono); font-size: .8rem; color: var(--muted); }
 .mode-tag { font-size: .72rem; font-weight: 700; letter-spacing: .08em; padding: 2px 8px; border-radius: 4px; background: var(--near); color: #1b232c; }
@@ -120,6 +146,12 @@ button { font: inherit; cursor: pointer; }
           mask: radial-gradient(circle 5px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat; }
 .ticket.empty { background: var(--far); color: var(--muted); opacity: .6; }
 .ticket-msg { margin: 0; font-size: .88rem; line-height: 1.6; }
+.share-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--bg); }
+.share-box .share-text { background: var(--surface); }
+.fold { border-top: 1px dashed var(--rule); padding-top: 10px; color: var(--ink); font-size: inherit; }
+.fold > summary { cursor: pointer; font-weight: 700; font-size: .9rem; padding: 4px 0; list-style-position: inside; }
+.fold[open] > summary { margin-bottom: 8px; }
+.fold .guide { border-top: none; padding-top: 0; }
 .share-text { font-family: var(--font-mono); white-space: pre; background: var(--bg); border-radius: 6px; padding: 10px 12px; font-size: .9rem; overflow-x: auto; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .next { font-size: .85rem; color: var(--muted); }
@@ -402,8 +434,14 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
 <div class="wrap">
   <header>
     <h1>ツギハ？</h1>
-    <div class="meta"><button class="howto-btn" id="howtoBtn" type="button">遊び方</button> <button class="howto-btn" id="bookBtn" type="button">スタンプ帳</button> <button class="howto-btn" id="archBtn" type="button">過去問</button> <button class="howto-btn" id="miniBtn" type="button">ミニゲーム</button> <button class="howto-btn" id="soundBtn" type="button" aria-label="音と振動の設定">🔊</button> <span id="puzzleNo">No.—</span> <span id="tierTag" class="tier" hidden></span> <span id="modeTag" class="mode-tag" hidden>練習</span></div>
+    <div class="top-btns">
+      <button class="top-btn" id="bookBtn" type="button"><span aria-hidden="true">📮</span>スタンプ帳</button>
+      <button class="top-btn" id="menuBtn" type="button" aria-haspopup="dialog"><span aria-hidden="true">☰</span>メニュー</button>
+    </div>
   </header>
+  <!-- header picture (drawn with Google Gemini); a little train runs along the track now and then -->
+  <div class="hero" id="hero" aria-hidden="true"><div class="hero-art"></div><div class="hero-train"><i class="b"></i><i class="l"></i></div></div>
+  <div class="meta"><span id="puzzleNo">No.—</span> <span id="tierTag" class="tier" hidden></span> <span id="modeTag" class="mode-tag" hidden>練習</span></div>
   <button class="special-banner" id="nanBanner" type="button" hidden><span class="sp-tag">土日限定</span><span class="sp-main"><b>難読駅スペシャル</b><small id="nanBannerSub">読めそうで読めない駅名、5問に挑戦</small></span><span aria-hidden="true">›</span></button>
 
   <section class="sign" aria-label="今日の駅">
@@ -432,17 +470,21 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
   <section class="result" id="result" hidden>
     <h2 id="resultTitle"></h2>
     <div id="stampGet"></div>
+    <div class="share-box">
+      <div class="share-text" id="shareText"></div>
+      <div class="actions">
+        <button class="btn" id="imgShareBtn" type="button">画像でシェア</button>
+        <button class="btn" id="shareBtn" type="button">結果をコピー</button>
+        <a class="btn link" id="xShare" href="#" target="_blank" rel="noopener">Xでポスト</a>
+      </div>
+    </div>
     <section class="bonus" id="bonus" aria-label="ボーナス問題"></section>
-    <div class="map" id="map" aria-label="推測した駅と正解の位置"></div>
     <div class="stats" id="stats"></div>
     <div id="distBox"></div>
     <div id="ticketBox"></div>
-    <section class="guide" id="guide" aria-label="今日の駅ガイド"></section>
-    <div class="share-text" id="shareText"></div>
+    <details class="fold"><summary>地図で答え合わせ</summary><div class="map" id="map" aria-label="推測した駅と正解の位置"></div></details>
+    <details class="fold" id="guideFold"><summary id="guideSum">駅ガイド・みんなのおすすめ</summary><section class="guide" id="guide" aria-label="今日の駅ガイド"></section></details>
     <div class="actions">
-      <button class="btn" id="imgShareBtn" type="button">画像でシェア</button>
-      <button class="btn" id="shareBtn" type="button">結果をコピー</button>
-      <a class="btn link" id="xShare" href="#" target="_blank" rel="noopener">Xでポスト</a>
       <button class="ghost" id="practiceBtn" type="button">練習でもう1問</button>
       <button class="ghost" id="dailyBtn" type="button" hidden>今日の問題に戻る</button>
     </div>
@@ -492,6 +534,21 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <p class="note">見逃した日の問題を遊べます。過去問の結果は、連続記録や勝率には入りません。正解するとスタンプはもらえます。</p>
       <div class="arch" id="archList"></div>
       <div class="dlg-actions"><button class="btn" type="button" id="archClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="menuDlg" aria-labelledby="menuTitle">
+    <div class="howto-in">
+      <h2 id="menuTitle">メニュー</h2>
+      <div class="menu-list" id="menuList">
+        <button type="button" id="howtoBtn"><span aria-hidden="true">📖</span><b>遊び方</b><small>ルールとヒントの説明</small></button>
+        <button type="button" id="archBtn"><span aria-hidden="true">🗓️</span><b>過去問</b><small>見逃した日の問題</small></button>
+        <button type="button" id="miniBtn"><span aria-hidden="true">🎮</span><b>ミニゲーム</b><small>ハイ＆ロー・仲間はずれ・難読駅</small></button>
+        <button type="button" id="soundBtn"><span aria-hidden="true" id="soundIcon">🔊</span><b>音と振動</b><small>効果音・振動・BGM</small></button>
+        <button type="button" data-go="remindBtn"><span aria-hidden="true">⏰</span><b>毎日のお知らせ</b><small>カレンダーに通知を入れる</small></button>
+        <button type="button" data-go="moveBtn"><span aria-hidden="true">💾</span><b>データの引き継ぎ</b><small>別のスマホに記録を移す</small></button>
+        <button type="button" data-go="termsBtn"><span aria-hidden="true">📄</span><b>利用規約・プライバシー</b><small>投稿ルールも</small></button>
+      </div>
+      <div class="dlg-actions"><button class="btn" type="button" id="menuClose">閉じる</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="moveDlg" aria-labelledby="moveTitle">
@@ -839,7 +896,7 @@ function submit(name, raw) {
   }
   render(true);
   judge(markOf(evaluate(st)));
-  if (st === target) { feel("win", 380); feel("stamp", 1150); }
+  if (st === target) { feel("win", 380); feel("stamp", 1150); heroDash(); }
   else if (done) feel("lose", 350);
   if (guesses.length === 1) track("puzzle_start", { mode, tier: curTier() });
   if (done) track("puzzle_complete", { mode, tier: curTier(), won: st === target ? "yes" : "no", guesses: guesses.length });
@@ -1017,6 +1074,7 @@ const GUIDE = {
 const GUIDE_DATE = "2026年11月時点";
 function renderGuide() {
   const t = target, pick = GUIDE[t.name];
+  $("guideSum").textContent = `${t.name}駅ガイド・みんなのおすすめ`;
   let h = `<h3>${t.name}駅ガイド</h3><dl class="facts">
     <dt>読み</dt><dd>${t.yomi}</dd>
     <dt>乗降客数</dt><dd>首都圏 <span class="num">${t.rank}</span> 位 / <span class="num">${S.length.toLocaleString()}</span> 駅</dd>
@@ -1823,6 +1881,17 @@ $("moveClose").addEventListener("click", () => closeDlg("moveDlg"));
 // ask the browser to keep this site's data (helps on Chrome and Android; Safari decides on its own)
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch {}
 
+// ---- menu: every item closes the menu first, then opens its own screen ----
+$("menuBtn").addEventListener("click", () => openDlg("menuDlg"));
+$("menuClose").addEventListener("click", () => closeDlg("menuDlg"));
+$("menuList").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  closeDlg("menuDlg");
+  if (b.dataset.go) $(b.dataset.go).click();
+}, true);
+// the header train dashes across when the answer is found
+function heroDash() { const h = $("hero"); h.classList.remove("dash"); void h.offsetWidth; h.classList.add("dash"); setTimeout(() => h.classList.remove("dash"), 2000); }
+
 // ---- sound settings dialog ----
 function openSound() {
   const st = soundSet();
@@ -1832,14 +1901,14 @@ function openSound() {
 function saveSound() {
   const st = { sfx: $("setSfx").checked, vib: $("setVib").checked, bgm: $("setBgm").checked };
   store.set("ekiate-sound", st);
-  $("soundBtn").textContent = st.sfx || st.bgm ? "🔊" : "🔇";
+  $("soundIcon").textContent = st.sfx || st.bgm ? "🔊" : "🔇";
   if (typeof applyBgm === "function") applyBgm();
 }
 ["setSfx", "setVib", "setBgm"].forEach(id => $(id).addEventListener("change", saveSound));
 $("soundBtn").addEventListener("click", openSound);
 $("soundTest").addEventListener("click", () => { audio(); feel("hit"); feel("stamp", 700); });
 $("soundClose").addEventListener("click", () => closeDlg("soundDlg"));
-$("soundBtn").textContent = soundSet().sfx || soundSet().bgm ? "🔊" : "🔇";
+$("soundIcon").textContent = soundSet().sfx || soundSet().bgm ? "🔊" : "🔇";
 
 // ---- how to play: shown on the first visit, and from the header button ----
 function showHowto() { const d = $("howto"); if (d.showModal) { try { d.showModal(); } catch { d.setAttribute("open", ""); } } else d.setAttribute("open", ""); }
