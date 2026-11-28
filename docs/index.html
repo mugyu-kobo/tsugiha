@@ -375,6 +375,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <section class="guide" id="guide" aria-label="今日の駅ガイド"></section>
     <div class="share-text" id="shareText"></div>
     <div class="actions">
+      <button class="btn" id="imgShareBtn" type="button">画像でシェア</button>
       <button class="btn" id="shareBtn" type="button">結果をコピー</button>
       <a class="btn link" id="xShare" href="#" target="_blank" rel="noopener">Xでポスト</a>
       <button class="ghost" id="practiceBtn" type="button">練習でもう1問</button>
@@ -429,6 +430,14 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <h2 id="miniTitle">ミニゲーム</h2>
       <div id="miniBody" style="display:flex;flex-direction:column;gap:12px"></div>
       <div class="dlg-actions"><button class="ghost" type="button" id="miniBack" hidden>ゲームをえらぶ</button><button class="btn" type="button" id="miniClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="imgDlg" aria-labelledby="imgTitle">
+    <div class="howto-in">
+      <h2 id="imgTitle">結果の画像</h2>
+      <img id="imgPreview" alt="結果の画像（答えの駅名は入っていません）" style="width:100%;border-radius:8px;border:1px solid var(--rule)">
+      <p class="note" id="imgNote">スマホは画像を長押しして「写真に保存」や「共有」をえらべます。答えの駅名は画像に入っていないので、そのままシェアできます。</p>
+      <div class="dlg-actions"><a class="ghost" id="imgSave" download="tsugiha.png" href="#" style="text-decoration:none">画像を保存</a><button class="btn" type="button" id="imgClose">閉じる</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="remindDlg" aria-labelledby="remindTitle">
@@ -759,6 +768,7 @@ function renderResult(won) {
   $("remindNudge").hidden = mode !== "daily" || !!(store.get("ekiate-reminder", null) || {}).added;
   $("practiceBtn").textContent = mode === "practice" ? "次の練習問題" : "練習でもう1問";
   tick();
+  prepareShareImage();
 }
 function tick() {
   if (mode !== "daily" || $("result").hidden) { $("next").textContent = ""; return; }
@@ -1112,6 +1122,7 @@ function answerBonus(k) {
   renderBonus();
   $("shareText").textContent = shareString(guesses.includes(target));
   $("xShare").href = "https://x.com/intent/post?text=" + encodeURIComponent($("shareText").textContent);
+  prepareShareImage();
 }
 
 // ---- past puzzles: every day from No.1 to yesterday ----
@@ -1234,6 +1245,108 @@ $("miniBtn").addEventListener("click", () => { mini = null; renderMini(); openDl
 $("miniBack").addEventListener("click", () => { mini = null; renderMini(); });
 $("miniClose").addEventListener("click", () => closeDlg("miniDlg"));
 
+// ---- share as an image: the result drawn on a canvas, never showing the answer's name ----
+// The image is made as soon as the result shows, so the share sheet can open straight from the tap.
+let shareImg = null, shareImgJob = 0;
+const IMG = { bg: "#eef0ec", plate: "#fbfbf8", ink: "#1b232c", muted: "#5d6873", rule: "#d5d9d3", line: "#1f7a5c", near: "#c98a12", far: "#c4cac4", miss: "#c0392f" };
+const FONT = '"Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif';
+const loadImg = src => new Promise((ok, ng) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ng; im.src = src; });
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function drawMark(ctx, k, x, y, r) {
+  ctx.save(); ctx.lineWidth = r * .34; ctx.lineCap = ctx.lineJoin = "round";
+  ctx.strokeStyle = k === "hit" ? IMG.line : k === "near" ? IMG.near : IMG.miss;
+  ctx.beginPath();
+  if (k === "hit") ctx.arc(x, y, r * .8, 0, Math.PI * 2);
+  else if (k === "near") { ctx.moveTo(x, y - r * .85); ctx.lineTo(x + r * .9, y + r * .7); ctx.lineTo(x - r * .9, y + r * .7); ctx.closePath(); }
+  else { const d = r * .65; ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); }
+  ctx.stroke(); ctx.restore();
+}
+function drawArrow(ctx, idx, x, y, size) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(idx * Math.PI / 4); ctx.fillStyle = IMG.ink;
+  ctx.beginPath(); ctx.moveTo(0, -size); ctx.lineTo(size * .75, -size * .1); ctx.lineTo(size * .25, -size * .1); ctx.lineTo(size * .25, size);
+  ctx.lineTo(-size * .25, size); ctx.lineTo(-size * .25, -size * .1); ctx.lineTo(-size * .75, -size * .1); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+async function drawShareImage() {
+  try { await Promise.all(["900 80px", "700 36px"].map(f => document.fonts.load(`${f} "Zen Kaku Gothic New"`, "ツギハ？正解"))); } catch {}
+  const won = guesses.includes(target), W = 1080, H = 1080, P = 70;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = IMG.bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = IMG.ink; ctx.textBaseline = "alphabetic";
+  ctx.font = `900 84px ${FONT}`; ctx.fillText("ツギハ？", P, 150);
+  ctx.fillStyle = IMG.muted; ctx.font = `700 36px ${FONT}`;
+  const sub = mode === "practice" ? "練習問題" : `No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""}　${TIERS[curTier()].label}`;
+  ctx.fillText(sub, P, 208);
+  // the station sign, with the name hidden
+  rr(ctx, P, 250, W - 2 * P, 230, 24); ctx.fillStyle = IMG.plate; ctx.fill();
+  ctx.save(); rr(ctx, P, 250, W - 2 * P, 230, 24); ctx.clip();
+  ctx.fillStyle = IMG.line; ctx.fillRect(P, 405, W - 2 * P, 75); ctx.restore();
+  ctx.fillStyle = IMG.ink; ctx.textAlign = "center"; ctx.font = `900 104px ${FONT}`;
+  ctx.fillText("？".repeat(baseName(target).length), W / 2, 372);
+  ctx.fillStyle = "#fff"; ctx.font = `900 40px ${FONT}`;
+  ctx.fillText(won ? `${guesses.length}回目で正解！` : `ざんねん… ${MAX}回で当てられず`, W / 2, 457);
+  ctx.textAlign = "left";
+  // one row per guess: mark, closeness, direction, same line
+  guesses.forEach((g, i) => {
+    const r = evaluate(g), k = markOf(r), y = 510 + i * 68;
+    rr(ctx, P, y, W - 2 * P, 56, 12); ctx.fillStyle = IMG.plate; ctx.fill();
+    ctx.fillStyle = k === "hit" ? IMG.line : k === "near" ? IMG.near : IMG.far; ctx.fillRect(P, y + 6, 10, 44);
+    drawMark(ctx, k, P + 52, y + 28, 20);
+    for (let q = 0; q < 5; q++) { rr(ctx, P + 100 + q * 62, y + 18, 54, 20, 4); ctx.fillStyle = q < r.c ? IMG.line : IMG.far; ctx.fill(); }
+    if (r.hit) { ctx.fillStyle = IMG.line; ctx.font = `900 34px ${FONT}`; ctx.fillText("正解", P + 430, y + 41); }
+    else drawArrow(ctx, bearingIdx(g, target), P + 455, y + 28, 19);
+    if (r.shared.length && !r.hit) { rr(ctx, P + 510, y + 12, 150, 32, 6); ctx.fillStyle = IMG.near; ctx.fill(); ctx.fillStyle = IMG.ink; ctx.font = `700 22px ${FONT}`; ctx.fillText("同じ路線あり", P + 520, y + 36); }
+  });
+  for (let i = guesses.length; i < MAX; i++) { ctx.save(); ctx.setLineDash([10, 8]); ctx.strokeStyle = IMG.far; ctx.lineWidth = 2; rr(ctx, P + 1, 511 + i * 68, W - 2 * P - 2, 54, 12); ctx.stroke(); ctx.restore(); }
+  // a stamp for a win (picture only, no name)
+  if (won) {
+    const ink = bonus && bonus.picks.length === bonus.qs.length && bonus.picks.every((p, i) => p === bonus.qs[i].ans) ? IMG.near : IMG.miss;
+    ctx.save(); ctx.translate(W - P - 120, 130); ctx.rotate(-8 * Math.PI / 180); ctx.globalAlpha = .9;
+    ctx.strokeStyle = ink; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, 0, 108, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 96, 0, Math.PI * 2); ctx.stroke();
+    try {
+      const pic = await loadImg(`stamps/${motifOf(target)}.png`), t = document.createElement("canvas"); t.width = t.height = 256;
+      const tc = t.getContext("2d"); tc.drawImage(pic, 0, 0, 256, 256); tc.globalCompositeOperation = "source-in"; tc.fillStyle = ink; tc.fillRect(0, 0, 256, 256);
+      ctx.drawImage(t, -52, -78, 104, 104);
+    } catch {}
+    ctx.fillStyle = ink; ctx.textAlign = "center"; ctx.font = `900 34px ${FONT}`; ctx.fillText("正解", 0, 62);
+    ctx.font = `700 18px ${FONT}`; ctx.fillText(fmtDay(todayKey(puzzleDay || new Date())), 0, 86);
+    ctx.restore(); ctx.textAlign = "left";
+  }
+  // footer: bonus, stamp count, address
+  const fy = H - 64;
+  ctx.fillStyle = IMG.ink; ctx.font = `700 30px ${FONT}`;
+  let fx = P;
+  if (bonus && bonus.for === target.name && bonus.picks.length) {
+    ctx.fillText("ボーナス", fx, fy); fx += 140;
+    bonus.qs.forEach((q, i) => { if (i < bonus.picks.length) drawMark(ctx, bonus.picks[i] === q.ans ? "hit" : "miss", fx + 18, fy - 11, 16); fx += 42; });
+    fx += 24;
+  }
+  ctx.fillText(`スタンプ ${Object.keys(stamps()).length} / ${ANSWERS().length}駅`, fx, fy);
+  ctx.fillStyle = IMG.muted; ctx.font = `600 24px ${FONT}`; ctx.textAlign = "right";
+  ctx.fillText(SITE_URL.replace(/^https:\/\//, "").replace(/\/$/, ""), W - P, H - 24); ctx.textAlign = "left";
+  return new Promise(ok => c.toBlob(ok, "image/png"));
+}
+function prepareShareImage() {
+  const job = ++shareImgJob; shareImg = null;
+  drawShareImage().then(b => { if (job === shareImgJob && b) shareImg = b; }).catch(() => {});
+}
+async function shareImage() {
+  const blob = shareImg || await drawShareImage();
+  if (!blob) return;
+  const file = new File([blob], "tsugiha.png", { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: shareString(guesses.includes(target)) }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  // no share sheet here (a computer, or inside another page): show the picture to save
+  const url = URL.createObjectURL(blob);
+  $("imgPreview").src = url; $("imgSave").href = url;
+  openDlg("imgDlg");
+}
+$("imgShareBtn").addEventListener("click", shareImage);
+$("imgClose").addEventListener("click", () => closeDlg("imgDlg"));
+
 // ---- daily reminder: a repeating calendar event with an alert (works without a server) ----
 // The calendar files live on the public site (built by tools/build_site.py), so the links are absolute.
 const SITE_URL = "https://toniruabe-source.github.io/tsugiha/";
@@ -1314,7 +1427,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129043641").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129044124").catch(() => {}));
 </script>
 </body>
 </html>
