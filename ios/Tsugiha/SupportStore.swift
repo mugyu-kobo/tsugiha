@@ -6,6 +6,8 @@ import StoreKit
 @MainActor
 final class SupportStore {
     static let productID = "com.mugyukobo.tsugiha.supporter"
+    /// Tips (consumable, can be bought again and again): 駅弁をおごる / 特急券をおごる
+    static let tipIDs = ["ekiben": "com.mugyukobo.tsugiha.tip.ekiben", "tokkyu": "com.mugyukobo.tsugiha.tip.tokkyu"]
     private let onChange: (Bool) -> Void
     private var updates: Task<Void, Never>?
 
@@ -31,6 +33,31 @@ final class SupportStore {
 
     func product() async -> Product? {
         try? await Product.products(for: [Self.productID]).first
+    }
+
+    /// Display prices: "supporter", "ekiben", "tokkyu" → "¥300" (missing when the store has no such product yet).
+    func prices() async -> [String: String] {
+        let ids = [Self.productID] + Array(Self.tipIDs.values)
+        let products = (try? await Product.products(for: ids)) ?? []
+        var out: [String: String] = [:]
+        for p in products {
+            if p.id == Self.productID { out["price"] = p.displayPrice }
+            for (kind, id) in Self.tipIDs where id == p.id { out[kind] = p.displayPrice }
+        }
+        return out
+    }
+
+    func tip(_ kind: String) async -> (ok: Bool, reason: String) {
+        guard let id = Self.tipIDs[kind], let product = try? await Product.products(for: [id]).first else { return (false, "unavailable") }
+        do {
+            switch try await product.purchase() {
+            case .success(.verified(let t)): await t.finish(); return (true, "bought")
+            case .success(.unverified): return (false, "unverified")
+            case .pending: return (false, "pending")
+            case .userCancelled: return (false, "cancelled")
+            @unknown default: return (false, "unknown")
+            }
+        } catch { return (false, "error") }
     }
 
     func buy() async -> (ok: Bool, reason: String) {

@@ -5,6 +5,8 @@
 	<!-- AdMob app ID of ツギハ？ 駅名当てパズル -->
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-1627345074464683~8073491086</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>広告をあなたに合ったものにするために使います。許可しなくても、すべての機能で遊べます。</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

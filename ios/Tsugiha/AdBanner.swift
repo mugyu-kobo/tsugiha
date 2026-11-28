@@ -1,3 +1,4 @@
+import AppTrackingTransparency
 import GoogleMobileAds
 import UIKit
 
@@ -31,12 +32,21 @@ final class AdBanner {
 
     func setVisible(_ show: Bool) {
         DispatchQueue.main.async {
-            if show && !self.loaded {
+            guard show else { self.banner.isHidden = true; return }
+            if self.loaded { self.banner.isHidden = false; return }
+            self.loaded = true
+            // The first time an ad would appear (after the first finished game), iOS asks once whether ads may use
+            // the advertising ID. Either answer is fine: without it the ads are simply not personalised.
+            let load = {
                 self.banner.rootViewController = self.banner.window?.rootViewController
                 self.banner.load(Request())
-                self.loaded = true
+                self.banner.isHidden = false
             }
-            self.banner.isHidden = !show
+            if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+                ATTrackingManager.requestTrackingAuthorization { _ in DispatchQueue.main.async(execute: load) }
+            } else {
+                load()
+            }
         }
     }
 }

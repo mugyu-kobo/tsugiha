@@ -1,30 +1,63 @@
 {
-  "identifier" : "6F1C2A10",
-  "nonRenewingSubscriptions" : [],
-  "products" : [
+  "identifier": "6F1C2A10",
+  "nonRenewingSubscriptions": [],
+  "products": [
     {
-      "displayPrice" : "300",
-      "familyShareable" : false,
-      "internalID" : "6755000001",
-      "localizations" : [
+      "displayPrice": "300",
+      "familyShareable": false,
+      "internalID": "6755000001",
+      "localizations": [
         {
-          "description" : "広告が出なくなり、スタンプのインクの色を選べます。",
-          "displayName" : "応援パック",
-          "locale" : "ja"
+          "description": "広告が出なくなり、スタンプのインクの色を選べます。",
+          "displayName": "応援パック",
+          "locale": "ja"
         }
       ],
-      "productID" : "com.mugyukobo.tsugiha.supporter",
-      "referenceName" : "応援パック",
-      "type" : "NonConsumable"
+      "productID": "com.mugyukobo.tsugiha.supporter",
+      "referenceName": "応援パック",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "160",
+      "familyShareable": false,
+      "internalID": "6755000002",
+      "localizations": [
+        {
+          "description": "ツギハ？の作者に駅弁をおごって応援します。",
+          "displayName": "駅弁をおごる",
+          "locale": "ja"
+        }
+      ],
+      "productID": "com.mugyukobo.tsugiha.tip.ekiben",
+      "referenceName": "駅弁をおごる",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "480",
+      "familyShareable": false,
+      "internalID": "6755000003",
+      "localizations": [
+        {
+          "description": "ツギハ？の作者に特急券をおごって応援します。",
+          "displayName": "特急券をおごる",
+          "locale": "ja"
+        }
+      ],
+      "productID": "com.mugyukobo.tsugiha.tip.tokkyu",
+      "referenceName": "特急券をおごる",
+      "type": "Consumable"
     }
   ],
-  "settings" : {
-    "_applicationInternalID" : "",
-    "_developerTeamID" : "QP63K4FRQT",
-    "_locale" : "ja",
-    "_storefront" : "JPN",
-    "_storeKitErrors" : []
+  "settings": {
+    "_applicationInternalID": "",
+    "_developerTeamID": "QP63K4FRQT",
+    "_locale": "ja",
+    "_storefront": "JPN",
+    "_storeKitErrors": []
   },
-  "subscriptionGroups" : [],
-  "version" : { "major" : 4, "minor" : 0 }
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
 }

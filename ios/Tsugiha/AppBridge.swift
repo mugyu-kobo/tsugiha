@@ -45,7 +45,7 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         case "remind": remind(time: body["time"] as? String ?? "0800", on: body["on"] as? Bool ?? true)
         case "ad": ads?.setVisible(body["show"] as? Bool ?? false)
         case "status": saveStatus(body["json"] as? String ?? "")
-        case "store": storeAction(body["action"] as? String ?? "")
+        case "store": storeAction(body["action"] as? String ?? "", kind: body["kind"] as? String ?? "")
         default: break
         }
     }
@@ -117,13 +117,16 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
 
     // MARK: 応援パック (one-time purchase)
 
-    private func storeAction(_ action: String) {
+    private func storeAction(_ action: String, kind: String) {
         Task { @MainActor in
             switch action {
             case "status":
                 send("supporter", ["on": await store.isSupporter()])
             case "product":
-                send("product", ["price": await store.product()?.displayPrice ?? ""])
+                send("product", await store.prices())
+            case "tip":
+                let result = await store.tip(kind)
+                send("tip", ["ok": result.ok, "reason": result.reason, "kind": kind])
             case "buy":
                 let result = await store.buy()
                 send("purchase", ["ok": result.ok, "reason": result.reason])

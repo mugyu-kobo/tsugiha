@@ -36,6 +36,18 @@
 }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
 :root[data-size="big"] { font-size: 112.5%; }
+/* colour themes for 応援パック: the line colour of the sign, buttons and hits */
+:root[data-skin="ai"] { --line: #2f5aa8; --hit: #2f5aa8; }
+:root[data-skin="sakura"] { --line: #c2547d; --hit: #c2547d; }
+:root[data-skin="akane"] { --line: #c4532f; --hit: #c4532f; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-skin="ai"] { --line: #4f7fd6; --hit: #6a93e0; }
+  :root:not([data-theme="light"])[data-skin="sakura"] { --line: #c9628a; --hit: #e07fa3; }
+  :root:not([data-theme="light"])[data-skin="akane"] { --line: #cf6340; --hit: #e58260; }
+}
+:root[data-theme="dark"][data-skin="ai"] { --line: #4f7fd6; --hit: #6a93e0; }
+:root[data-theme="dark"][data-skin="sakura"] { --line: #c9628a; --hit: #e07fa3; }
+:root[data-theme="dark"][data-skin="akane"] { --line: #cf6340; --hit: #e58260; }
 /* background: a faint route map with little trains, behind everything */
 .bg-map { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .2; }
 .bg-map svg { width: 100%; height: 100%; display: block; }
@@ -242,6 +254,15 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .line-list button { font: inherit; display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; text-align: left; }
 .line-list button small { color: var(--muted); font-family: var(--font-mono); }
 .seg input:disabled + span { opacity: .45; }
+.skin-dot { display: inline-block; width: .8em; height: .8em; border-radius: 3px; vertical-align: -.05em; }
+.seg.wrap4 { flex-wrap: wrap; }
+.seg.wrap4 label { flex: 1 1 25%; }
+.tip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.tip-row .btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tip-row .btn small { font-weight: 400; font-size: .75rem; opacity: .9; }
+.nan-past { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.nan-past button { font: inherit; padding: 8px 4px; border-radius: 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.nan-past button small { font-family: var(--font-mono); color: var(--muted); font-size: .72rem; }
 .ink-dot { display: inline-block; width: .8em; height: .8em; border-radius: 50%; background: currentColor; vertical-align: -.05em; }
 /* ads: one box at the very bottom of the result, never while playing */
 .ad-box { display: flex; flex-direction: column; gap: 4px; border-top: 1px dashed var(--rule); padding-top: 10px; }
@@ -712,7 +733,17 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
           <label><input type="radio" name="vBg" value="on"><span>表示する</span></label>
           <label><input type="radio" name="vBg" value="off"><span>表示しない</span></label></div>
           <small>電車の動きは、スマホの「視差効果を減らす」がオンのときは止まります。</small></fieldset>
-        <fieldset id="inkSet"><legend>スタンプのインク <span class="sup-mark">応援パック</span></legend><div class="seg">
+        <fieldset id="skinSet" class="sup-only"><legend>色のテーマ <span class="sup-mark">応援パック</span></legend><div class="seg wrap4">
+          <label><input type="radio" name="vSkin" value="std"><span><i class="skin-dot" style="background:#1f7a5c"></i> 若葉</span></label>
+          <label><input type="radio" name="vSkin" value="ai"><span><i class="skin-dot" style="background:#2f5aa8"></i> 夜の駅</span></label>
+          <label><input type="radio" name="vSkin" value="sakura"><span><i class="skin-dot" style="background:#c2547d"></i> 桜</span></label>
+          <label><input type="radio" name="vSkin" value="akane"><span><i class="skin-dot" style="background:#c4532f"></i> 夕焼け</span></label></div></fieldset>
+        <fieldset id="frameSet" class="sup-only"><legend>スタンプの形 <span class="sup-mark">応援パック</span></legend><div class="seg">
+          <label><input type="radio" name="vFrame" value="auto"><span>おまかせ</span></label>
+          <label><input type="radio" name="vFrame" value="0"><span>まる</span></label>
+          <label><input type="radio" name="vFrame" value="1"><span>しかく</span></label>
+          <label><input type="radio" name="vFrame" value="2"><span>八角</span></label></div></fieldset>
+        <fieldset id="inkSet" class="sup-only"><legend>スタンプのインク <span class="sup-mark">応援パック</span></legend><div class="seg">
           <label><input type="radio" name="vInk" value="auto"><span>おまかせ</span></label>
           <label><input type="radio" name="vInk" value="0"><span style="color:var(--ink0)"><i class="ink-dot"></i> 朱</span></label>
           <label><input type="radio" name="vInk" value="1"><span style="color:var(--ink1)"><i class="ink-dot"></i> 藍</span></label>
@@ -738,9 +769,15 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <p class="note">ツギハ？は個人で作っています。応援していただけると、新しい駅や問題を作り続ける力になります。</p>
       <section class="sup-sec" id="supPack" hidden>
         <h3>応援パック（買い切り）<span id="supPrice"></span></h3>
-        <ul><li>広告が出なくなります</li><li>スタンプのインクの色を選べます</li><li>スタンプ帳に「応援団」のしるしが付きます</li></ul>
+        <ul><li>広告が出なくなります</li><li>色のテーマ（夜の駅・桜・夕焼け）を選べます</li><li>スタンプの形とインクの色を選べます</li><li>難読駅スペシャルの過去の問題で遊べます</li><li>スタンプ帳に「応援団」のしるしが付きます</li></ul>
         <p id="supMsg" role="status"></p>
         <div class="actions"><button class="btn" type="button" id="supBuy">購入する</button><button class="ghost" type="button" id="supRestore">購入を復元</button></div>
+      </section>
+      <section class="sup-sec" id="supTipApp" hidden>
+        <h3>投げ銭で応援 <span id="tipCount"></span></h3>
+        <p>何回でも応援できます。特典はありませんが、スタンプ帳に応援した回数が出ます。</p>
+        <div class="tip-row"><button class="btn" type="button" data-tip="ekiben">🍱 駅弁をおごる<small id="tipPriceEkiben">…</small></button><button class="btn" type="button" data-tip="tokkyu">🚄 特急券をおごる<small id="tipPriceTokkyu">…</small></button></div>
+        <p id="tipMsg" role="status"></p>
       </section>
       <section class="sup-sec" id="supTip" hidden>
         <h3>投げ銭で応援</h3>
@@ -1527,7 +1564,7 @@ function stampHtml(name, day, cls = "") {
   const base = name.replace(/（.*）$/, ""), fs = Math.min(15, 62 / [...base].length);
   const top = gold ? "★ 金スタンプ ★" : [...(st.lines[h % Math.max(1, st.lines.length)] || "")].slice(0, 8).join("");
   const svg = `<svg viewBox="0 0 100 100" role="img" aria-label="${escHtml(name)}駅のスタンプ${gold ? "（金）" : ""}"><g filter="url(#inkRough)" fill="currentColor">`
-    + frameSvg((h >>> 4) % 3)
+    + frameSvg(frameFor(h))
     + `<text class="tp" x="50" y="24" text-anchor="middle" font-size="6">${escHtml(top)}</text>`
     + `<rect x="28" y="24.5" width="44" height="40" mask="url(#m-${motifOf(st)})"/>`
     + `<text class="nm" x="50" y="${(71.5 + fs * .36).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}">${escHtml(base)}</text>`
@@ -1585,7 +1622,7 @@ function openBook() {
   const dots = ans.map(a => `<circle class="${got[a.name] ? "x" : "o"}" cx="${(pad + (a.lon - x0) * k * sc).toFixed(1)}" cy="${(pad + (y1 - a.lat) * sc).toFixed(1)}" r="${got[a.name] ? 3.2 : 1.8}"/>`).join("");
   let h = `<div class="book-map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="集めた駅の地図">${dots}</svg></div>`;
   const t = titleFor(names.length);
-  h = `<p class="book-rank">称号：<b>${escHtml(t.name)}</b>${isSupporter() ? `<span class="sup-mark">💚 応援団</span>` : ""}${t.next ? `<small>あと${t.next[0] - names.length}駅で「${escHtml(t.next[1])}」</small>` : ""}</p>` + h;
+  h = `<p class="book-rank">称号：<b>${escHtml(t.name)}</b>${isSupporter() ? `<span class="sup-mark">💚 応援団</span>` : ""}${(store.get("ekiate-tips", 0) || 0) ? `<span class="sup-mark">🍱 応援 ${store.get("ekiate-tips", 0)}回</span>` : ""}${t.next ? `<small>あと${t.next[0] - names.length}駅で「${escHtml(t.next[1])}」</small>` : ""}</p>` + h;
   const lines = lineProgress().filter(e => e.total >= 3)
     .sort((a, b) => (b.have === b.total) - (a.have === a.total) || (a.total - a.have) - (b.total - b.have) || b.have - a.have);
   h += `<h3>路線バッジ ${lines.filter(e => e.have === e.total).length} / ${lines.length}</h3><p class="note">路線ごとに、出題される駅をすべて集めるとバッジがもらえます。あと少しの路線から並んでいます。</p>`
@@ -1723,7 +1760,23 @@ function makeNandoku(day) {
     return { st, opts, ans: pos[i] };
   });
 }
-function nanState() {
+// a past round (応援パック): its own answers, no tickets
+let nanDay = null, nanPast = null;
+function nanPastDays() {
+  const out = [], today = dayStart(new Date());
+  for (let i = 1; out.length < 21 && i < 120; i++) {
+    const d = new Date(today); d.setDate(today.getDate() - i);
+    if (d < EPOCH) break;
+    if (d >= NAN_DAILY || isWeekend(d)) out.push(d);
+  }
+  return out;
+}
+function nanState(day = null) {
+  if (day) {
+    const key = todayKey(day);
+    if (!nanPast || nanPast.key !== key) nanPast = { key, past: true, qs: makeNandoku(dayStart(day)), picks: (store.get("ekiate-nandoku-past", {})[key]) || [], view: null, flash: null };
+    return nanPast;
+  }
   const today = dayStart(new Date()), key = todayKey(today);
   if (!nan || nan.key !== key) {
     const saved = store.get("ekiate-nandoku", null);
@@ -1732,7 +1785,7 @@ function nanState() {
   return nan;
 }
 function nanShareText() {
-  const n = nanState(), d = dayStart(new Date()), score = n.picks.filter((p, i) => p === n.qs[i].ans).length;
+  const n = nanState(nanDay), d = dayStart(nanDay || new Date()), score = n.picks.filter((p, i) => p === n.qs[i].ans).length;
   return `ツギハ？ 難読駅スペシャル ${d.getMonth() + 1}/${d.getDate()}\n${n.qs.map((q, i) => n.picks[i] === q.ans ? "⭕" : "❌").join("")} ${score}/5\n${GAME_URL}`;
 }
 function updateNanBanner() {
@@ -1744,7 +1797,7 @@ function updateNanBanner() {
     : n.picks.length ? `つづきから（${n.picks.length} / 5問）` : isWeekend(new Date()) ? "土日は全問正解でおやすみ券がもらえます" : "読めそうで読めない駅名、毎日5問";
 }
 function renderNan() {
-  const n = nanState(), box = $("nanBody"), d = dayStart(new Date());
+  const n = nanState(nanDay), box = $("nanBody"), d = dayStart(nanDay || new Date());
   $("nanTitle").textContent = `難読駅スペシャル ${d.getMonth() + 1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）`;
   if (n.view == null) n.view = Math.min(n.picks.length, 4);
   const i = n.view, q = n.qs[i], answered = n.picks.length > i, done = n.picks.length === 5;
@@ -1766,17 +1819,21 @@ function renderNan() {
     h += `<div class="mini-over"><p><b>5問中${score}問正解！</b>${score === 5 ? " 全問正解の難読マスターです。" + (n.ticket ? "ごほうびに、おやすみ券を1枚もらいました。" : "") : ""}</p>
       <div class="share-text">${escHtml(nanShareText())}</div>
       <div class="actions"><button class="btn" type="button" id="nanCopy">結果をコピー</button><a class="btn link" href="https://x.com/intent/post?text=${encodeURIComponent(nanShareText())}" target="_blank" rel="noopener">Xでポスト</a></div>
-      <p class="note">明日も新しい5問が出ます。土曜と日曜は、全問正解するとおやすみ券が1枚もらえます（最大2枚）。</p></div>`;
+      <p class="note">${n.past ? "過去の問題は、おやすみ券の対象外です。" : "明日も新しい5問が出ます。土曜と日曜は、全問正解するとおやすみ券が1枚もらえます（最大2枚）。"}</p></div>`;
   }
+  h += `<div class="actions">${n.past ? `<button class="ghost" type="button" id="nanToday">今日の問題に戻る</button>` : ""}<button class="ghost" type="button" id="nanPastBtn">過去の難読駅で遊ぶ</button></div>`;
   box.innerHTML = h;
   box.querySelectorAll(".mini-opt:not(:disabled)").forEach(b => b.addEventListener("click", () => pickNan(+b.dataset.k)));
   $("nanNext")?.addEventListener("click", () => { n.view = i + 1; renderNan(); box.querySelector(".mini-opt")?.focus(); });
+  $("nanToday")?.addEventListener("click", () => { nanDay = null; nanState().view = null; renderNan(); });
+  $("nanPastBtn")?.addEventListener("click", renderNanPast);
   $("nanCopy")?.addEventListener("click", e => { const btn = e.currentTarget; try { navigator.clipboard.writeText(nanShareText()).then(() => { btn.textContent = "コピーしました"; setTimeout(() => btn.textContent = "結果をコピー", 1800); }); } catch {} track("share", { method: "copy_nandoku" }); });
 }
 function pickNan(k) {
-  const n = nanState(), i = n.view;
+  const n = nanState(nanDay), i = n.view;
   if (n.picks.length !== i) return;
   n.picks.push(k); n.flash = k === n.qs[i].ans ? "hit" : "miss"; feel(n.flash);
+  if (n.past) { const all = store.get("ekiate-nandoku-past", {}); all[n.key] = n.picks; store.set("ekiate-nandoku-past", all); renderNan(); ($("nanNext") || $("nanCopy"))?.focus(); return; }
   store.set("ekiate-nandoku", { key: n.key, picks: n.picks });
   if (n.picks.length === 5) {
     const score = n.picks.filter((p, j) => p === n.qs[j].ans).length;
@@ -1789,7 +1846,19 @@ function pickNan(k) {
   renderNan(); updateNanBanner(); sendAppStatus();
   ($("nanNext") || $("nanCopy"))?.focus();
 }
+function renderNanPast() {
+  const box = $("nanBody"), sup = isSupporter(), done = store.get("ekiate-nandoku-past", {});
+  $("nanTitle").textContent = "過去の難読駅";
+  let h = sup ? `<p class="note">遊びたい日をえらんでください。</p>` : `<p class="note">過去の難読駅は、${IN_APP ? "応援パック" : "アプリ版の応援パック"}で遊べるようになります。</p>`;
+  h += `<div class="nan-past">${nanPastDays().map(d => { const key = todayKey(d), p = done[key]; return `<button type="button" data-day="${key}" ${sup ? "" : "disabled"}><b>${d.getMonth() + 1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）</b><small>${p && p.length === 5 ? `${p.filter((x, i) => x === makeNandoku(d)[i].ans).length}/5` : p && p.length ? "つづき" : "未プレイ"}</small></button>`; }).join("")}</div>`;
+  h += `<div class="actions"><button class="ghost" type="button" id="nanToday">今日の問題に戻る</button>${!sup && IN_APP ? `<button class="btn" type="button" id="nanToSup">応援パックを見る</button>` : ""}</div>`;
+  box.innerHTML = h;
+  box.querySelectorAll("[data-day]").forEach(b => b.addEventListener("click", () => { const [y, m, dd] = b.dataset.day.split("-").map(Number); nanDay = new Date(y, m - 1, dd); nanPast = null; nanState(nanDay).view = null; renderNan(); track("nandoku_past"); }));
+  $("nanToday").addEventListener("click", () => { nanDay = null; nanState().view = null; renderNan(); });
+  $("nanToSup")?.addEventListener("click", () => { closeDlg("nanDlg"); $("supBtn").click(); });
+}
 function openNan() {
+  nanDay = null;
   nanState().view = null; renderNan(); openDlg("nanDlg"); track("open_nandoku");
 }
 $("nanBanner").addEventListener("click", openNan);
@@ -2155,6 +2224,8 @@ function applyView() {
   const v = viewPrefs(), r = document.documentElement;
   if (v.theme === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", v.theme);
   r.setAttribute("data-size", v.size); r.setAttribute("data-bgmap", v.bg);
+  let sup = false; try { sup = !!store.get("ekiate-supporter", null); } catch {}
+  if (sup && v.skin && v.skin !== "std") r.setAttribute("data-skin", v.skin); else r.removeAttribute("data-skin");
 }
 applyView();
 // the background trains stand still for people who asked for less motion
@@ -2163,14 +2234,14 @@ const syncBgMotion = () => { try { lessMotion.matches || document.hidden ? bgMap
 syncBgMotion(); lessMotion.addEventListener?.("change", syncBgMotion); document.addEventListener("visibilitychange", syncBgMotion);
 $("viewBtn").addEventListener("click", () => {
   const v = viewPrefs();
-  for (const [name, val] of [["vTheme", v.theme], ["vSize", v.size], ["vBg", v.bg], ["vInk", v.ink ?? "auto"]]) document.querySelector(`input[name=${name}][value="${val}"]`).checked = true;
+  for (const [name, val] of [["vTheme", v.theme], ["vSize", v.size], ["vBg", v.bg], ["vInk", v.ink ?? "auto"], ["vSkin", v.skin ?? "std"], ["vFrame", v.frame ?? "auto"]]) document.querySelector(`input[name=${name}][value="${val}"]`).checked = true;
   updateSupport();
   openDlg("viewDlg"); track("open_view");
 });
 $("viewSet").addEventListener("change", e => {
-  const key = { vTheme: "theme", vSize: "size", vBg: "bg", vInk: "ink" }[e.target.name]; if (!key) return;
+  const key = { vTheme: "theme", vSize: "size", vBg: "bg", vInk: "ink", vSkin: "skin", vFrame: "frame" }[e.target.name]; if (!key) return;
   store.set(VIEW_KEY, { ...viewPrefs(), [key]: e.target.value }); applyView(); track("view_set", { [key]: e.target.value });
-  if (key === "ink") render();
+  if (key === "ink" || key === "frame") render();
 });
 $("viewClose").addEventListener("click", () => closeDlg("viewDlg"));
 
@@ -2179,6 +2250,7 @@ $("viewClose").addEventListener("click", () => closeDlg("viewDlg"));
 const MONEY = window.TSUGIHA_MONEY || {};
 const IN_APP = !!window.TSUGIHA_APP;
 const isSupporter = () => !!store.get("ekiate-supporter", null);
+function frameFor(h) { try { const v = viewPrefs().frame; if (isSupporter() && v !== undefined && v !== "auto") return +v; } catch {} return (h >>> 4) % 3; }
 function inkFor(h) { try { const v = viewPrefs().ink; if (isSupporter() && v !== undefined && v !== "auto") return v; } catch {} return h % 5; }
 const appCall = (action, extra) => { try { window.tsugihaApp.store({ action, ...extra }); } catch {} };
 // replies from the app: supporter status, the product's price, the result of a purchase
@@ -2190,25 +2262,38 @@ window.__tsugihaEvent = (name, d) => {
     if (was !== !!d.on) { render(); updateSupport(); }
     updateAds();
   }
-  if (name === "product") { $("supPrice").textContent = d.price || ""; if (!d.price) supMsg("いまは購入できません（App Storeで準備中です）。"); $("supBuy").disabled = !d.price; }
+  if (name === "product") {
+    $("supPrice").textContent = d.price || ""; if (!d.price) supMsg("いまは購入できません（App Storeで準備中です）。"); $("supBuy").disabled = !d.price;
+    $("tipPriceEkiben").textContent = d.ekiben || "準備中"; $("tipPriceTokkyu").textContent = d.tokkyu || "準備中";
+    document.querySelectorAll("[data-tip]").forEach(b => b.disabled = !d[b.dataset.tip]);
+  }
+  if (name === "tip") {
+    document.querySelectorAll("[data-tip]").forEach(b => b.disabled = false);
+    const m = $("tipMsg");
+    if (d.ok) { store.set("ekiate-tips", (store.get("ekiate-tips", 0) || 0) + 1); m.textContent = "ありがとうございます！ 応援がとどきました。"; m.className = "sup-thanks"; feel("fanfare"); track("purchase_tip", { kind: d.kind }); updateTips(); }
+    else { m.className = ""; m.textContent = d.reason === "cancelled" ? "キャンセルしました。" : d.reason === "pending" ? "承認待ちです。" : "購入できませんでした。"; }
+  }
   if (name === "purchase") {
     $("supBuy").disabled = false;
     if (d.ok) { supMsg("ありがとうございます！ 応援パックが有効になりました。", true); track("purchase_supporter"); }
     else supMsg({ cancelled: "購入をキャンセルしました。", pending: "購入の承認待ちです。承認されると有効になります。", restored_none: "復元できる購入が見つかりませんでした。" }[d.reason] || "購入できませんでした。時間をおいてもう一度お試しください。");
   }
 };
+function updateTips() { const n = store.get("ekiate-tips", 0) || 0; $("tipCount").textContent = n ? `これまで ${n}回` : ""; }
+document.querySelectorAll("[data-tip]").forEach(b => b.addEventListener("click", () => { document.querySelectorAll("[data-tip]").forEach(x => x.disabled = true); $("tipMsg").textContent = "App Storeにつないでいます…"; $("tipMsg").className = ""; appCall("tip", { kind: b.dataset.tip }); }));
 function supMsg(t, good) { const m = $("supMsg"); m.textContent = t; m.classList.toggle("sup-thanks", !!good); }
 function updateSupport() {
   const sup = isSupporter();
   $("supSmall").textContent = sup ? "応援ありがとうございます！" : IN_APP ? "広告なしの応援パック" : "投げ銭・広告について";
-  const ink = $("inkSet");
-  ink.querySelectorAll("input").forEach(i => i.disabled = !sup);
-  $("inkNote").textContent = sup ? "すべてのスタンプを好きな色で押せます。" : IN_APP ? "応援パックを買うと選べるようになります。" : "アプリ版の応援パックで選べるようになります。";
+  document.querySelectorAll(".sup-only input").forEach(i => i.disabled = !sup);
+  applyView();
+  $("inkNote").textContent = sup ? "すべてのスタンプを好きな色と形で押せます。" : IN_APP ? "色のテーマ・スタンプの形と色は、応援パックで選べるようになります。" : "色のテーマ・スタンプの形と色は、アプリ版の応援パックで選べるようになります。";
 }
 $("supBtn").addEventListener("click", () => {
   const sup = isSupporter();
   // in the app only the in-app purchase (App Store rules); on the web only the tip link
   $("supPack").hidden = !IN_APP;
+  $("supTipApp").hidden = !IN_APP; updateTips();
   $("supTip").hidden = IN_APP;
   $("supTipLink").hidden = !MONEY.tip_url;
   if (MONEY.tip_url) $("supTipLink").href = MONEY.tip_url;
@@ -2216,7 +2301,8 @@ $("supBtn").addEventListener("click", () => {
   if (IN_APP) {
     $("supBuy").hidden = sup;
     supMsg(sup ? "応援パックは有効です。いつもありがとうございます！" : "", sup);
-    if (!sup) { $("supPrice").textContent = "…"; $("supBuy").disabled = true; appCall("product"); }
+    if (!sup) { $("supPrice").textContent = "…"; $("supBuy").disabled = true; }
+    appCall("product");
   }
   openDlg("supDlg"); track("open_support");
 });
