@@ -294,10 +294,28 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 }
 .stamp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; justify-items: center; }
 .stamp-grid .stamp { width: 88px; height: 88px; }
+/* weekend reading quiz */
+.special-banner { font: inherit; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 8px; border: 2px solid var(--near); background: var(--surface); color: var(--ink); cursor: pointer; }
+.special-banner:hover { background: var(--bg); }
+.special-banner:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
+.special-banner .sp-tag { flex: none; font-size: .7rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: var(--near); color: #1b232c; }
+.special-banner .sp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.special-banner b { font-family: var(--font-display); font-weight: 900; font-size: 1.05rem; }
+.special-banner small { font-size: .78rem; color: var(--muted); }
+.special-banner > span:last-child { font-size: 1.4rem; color: var(--muted); }
+.nan-sign { position: relative; background: var(--bg); border-radius: 8px; overflow: hidden; text-align: center; }
+.nan-sign .nm { font-family: var(--font-display); font-weight: 900; font-size: clamp(2rem, 10vw, 2.8rem); letter-spacing: .1em; padding: 18px 10px 6px; line-height: 1.2; }
+.nan-sign .rd { min-height: 1.5em; color: var(--muted); letter-spacing: .2em; padding-bottom: 8px; }
+.nan-sign .band { background: var(--line); color: var(--line-ink); font-size: .78rem; font-weight: 700; padding: 5px 10px; }
+.nan-dots { display: flex; gap: 6px; justify-content: center; }
+.nan-dots .mark { width: 22px; height: 22px; }
+.nan-dots i { width: 22px; height: 22px; border-radius: 50%; border: 2px dashed var(--rule); box-sizing: border-box; }
 /* mini games */
 .mini-menu { display: flex; flex-direction: column; gap: 10px; }
 .mini-card { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 8px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; }
 .mini-card:hover { border-color: var(--line); }
+.mini-card:disabled { cursor: default; opacity: .6; border-style: dashed; }
+.mini-card:disabled:hover { border-color: var(--rule); }
 .mini-card b { font-family: var(--font-display); font-weight: 900; font-size: 1.1rem; }
 .mini-card span { font-size: .88rem; line-height: 1.6; }
 .mini-card small { font-size: .75rem; color: var(--muted); }
@@ -377,6 +395,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <h1>ツギハ？</h1>
     <div class="meta"><button class="howto-btn" id="howtoBtn" type="button">遊び方</button> <button class="howto-btn" id="bookBtn" type="button">スタンプ帳</button> <button class="howto-btn" id="archBtn" type="button">過去問</button> <button class="howto-btn" id="miniBtn" type="button">ミニゲーム</button> <span id="puzzleNo">No.—</span> <span id="tierTag" class="tier" hidden></span> <span id="modeTag" class="mode-tag" hidden>練習</span></div>
   </header>
+  <button class="special-banner" id="nanBanner" type="button" hidden><span class="sp-tag">土日限定</span><span class="sp-main"><b>難読駅スペシャル</b><small id="nanBannerSub">読めそうで読めない駅名、5問に挑戦</small></span><span aria-hidden="true">›</span></button>
 
   <section class="sign" aria-label="今日の駅">
     <div class="sign-main">
@@ -445,6 +464,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       </div>
       <p class="tiers">月〜木は利用者の多い駅から出題し、隣の駅を両方見せます（★ やさしめ）。金〜日は少しマイナーな駅から出題し、隣の駅は片方だけです（★★ むずかしめ）。正解すると、その駅のガイドが見られます。</p>
       <p class="tiers">毎日の問題で<b>7日連続</b>で正解すると「おやすみ券」が1枚もらえます（最大2枚）。1日遊べなかった日があっても、次に遊んだときに券を1枚使って、連続記録が続きます。</p>
+      <p class="tiers">土曜と日曜は「<b>難読駅スペシャル</b>」も開催。読みにくい駅名の読み方を当てる5問で、全問正解するとおやすみ券がもらえます。</p>
       <p class="tiers">当てた駅はスタンプ帳に集まります。ひとつの路線の駅をすべて集めると<b>路線バッジ</b>、集めた駅の数に応じて<b>称号</b>がもらえます。</p>
       <button class="btn" id="howtoClose" type="button">はじめる</button>
     </div>
@@ -461,6 +481,13 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <p class="note">見逃した日の問題を遊べます。過去問の結果は、連続記録や勝率には入りません。正解するとスタンプはもらえます。</p>
       <div class="arch" id="archList"></div>
       <div class="dlg-actions"><button class="btn" type="button" id="archClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="nanDlg" aria-labelledby="nanTitle">
+    <div class="howto-in">
+      <h2 id="nanTitle">難読駅スペシャル</h2>
+      <div id="nanBody" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div class="dlg-actions"><button class="btn" type="button" id="nanClose">閉じる</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="miniDlg" aria-labelledby="miniTitle">
@@ -1248,6 +1275,97 @@ $("archBtn").addEventListener("click", openArchive);
 $("archBtn").addEventListener("click", () => track("open_archive"));
 $("archClose").addEventListener("click", () => closeDlg("archDlg"));
 
+// ---- weekend special: read hard-to-read station names (Sat and Sun only, 5 questions, the same for everyone that day) ----
+// Wrong choices are written by hand; the right reading always comes from the station data.
+const NANDOKU = Object.fromEntries("御徒町:おとまち,ごとまち,みかちまち|日暮里:ひぐれさと,にちぼり,ひぐらしざと|雑色:ざっしょく,ぞうしょく,ざついろ|馬喰町:うまくいちょう,ばくいまち,まくろちょう|九品仏:きゅうひんぶつ,くしなぶつ,くほんぼとけ|等々力:とうとうりき,ととりき,とどりょく|石神井公園:いしがみいこうえん,せきしんいこうえん,しゃくじんいこうえん|舎人:しゃじん,とねひと,いえびと|東雲:とううん,ひがしぐも,あずまぐも|国府台:こくふだい,こうふだい,くにふだい|本八幡:もとはちまん,ほんやわた,ほんはちまん|行徳:こうとく,ゆきとく,ぎょうどく|妙典:みょうてん,たえのり,みょうのり|新検見川:しんけんみがわ,しんけみかわ,しんけんみかわ|海神:うみがみ,かいしん,わたつみ|小竹向原:こたけむこうはら,おだけむかいはら,こたけこうげん|江古田:えこた,えふるた,こうこだ|都立家政:とりついえまさ,とりつけせい,とりついえせい|井荻:いはぎ,せいてき,いおおぎ|田無:たむ,でんむ,たなき|保谷:ほや,ほたに,やすや|小手指:こてゆび,おてさし,しょうしゅし|入曽:にゅうそ,いりぞう,はいりそ|吾野:われの,ごの,あづの|越生:こしお,えつせい,おごしょう|新河岸:しんかわぎし,にいがし,しんかし|成増:なりまし,せいぞう,なりぞう|馬橋:うまはし,ばきょう,まはし|谷塚:たにづか,やづか,こくづか|曳舟:えいしゅう,ひきぶね,えいふね|五反野:ごたんや,いつそりの,ごはんの|鐘ヶ淵:しょうがふち,かねがぶち,かながふち|上野毛:うえのげ,かみのけ,じょうやもう|用賀:ようか,もちが,ゆうが|飛田給:ひだきゅう,とびたたまう,ひでんきゅう|分倍河原:ぶんばいかわら,わけばいがわら,ぶんべがわら|百草園:ひゃくそうえん,ももくさえん,はくそうえん|南平:なんぺい,みなみひら,なみだいら|栢山:かしやま,はくさん,かえやま|富水:ふすい,とみみず,とみすい|螢田:けいでん,ほたるた,えいだ|内幸町:ないこうちょう,うちゆきまち,うちこうまち|糀谷:かやだに,こうじだに,はなや|鮫洲:こうしゅう,さめしま,さめす|弘明寺:こうみょうじ,ひろあけでら,こうめいじ|屏風浦:へいふうら,びょうぶうら,びょうぶがはま|追浜:おいはま,ついひん,おいばま|逸見:いつみ,はやみ,いっけん|六浦:ろくうら,むうら,りくほ|蒔田:まきた,じでん,まきだ|新羽:しんば,あらは,にいば|尻手:しりて,こうしゅ,しりで|矢向:やむかい,しこう,やむき|谷保:たにほ,やぼ,こくほ|河辺:かわべ,かへん,こうべ|小作:こさく,おさく,しょうさく|福生:ふくお,ふくせい,ふくしょう|原当麻:げんとうま,はらとうま,はらあさ|社家:しゃか,やしろいえ,しゃいえ|指扇:ゆびおうぎ,しせん,さしせん|土呂:どろ,つちろ,どりょ|蕨:ぜんまい,けつ,わらぶ|戸塚安行:とつかやすゆき,とつかあんこう,とづかあんこう|木下:きのした,こした,もくか|安食:やすじき,あんしょく,あんじき|下総松崎:しもふさまつざき,しもうさまつさき,げそうまつざき|酒々井:さかさかい,しゅしゅい,さかい|誉田:よだ,ほまれだ,よでん|土気:つちけ,どき,とき|八幡宿:はちまんしゅく,やはたじゅく,はちまんじゅく|青砥:あおど,あおいし,せいし|四ツ木:よつき,しつき,よっき|蓮根:れんこん,はすこん,はすがね|原木中山:はらきなかやま,げんぼくなかやま,はらぎなかやま|五香:いつか,ごか,ごきょう|実籾:じつもみ,みのもみ,さねもみ|仏子:ほとけこ,ぶっし,ふつこ|親鼻:しんび,おやばな,おやび|和銅黒谷:わどうくろたに,わどうこくや,わどうこくたに|川角:かわすみ,かわつの,せんかく|祖師ヶ谷大蔵:そしがたにおおくら,そしがやだいぞう,そしかやおおぐら|洗足:あらいあし,せんそく,せんあし|荏原中延:えはらなかのべ,じんばらなかのぶ,えばらちゅうえん|戸越:とこし,とごえ,こえつ|御嶽山:みたけさん,ごがくさん,おたけやま|矢口渡:やぐちわたり,やぐちと,やくちのわたり|能見台:のみだい,のうみだい,よくみだい|花月総持寺:はなつきそうじじ,かげつそうもちでら,かげつそうじてら|井土ヶ谷:いつちがや,いどがたに,いとがや|古淵:ふるぶち,こえん,ふるふち|十日市場:とおかいちじょう,じゅうにちいちば,とかいちば|宮前平:みやまえひら,きゅうぜんぺい,みやさきだいら|柿生:かきう,かきなま,しせい|登戸:のぼりど,とうこ,のぼと|西台:さいだい,にしうてな,せいだい|立場:たちば,りつば,たちじょう|岸根公園:がんこんこうえん,きしもとこうえん,きしのねこうえん|宿河原:やどかわら,しゅくかはら,すくがわら|南古谷:みなみこや,なんこや,みなみこたに|新木:しんぎ,にいき,しんき|西大家:にしおおいえ,にしたいか,せいたいけ|黄金町:おうごんちょう,きんちょう,こがねまち|武蔵新田:むさししんでん,むさしあらた,むさしにいだ|高麗:こうらい,こうれい,たかうらら|高麗川:こうらいがわ,たかまがわ,こうれいがわ|小菅:おすげ,こすが,しょうかん|永福町:ながふくちょう,えいふくまち,ようふくちょう|久我山:こがやま,ひさがやま,きゅうがさん|雑司が谷:ざつじがや,ぞうじがたに,ざっしがや|三ノ輪:さんのわ,みつのわ,みのり|汐入:せきにゅう,しおはいり,しおいれ|狛江:はくえ,いぬえ,こまこう|喜多見:きだみ,よろこびたみ,きたけん|千駄ヶ谷:ちだがや,せんだがたに,せんたがや|鶯谷:おうこく,うぐいすや,うぐいすたに|神泉:かみいずみ,じんせん,かんせん|越中島:こしなかじま,えつちゅうとう,えっちゅうしま|茅場町:ちばちょう,かやばまち,ぼうじょうちょう|経堂:けいどう,たてどう,けいだい".split("|").map(r => { const [n, w] = r.split(":"); return [n, w.split(",")]; }));
+const isWeekend = d => d.getDay() === 0 || d.getDay() === 6;
+function weekendIndex(d) { let n = 0; for (let x = new Date(EPOCH); x < dayStart(d); x.setDate(x.getDate() + 1)) if (isWeekend(x)) n++; return n; }
+let nan = null;
+function makeNandoku(day) {
+  const list = Object.keys(NANDOKU).map(n => S.find(s => s.name.replace(/（.*）$/, "") === n)).filter(s => s && s.yomi);
+  const order = shuffled(list.sort((a, b) => a.rank - b.rank), 20261128);
+  const k = weekendIndex(day) * 5, five = Array.from({ length: 5 }, (_, i) => order[(k + i) % order.length]).sort((a, b) => a.rank - b.rank);
+  // spread the right answer over all four buttons, then fill the rest with the wrong readings
+  const pos = shuffled([0, 1, 2, 3, 0, 1, 2, 3], 880000 + puzzleNo(day)).slice(0, 5);
+  return five.map((st, i) => {
+    const wrong = shuffled(NANDOKU[st.name.replace(/（.*）$/, "")], 881000 + puzzleNo(day) * 7 + i);
+    const opts = wrong.slice(); opts.splice(pos[i], 0, st.yomi);
+    return { st, opts, ans: pos[i] };
+  });
+}
+function nanState() {
+  const today = dayStart(new Date()), key = todayKey(today);
+  if (!nan || nan.key !== key) {
+    const saved = store.get("ekiate-nandoku", null);
+    nan = { key, qs: makeNandoku(today), picks: saved && saved.key === key ? saved.picks : [], view: null, flash: null };
+  }
+  return nan;
+}
+function nanShareText() {
+  const n = nanState(), d = dayStart(new Date()), score = n.picks.filter((p, i) => p === n.qs[i].ans).length;
+  return `ツギハ？ 難読駅スペシャル ${d.getMonth() + 1}/${d.getDate()}\n${n.qs.map((q, i) => n.picks[i] === q.ans ? "⭕" : "❌").join("")} ${score}/5\n${GAME_URL}`;
+}
+function updateNanBanner() {
+  const on = isWeekend(new Date()) && S.length;
+  $("nanBanner").hidden = !on;
+  if (!on) return;
+  const n = nanState(), score = n.picks.filter((p, i) => p === n.qs[i].ans).length;
+  $("nanBannerSub").textContent = n.picks.length === 5 ? `今日の結果 ${score} / 5（明日${new Date().getDay() === 6 ? "も新しい5問" : "からは平日。次は土曜日"}）`
+    : n.picks.length ? `つづきから（${n.picks.length} / 5問）` : "読めそうで読めない駅名、5問に挑戦";
+}
+function renderNan() {
+  const n = nanState(), box = $("nanBody"), d = dayStart(new Date());
+  $("nanTitle").textContent = `難読駅スペシャル ${d.getMonth() + 1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）`;
+  if (n.view == null) n.view = Math.min(n.picks.length, 4);
+  const i = n.view, q = n.qs[i], answered = n.picks.length > i, done = n.picks.length === 5;
+  const score = n.picks.filter((p, k) => p === n.qs[k].ans).length;
+  const dots = n.qs.map((qq, k) => k < n.picks.length ? markSvg(n.picks[k] === qq.ans ? "hit" : "miss") : "<i></i>").join("");
+  let h = `<div class="nan-dots" aria-label="${n.picks.length}問回答・${score}問正解">${dots}</div>`;
+  h += `<div class="nan-sign"><div class="nm">${escHtml(q.st.name.replace(/（.*）$/, ""))}</div><div class="rd">${answered ? escHtml(q.st.yomi) : `第${i + 1}問　この駅名の読みは？`}</div>
+    <div class="band">${escHtml(q.st.lines.slice(0, 2).join("・"))}${q.st.lines.length > 2 ? " ほか" : ""}</div>
+    ${n.flash ? `<div class="judge ${n.flash} show" aria-hidden="true">${markSvg(n.flash)}<span>${n.flash === "hit" ? "正解" : "はずれ"}</span></div>` : ""}</div>`;
+  n.flash = null;
+  h += `<div class="mini-opts">${q.opts.map((o, k) => {
+    const right = k === q.ans, mine = answered && k === n.picks[i];
+    const mark = answered && (right || mine) ? `<span class="m">${markSvg(right ? "hit" : "miss")}</span>` : "";
+    return `<button type="button" class="mini-opt ${answered ? (right ? "right" : mine ? "wrong" : "dim") : ""}" data-k="${k}" ${answered ? "disabled" : ""}><b style="font-size:1rem">${escHtml(o)}</b>${mark}</button>`;
+  }).join("")}</div>`;
+  if (answered) h += `<p class="mini-why" role="status">${n.picks[i] === q.ans ? "正解！" : "残念…"} ${escHtml(q.st.name.replace(/（.*）$/, ""))}は「${escHtml(q.st.yomi)}」と読みます。</p>`;
+  if (answered && i < 4) h += `<div class="actions"><button class="btn" type="button" id="nanNext">次の問題</button></div>`;
+  if (done && i === 4) {
+    h += `<div class="mini-over"><p><b>5問中${score}問正解！</b>${score === 5 ? " 全問正解の難読マスターです。" + (n.ticket ? "ごほうびに、おやすみ券を1枚もらいました。" : "") : ""}</p>
+      <div class="share-text">${escHtml(nanShareText())}</div>
+      <div class="actions"><button class="btn" type="button" id="nanCopy">結果をコピー</button><a class="btn link" href="https://x.com/intent/post?text=${encodeURIComponent(nanShareText())}" target="_blank" rel="noopener">Xでポスト</a></div>
+      <p class="note">${new Date().getDay() === 6 ? "明日の日曜日も、新しい5問が出ます。" : "次の難読駅スペシャルは、来週の土曜日です。"}全問正解すると、おやすみ券が1枚もらえます（最大2枚）。</p></div>`;
+  }
+  box.innerHTML = h;
+  box.querySelectorAll(".mini-opt:not(:disabled)").forEach(b => b.addEventListener("click", () => pickNan(+b.dataset.k)));
+  $("nanNext")?.addEventListener("click", () => { n.view = i + 1; renderNan(); box.querySelector(".mini-opt")?.focus(); });
+  $("nanCopy")?.addEventListener("click", e => { const btn = e.currentTarget; try { navigator.clipboard.writeText(nanShareText()).then(() => { btn.textContent = "コピーしました"; setTimeout(() => btn.textContent = "結果をコピー", 1800); }); } catch {} track("share", { method: "copy_nandoku" }); });
+}
+function pickNan(k) {
+  const n = nanState(), i = n.view;
+  if (n.picks.length !== i) return;
+  n.picks.push(k); n.flash = k === n.qs[i].ans ? "hit" : "miss";
+  store.set("ekiate-nandoku", { key: n.key, picks: n.picks });
+  if (n.picks.length === 5) {
+    const score = n.picks.filter((p, j) => p === n.qs[j].ans).length;
+    track("nandoku_complete", { score });
+    if (score === 5) {   // a perfect round gives a rest-day ticket
+      const s = store.get("ekiate-stats", { played: 0, wins: 0, streak: 0, best: 0, dist: [0,0,0,0,0,0], last: null, tickets: 0 });
+      if ((s.tickets || 0) < TICKET_MAX) { s.tickets = (s.tickets || 0) + 1; store.set("ekiate-stats", s); n.ticket = true; }
+    }
+  }
+  renderNan(); updateNanBanner();
+  ($("nanNext") || $("nanCopy"))?.focus();
+}
+function openNan() {
+  if (!isWeekend(new Date())) return;
+  nanState().view = null; renderNan(); openDlg("nanDlg"); track("open_nandoku");
+}
+$("nanBanner").addEventListener("click", openNan);
+$("nanClose").addEventListener("click", () => closeDlg("nanDlg"));
+
 // ---- mini games: endless quizzes built from the station data, played until the first miss ----
 // ハイ＆ロー takes the "which is bigger?" format; 仲間はずれ takes the odd-one-out format.
 const MINI = {
@@ -1297,9 +1415,11 @@ function renderMini() {
   if (!mini) {
     const b = miniBest();
     $("miniTitle").textContent = "ミニゲーム";
-    box.innerHTML = `<div class="mini-menu">${Object.entries(MINI).map(([k, g]) => `<button type="button" class="mini-card" data-g="${k}"><b>${g.title}</b><span>${g.menu}</span><small>外れるまで続きます・自己ベスト ${b[k]}連続</small></button>`).join("")}</div>
+    box.innerHTML = `<div class="mini-menu">${Object.entries(MINI).map(([k, g]) => `<button type="button" class="mini-card" data-g="${k}"><b>${g.title}</b><span>${g.menu}</span><small>外れるまで続きます・自己ベスト ${b[k]}連続</small></button>`).join("")}
+      <button type="button" class="mini-card" id="nanCard" ${isWeekend(new Date()) ? "" : "disabled"}><b>難読駅スペシャル（土日限定）</b><span>読めそうで読めない駅名の読み方を当てる5問。毎週土曜と日曜に、新しい問題が出ます。</span><small>${isWeekend(new Date()) ? "今日は遊べます" : "平日はお休み。次は土曜日です"}</small></button></div>
       <p class="note">ミニゲームの記録は、毎日の問題の成績やスタンプには入りません。</p>`;
-    box.querySelectorAll(".mini-card").forEach(c => c.addEventListener("click", () => startMini(c.dataset.g)));
+    box.querySelectorAll(".mini-card[data-g]").forEach(c => c.addEventListener("click", () => startMini(c.dataset.g)));
+    $("nanCard")?.addEventListener("click", () => { closeDlg("miniDlg"); openNan(); });
     return;
   }
   const g = MINI[mini.g], q = mini.q, answered = mini.picked != null, over = answered && mini.picked !== q.ans;
@@ -1525,6 +1645,7 @@ async function boot() {
     for (const [k, t] of Object.entries(TIERS)) POOLS[k] = shuffled(S.filter(x => x.rank >= t.from && x.rank <= t.to).sort((a, b) => a.rank - b.rank), t.seed);
     $("count").textContent = S.length.toLocaleString();
     startDaily();
+    updateNanBanner();
     if (!store.get("ekiate-seen-howto", false)) showHowto();
   } catch (e) {
     $("signYomi").textContent = "駅データを読み込めませんでした。ページを再読み込みしてください。";
@@ -1535,7 +1656,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129045308").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129045955").catch(() => {}));
 </script>
 </body>
 </html>
