@@ -246,6 +246,31 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .arch .st { font-size: .8rem; color: var(--muted); white-space: nowrap; }
 .arch .st.win { color: var(--hit); font-weight: 700; }
 .arch .st.lose { color: var(--stamp); }
+/* line badges and titles */
+.badge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.badge { color: var(--ink0); background: var(--surface); border: 2px solid currentColor; border-radius: 10px; padding: 8px 6px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; }
+.badge[data-ink="1"] { color: var(--ink1); } .badge[data-ink="2"] { color: var(--ink2); } .badge[data-ink="3"] { color: var(--ink3); } .badge[data-ink="4"] { color: var(--ink4); }
+.badge .bh { background: currentColor; border-radius: 999px; padding: 1px 8px; line-height: 1.5; }
+.badge .bh span { color: var(--surface); font-size: .6rem; font-weight: 700; letter-spacing: .05em; white-space: nowrap; }
+.badge b { font-family: var(--font-display); font-weight: 900; font-size: .8rem; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.badge .bt { width: 100%; height: 4px; border-radius: 2px; background: var(--far); overflow: hidden; }
+.badge .bt i { display: block; height: 100%; background: currentColor; }
+.badge small { font-family: var(--font-mono); font-size: .62rem; color: var(--muted); }
+.badge.done { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
+.badge.locked { border-color: var(--rule); border-style: dashed; }
+.badge.locked .bh { background: var(--far); } .badge.locked .bh span { color: var(--muted); }
+.badge.big { width: 128px; flex: none; padding: 12px 8px 8px; }
+.badge.big b { font-size: 1rem; }
+.reward { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; background: var(--bg); }
+.reward p { margin: 0; font-size: .9rem; line-height: 1.6; }
+.title-chip { flex: none; font-family: var(--font-display); font-weight: 900; font-size: .9rem; padding: 10px 12px; border-radius: 8px; border: 2px solid var(--near); color: var(--ink); background: var(--surface); }
+.book-rank { margin: 0; font-size: .88rem; }
+.book-rank b { font-family: var(--font-display); font-weight: 900; }
+.book-rank small { display: block; color: var(--muted); font-size: .75rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .reward.pop { animation: reward-pop .6s cubic-bezier(.2, .9, .3, 1.3); }
+  @keyframes reward-pop { 0% { transform: scale(.7); opacity: 0; } 100% { transform: none; opacity: 1; } }
+}
 .stamp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; justify-items: center; }
 .stamp-grid .stamp { width: 88px; height: 88px; }
 /* mini games */
@@ -399,6 +424,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       </div>
       <p class="tiers">月〜木は利用者の多い駅から出題し、隣の駅を両方見せます（★ やさしめ）。金〜日は少しマイナーな駅から出題し、隣の駅は片方だけです（★★ むずかしめ）。正解すると、その駅のガイドが見られます。</p>
       <p class="tiers">毎日の問題で<b>7日連続</b>で正解すると「おやすみ券」が1枚もらえます（最大2枚）。1日遊べなかった日があっても、次に遊んだときに券を1枚使って、連続記録が続きます。</p>
+      <p class="tiers">当てた駅はスタンプ帳に集まります。ひとつの路線の駅をすべて集めると<b>路線バッジ</b>、集めた駅の数に応じて<b>称号</b>がもらえます。</p>
       <button class="btn" id="howtoClose" type="button">はじめる</button>
     </div>
   </dialog>
@@ -1042,6 +1068,17 @@ function stampHtml(name, day, cls = "") {
     + `<text class="dt" x="50" y="86.5" text-anchor="middle" font-size="6.2">${escHtml(fmtDay(day))}</text></g></svg>`;
   return `<div class="stamp ${cls}" data-ink="${h % 5}" style="--rot:${(h >>> 8) % 15 - 9}deg">${svg}</div>`;
 }
+// titles for the number of stations collected
+const TITLES = [[0, "はじめての乗客"], [5, "駅めぐりビギナー"], [15, "駅めぐり見習い"], [30, "駅員"], [60, "駅長"], [100, "鉄道博士"], [200, "路線マスター"], [300, "首都圏マスター"]];
+function titleFor(n) { let t = TITLES[0], next = null; for (const x of TITLES) { if (n >= x[0]) t = x; else { next = x; break; } } return { name: t[1], next }; }
+const stampCount = () => { const got = stamps(); return ANSWERS().filter(a => got[a.name]).length; };
+// a badge for each line: complete it by collecting every station on it that can be an answer
+function badgeHtml(e, big) {
+  const done = e.have === e.total;
+  return `<div class="badge ${done ? "done" : "locked"}${big ? " big" : ""}" data-ink="${hashStr(e.line) % 5}">
+    <span class="bh"><span>${done ? "★ COMPLETE" : `あと${e.total - e.have}駅`}</span></span><b>${escHtml(e.line)}</b>
+    <span class="bt"><i style="width:${Math.round(e.have / e.total * 100)}%"></i></span><small>${e.have}/${e.total}駅</small></div>`;
+}
 function renderStampGet(won) {
   const box = $("stampGet");
   if (!won) { box.innerHTML = ""; return; }
@@ -1052,8 +1089,21 @@ function renderStampGet(won) {
   const next = prog.filter(e => e.have < e.total).sort((a, b) => (a.total - a.have) - (b.total - b.have))[0];
   const head = fresh && justStamped.isNew ? `スタンプをゲット！ これで <b>${n}</b> / ${ANSWERS().length}駅です。`
     : me && me.count > 1 ? `${me.count}回目のスタンプです。（${n} / ${ANSWERS().length}駅）` : `スタンプ帳に記録済みです。（${n} / ${ANSWERS().length}駅）`;
+  // rewards for this very stamp: a line just completed, or a new title
+  const isNew = fresh && justStamped.isNew, newLines = isNew ? complete : [], cnt = stampCount();
+  const titleUp = isNew && TITLES.some(x => x[0] === cnt && cnt > 0);
+  let reward = "";
+  if (newLines.length) {
+    reward += `<div class="reward pop">${badgeHtml(newLines[0], true)}<p><b>路線バッジをゲット！</b><br>${newLines.map(e => escHtml(e.line)).join("・")}の駅をすべて集めました。スタンプ帳で見られます。</p></div>`;
+    newLines.forEach(e => track("line_complete", { line: e.line }));
+  }
+  if (titleUp) {
+    const t = titleFor(cnt).name;
+    reward += `<div class="reward pop"><span class="title-chip">${escHtml(t)}</span><p><b>称号アップ！</b><br>スタンプ${cnt}駅で「${escHtml(t)}」になりました。</p></div>`;
+    track("title_up", { title: t, stamps: cnt });
+  }
   box.innerHTML = `<div class="stamp-get">${stampHtml(target.name, me ? me.last : todayKey(), "big" + (fresh ? " press" : "") + (me && me.gold ? " gold" : ""))}
-    <p>${head}${complete.map(e => `<span class="goal done">${escHtml(e.line)}の駅をすべて集めました！</span>`).join("")}${next ? `<span class="goal">${escHtml(next.line)}はあと${next.total - next.have}駅でコンプリート</span>` : ""}</p></div>`;
+    <p>${head}${newLines.length ? "" : complete.map(e => `<span class="goal done">${escHtml(e.line)}の駅をすべて集めました！</span>`).join("")}${next ? `<span class="goal">${escHtml(next.line)}はあと${next.total - next.have}駅でコンプリート</span>` : ""}</p></div>${reward}`;
   justStamped = null;
 }
 function openBook() {
@@ -1066,8 +1116,12 @@ function openBook() {
   const W = 360, pad = 10, sc = (W - 2 * pad) / ((x1 - x0) * k), H = Math.round((y1 - y0) * sc + 2 * pad);
   const dots = ans.map(a => `<circle class="${got[a.name] ? "x" : "o"}" cx="${(pad + (a.lon - x0) * k * sc).toFixed(1)}" cy="${(pad + (y1 - a.lat) * sc).toFixed(1)}" r="${got[a.name] ? 3.2 : 1.8}"/>`).join("");
   let h = `<div class="book-map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="集めた駅の地図">${dots}</svg></div>`;
-  const prog = lineProgress().filter(e => e.total >= 3).sort((a, b) => (b.have / b.total) - (a.have / a.total) || b.total - a.total).slice(0, 12);
-  h += `<h3>路線ごとの集まり具合</h3><div class="lineprog">${prog.map(e => `<span class="name">${escHtml(e.line)}</span><span class="track"><i style="width:${Math.round(e.have / e.total * 100)}%"></i></span><span class="n">${e.have}/${e.total}</span>`).join("")}</div>`;
+  const t = titleFor(names.length);
+  h = `<p class="book-rank">称号：<b>${escHtml(t.name)}</b>${t.next ? `<small>あと${t.next[0] - names.length}駅で「${escHtml(t.next[1])}」</small>` : ""}</p>` + h;
+  const lines = lineProgress().filter(e => e.total >= 3)
+    .sort((a, b) => (b.have === b.total) - (a.have === a.total) || (a.total - a.have) - (b.total - b.have) || b.have - a.have);
+  h += `<h3>路線バッジ ${lines.filter(e => e.have === e.total).length} / ${lines.length}</h3><p class="note">路線ごとに、出題される駅をすべて集めるとバッジがもらえます。あと少しの路線から並んでいます。</p>`
+    + `<div class="badge-grid">${lines.map(e => badgeHtml(e)).join("")}</div>`;
   const list = names.sort((a, b) => (got[b].first || "").localeCompare(got[a].first || ""));
   h += `<h3>集めたスタンプ</h3>` + (list.length ? `<div class="stamp-grid">${list.map(n => stampHtml(n, got[n].first, got[n].gold ? "gold" : "")).join("")}</div>` : `<p class="note">まだスタンプはありません。駅を当てると、ここにスタンプが集まります。</p>`);
   h += `<p class="note">スタンプは、この端末のブラウザの中だけに保存されます。</p>`;
