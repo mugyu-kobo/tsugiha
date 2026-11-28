@@ -294,6 +294,16 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 }
 .stamp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; justify-items: center; }
 .stamp-grid .stamp { width: 88px; height: 88px; }
+/* data transfer */
+.move-sec { display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed var(--rule); padding-top: 12px; }
+.move-sec h3 { margin: 0; font-size: .9rem; }
+.move-sec textarea { font-family: var(--font-mono); font-size: .75rem; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 2px solid var(--rule); border-radius: 6px; background: var(--bg); color: var(--ink); resize: vertical; overflow-wrap: anywhere; }
+.move-sec textarea:focus { outline: none; border-color: var(--line); }
+.move-sec #moveOut { display: flex; flex-direction: column; gap: 8px; }
+.move-sec #moveOut[hidden] { display: none; }
+.move-box { border: 2px solid var(--near); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: .88rem; line-height: 1.6; }
+.move-box p { margin: 0; }
+.move-ok { color: var(--hit); font-weight: 700; }
 /* sound settings */
 .sound-set { display: flex; flex-direction: column; gap: 12px; }
 .sound-set label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
@@ -478,6 +488,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
 
   <div class="foot-links">
     <button class="linkish" id="remindBtn" type="button">⏰ 毎日のお知らせ</button>
+    <button class="linkish" id="moveBtn" type="button">💾 データの引き継ぎ</button>
     <button class="linkish" id="termsBtn" type="button">利用規約・投稿ルール・プライバシー</button>
     <button class="linkish" id="adminBtn" type="button" hidden>投稿の確認</button>
   </div>
@@ -487,6 +498,29 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <p class="note">見逃した日の問題を遊べます。過去問の結果は、連続記録や勝率には入りません。正解するとスタンプはもらえます。</p>
       <div class="arch" id="archList"></div>
       <div class="dlg-actions"><button class="btn" type="button" id="archClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="moveDlg" aria-labelledby="moveTitle">
+    <div class="howto-in">
+      <h2 id="moveTitle">データの引き継ぎ</h2>
+      <p class="note">スタンプ・連続記録・おやすみ券などは、この端末のブラウザの中だけに保存されています。引き継ぎコードを使うと、別のスマホやブラウザに移せます。</p>
+      <section class="move-sec">
+        <h3>1. この端末のデータを書き出す</h3>
+        <button class="btn" type="button" id="moveMake">引き継ぎコードを作る</button>
+        <div id="moveOut" hidden>
+          <textarea id="moveCode" readonly rows="4" aria-label="引き継ぎコード"></textarea>
+          <div class="actions"><button class="btn" type="button" id="moveCopy">コピー</button><button class="ghost" type="button" id="moveShare" hidden>LINEやメモに送る</button></div>
+          <p class="note">コードは、自分のLINEやメモ帳、メールなどに保存してください。コードを知っている人は、あなたの記録を読み込めます。人に見せないでください。</p>
+        </div>
+      </section>
+      <section class="move-sec">
+        <h3>2. 別の端末のデータを読み込む</h3>
+        <textarea id="moveIn" rows="4" placeholder="ここに引き継ぎコードを貼り付け" aria-label="読み込む引き継ぎコード"></textarea>
+        <button class="btn" type="button" id="moveLoad">読み込む</button>
+        <div id="moveConfirm" hidden></div>
+        <p class="err" id="moveMsg" role="status"></p>
+      </section>
+      <div class="dlg-actions"><button class="btn" type="button" id="moveClose">閉じる</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="soundDlg" aria-labelledby="soundTitle">
@@ -1235,8 +1269,9 @@ function openBook() {
     + `<div class="badge-grid">${lines.map(e => badgeHtml(e)).join("")}</div>`;
   const list = names.sort((a, b) => (got[b].first || "").localeCompare(got[a].first || ""));
   h += `<h3>集めたスタンプ</h3>` + (list.length ? `<div class="stamp-grid">${list.map(n => stampHtml(n, got[n].first, got[n].gold ? "gold" : "")).join("")}</div>` : `<p class="note">まだスタンプはありません。駅を当てると、ここにスタンプが集まります。</p>`);
-  h += `<p class="note">スタンプは、この端末のブラウザの中だけに保存されます。</p>`;
+  h += `<p class="note">スタンプは、この端末のブラウザの中だけに保存されます。機種変更の前や、しばらく遊ばないときは<button class="linkish" type="button" id="bookMove">引き継ぎコード</button>を保存しておきましょう。</p>`;
   $("bookBody").innerHTML = h;
+  $("bookMove").addEventListener("click", () => { closeDlg("bookDlg"); openMove(); });
   openDlg("bookDlg");
 }
 $("bookBtn").addEventListener("click", openBook);
@@ -1676,6 +1711,97 @@ document.addEventListener("visibilitychange", applyBgm);
 document.addEventListener("pointerdown", function firstTap() { if (soundSet().bgm) applyBgm(); document.removeEventListener("pointerdown", firstTap); });
 $("setBgmRow").hidden = false;
 
+// ---- data transfer: every "ekiate-" item on this device packed into one code, and read back on another device ----
+// Code format: "TSUGIHA1." + base64url(deflate(JSON)), or "TSUGIHA0." + base64url(JSON) where compression is missing.
+const MOVE_SKIP = ["ekiate-sound"];   // sound settings stay per device
+const b64u = bytes => { let t = ""; bytes.forEach(b => t += String.fromCharCode(b)); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64u = t => { const bin = atob(t.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(bin, c => c.charCodeAt(0)); };
+async function pipeBytes(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+function collectData() {
+  const out = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("ekiate-") && !MOVE_SKIP.includes(k)) out[k] = localStorage.getItem(k); }
+  return out;
+}
+async function makeCode() {
+  const raw = new TextEncoder().encode(JSON.stringify({ v: 1, at: todayKey(), d: collectData() }));
+  if (window.CompressionStream) { try { return "TSUGIHA1." + b64u(await pipeBytes(raw, new CompressionStream("deflate-raw"))); } catch {} }
+  return "TSUGIHA0." + b64u(raw);
+}
+async function readCode(code) {
+  code = code.replace(/\s+/g, "");
+  const m = code.match(/^TSUGIHA([01])\.([A-Za-z0-9_-]+)$/);
+  if (!m) throw new Error("form");
+  let bytes = unb64u(m[2]);
+  if (m[1] === "1") { if (!window.DecompressionStream) throw new Error("old"); bytes = await pipeBytes(bytes, new DecompressionStream("deflate-raw")); }
+  const obj = JSON.parse(new TextDecoder().decode(bytes));
+  if (!obj || obj.v !== 1 || typeof obj.d !== "object") throw new Error("form");
+  return obj;
+}
+const parseOr = (t, f) => { try { return t ? JSON.parse(t) : f; } catch { return f; } };
+// stamps and past results are joined, so nothing collected on either device is lost; the rest comes from the code
+function mergeData(incoming) {
+  const d = { ...incoming };
+  const mine = parseOr(localStorage.getItem("ekiate-stamps"), {}), theirs = parseOr(d["ekiate-stamps"], {});
+  for (const [n, a] of Object.entries(mine)) {
+    const b = theirs[n];
+    theirs[n] = !b ? a : { first: [a.first, b.first].filter(Boolean).sort()[0], last: [a.last, b.last].filter(Boolean).sort().pop(), count: Math.max(a.count || 1, b.count || 1), gold: !!(a.gold || b.gold) };
+  }
+  d["ekiate-stamps"] = JSON.stringify(theirs);
+  const hMine = parseOr(localStorage.getItem("ekiate-history"), {}), hTheirs = parseOr(d["ekiate-history"], {});
+  for (const [k, r] of Object.entries(hMine)) if (!hTheirs[k] || (!hTheirs[k].done && r.done)) hTheirs[k] = r;
+  d["ekiate-history"] = JSON.stringify(hTheirs);
+  // keep this device's record if it has played more daily puzzles
+  const sMine = parseOr(localStorage.getItem("ekiate-stats"), null), sTheirs = parseOr(d["ekiate-stats"], null);
+  if (sMine && (!sTheirs || (sMine.played || 0) > (sTheirs.played || 0))) d["ekiate-stats"] = JSON.stringify(sMine);
+  return d;
+}
+let moveIncoming = null;
+function summary(d) {
+  const st = parseOr(d["ekiate-stamps"], {}), s = parseOr(d["ekiate-stats"], {});
+  return `スタンプ <b>${Object.keys(st).length}</b>駅・プレイ <b>${s.played || 0}</b>回・連続 <b>${s.streak || 0}</b>日・おやすみ券 <b>${s.tickets || 0}</b>枚`;
+}
+function openMove() {
+  $("moveOut").hidden = true; $("moveIn").value = ""; $("moveMsg").textContent = ""; $("moveConfirm").hidden = true; moveIncoming = null;
+  $("moveShare").hidden = !navigator.share;
+  openDlg("moveDlg");
+}
+$("moveMake").addEventListener("click", async () => {
+  $("moveCode").value = await makeCode(); $("moveOut").hidden = false; $("moveCode").select();
+  track("transfer_export");
+});
+$("moveCopy").addEventListener("click", () => {
+  const t = $("moveCode").value, btn = $("moveCopy");
+  try { navigator.clipboard.writeText(t).then(() => { btn.textContent = "コピーしました"; setTimeout(() => btn.textContent = "コピー", 1800); }, () => $("moveCode").select()); } catch { $("moveCode").select(); }
+});
+$("moveShare").addEventListener("click", () => { navigator.share({ title: "ツギハ？の引き継ぎコード", text: $("moveCode").value }).catch(() => {}); });
+$("moveLoad").addEventListener("click", async () => {
+  $("moveMsg").textContent = ""; $("moveConfirm").hidden = true;
+  try {
+    const obj = await readCode($("moveIn").value);
+    moveIncoming = obj.d;
+    $("moveConfirm").innerHTML = `<div class="move-box"><p>このコードの記録（${escHtml(obj.at || "")}に作成）：<br>${summary(obj.d)}</p>
+      <p>この端末の今の記録：<br>${summary(collectData())}</p>
+      <p>スタンプと過去問の結果は、両方を合わせて残します。連続記録やおやすみ券は、たくさん遊んでいるほうの記録を使います。</p>
+      <div class="actions"><button class="btn" type="button" id="moveYes">この内容で読み込む</button><button class="ghost" type="button" id="moveNo">やめる</button></div></div>`;
+    $("moveConfirm").hidden = false;
+    $("moveYes").addEventListener("click", () => {
+      const d = mergeData(moveIncoming);
+      for (const [k, v] of Object.entries(d)) if (k.startsWith("ekiate-") && typeof v === "string") localStorage.setItem(k, v);
+      $("moveConfirm").hidden = true; $("moveIn").value = "";
+      $("moveMsg").innerHTML = `<span class="move-ok">読み込みました。</span> ${summary(collectData())}`;
+      track("transfer_import");
+      nan = null; startDaily(); updateNanBanner();
+    });
+    $("moveNo").addEventListener("click", () => { $("moveConfirm").hidden = true; moveIncoming = null; });
+  } catch (e) {
+    $("moveMsg").textContent = e.message === "old" ? "このブラウザでは読み込めません。ブラウザを新しくしてから、もう一度お試しください。" : "引き継ぎコードを読み取れませんでした。コードを最初から最後まで、そのまま貼り付けてください。";
+  }
+});
+$("moveBtn").addEventListener("click", openMove);
+$("moveClose").addEventListener("click", () => closeDlg("moveDlg"));
+// ask the browser to keep this site's data (helps on Chrome and Android; Safari decides on its own)
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch {}
+
 // ---- sound settings dialog ----
 function openSound() {
   const st = soundSet();
@@ -1751,7 +1877,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129050604").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129051531").catch(() => {}));
 </script>
 </body>
 </html>
