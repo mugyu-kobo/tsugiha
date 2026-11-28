@@ -78,6 +78,9 @@ h1 { font-family: var(--font-display); font-weight: 900; font-size: 1.6rem; marg
 .hints { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 10px 12px 14px; border-top: 1px dashed var(--rule); }
 .hint { font-size: .8rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); color: var(--muted); }
 .hint.on { border-color: var(--near); color: var(--ink); }
+.hint-open { font: inherit; font-size: .8rem; font-weight: 700; padding: 3px 12px; border-radius: 999px; border: 1px dashed var(--near); background: transparent; color: var(--ink); cursor: pointer; }
+.hint-open:hover { background: var(--bg); }
+.hint-open:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
 
 /* input */
 .guess-box { position: relative; display: flex; gap: 8px; }
@@ -476,7 +479,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
         <li>駅名の看板には、駅名の<b>文字数</b>と<b>隣の駅</b>が出ています。ここから考えはじめましょう。</li>
         <li>駅名を入力すると、<b>○</b>（正解）・<b>△</b>（おしい：同じ路線か5km以内）・<b>✕</b>（はずれ）と、正解の駅までの<b>距離</b>と<b>方角</b>が出ます。</li>
         <li>正解の駅と<b>同じ路線</b>が通っていると、路線名が黄色で表示されます。</li>
-        <li>外すほどヒントが増えます（3回で鉄道会社、4回でもう一方の隣の駅か路線の数、5回で路線名）。</li>
+        <li>外すほどヒントが増えます（3回で鉄道会社、4回でもう一方の隣の駅か路線の数、5回で路線名）。待てないときは「💡 ヒントを1つ開く」で先に見られます。使ったヒントの数は結果のシェアに💡で出ます。</li>
       </ol>
       <div class="ex">
         <div class="row near">
@@ -702,6 +705,7 @@ const store = {
 
 // ---- state ----
 let mode = "daily", target, guesses = [], done = false, puzzleDay = null;
+let opened = [];   // hints the player opened early with the 💡 button (indexes 0..2)
 const dayStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const targetFor = day => { const pool = POOLS[tierOf(day)]; return pool[tierIndex(day) % pool.length]; };
 // results of daily and past puzzles, keyed by the puzzle's date (this device only)
@@ -709,7 +713,7 @@ const playHistory = () => store.get("ekiate-history", {});
 function saveHistory() {
   if (mode === "practice") return;
   const h = playHistory();
-  h[todayKey(puzzleDay)] = { guesses: guesses.map(g => g.name), done, won: guesses.includes(target) };
+  h[todayKey(puzzleDay)] = { guesses: guesses.map(g => g.name), done, won: guesses.includes(target), hints: opened };
   store.set("ekiate-history", h);
 }
 function startArchive(key) {
@@ -719,6 +723,7 @@ function startArchive(key) {
   target = targetFor(puzzleDay); bonus = null;
   const rec = playHistory()[key];
   guesses = rec ? rec.guesses.map(g => S.find(s => s.name === g)).filter(Boolean) : [];
+  opened = rec && rec.hints ? rec.hints.slice() : [];
   done = guesses.includes(target) || guesses.length >= MAX;
   render(); scrollTo(0, 0); if (!done) $("guess").focus();
 }
@@ -730,13 +735,14 @@ function startDaily() {
   bonus = null;
   const saved = store.get("ekiate-day-v2", null);
   guesses = (saved && saved.key === todayKey()) ? saved.guesses.map(g => S.find(s => s.name === g)).filter(Boolean) : [];
+  opened = saved && saved.key === todayKey() && saved.hints ? saved.hints.slice() : [];
   done = guesses.some(g => g === target) || guesses.length >= MAX;
   render();
 }
 function startPractice() {
   mode = "practice";
   const all = POOLS.easy.concat(POOLS.hard); let t; do { t = all[Math.floor(Math.random() * all.length)]; } while (t === target);
-  target = t; guesses = []; done = false; bonus = null; render(); $("guess").focus();
+  target = t; guesses = []; opened = []; done = false; bonus = null; render(); $("guess").focus();
 }
 
 // ---- sound and vibration: short sounds made in the browser (no files), settings kept on this device ----
@@ -849,7 +855,7 @@ function submit(name, raw) {
   $("guess").value = ""; $("sugg").hidden = true; $("msg").textContent = "";
   saveHistory();
   if (mode === "daily") {
-    store.set("ekiate-day-v2", { key: todayKey(), guesses: guesses.map(g => g.name) });
+    store.set("ekiate-day-v2", { key: todayKey(), guesses: guesses.map(g => g.name), hints: opened });
     if (done) recordStats(st === target);
   }
   render(true);
@@ -919,7 +925,7 @@ function render(animateLast) {
   // neighbours on the sign band: easy shows both from the start, hard shows the better-known one and the other after 4 misses
   const nb = neighborPair(target);
   const famous = nb && nb.right && nb.right.rank < nb.left.rank ? "right" : "left";
-  const showSide = side => { if (!nb || !nb[side]) return false; return done || tier === "easy" || side === famous || wrong >= 4; };
+  const showSide = side => { if (!nb || !nb[side]) return false; return done || tier === "easy" || side === famous || wrong >= 4 || opened.includes(1); };
   $("bandL").textContent = nb && nb.left ? `← ${showSide("left") ? nb.left.name : "？？？"}` : "←";
   $("bandR").textContent = nb && nb.right ? `${showSide("right") ? nb.right.name : "？？？"} →` : "→";
   $("bandC").textContent = `${guesses.length} / ${MAX}`;
@@ -930,10 +936,13 @@ function render(animateLast) {
     hidden ? { at: 4, label: "もう一方の隣の駅", val: hidden.name } : { at: 4, label: "路線の数", val: `${target.lines.length}路線` },
     { at: 5, label: "路線のひとつ", val: target.lines[Math.floor(target.lines.length / 2)] },
   ];
-  $("hints").innerHTML = hints.map(h => {
-    const on = done || wrong >= h.at;
-    return `<span class="hint ${on ? "on" : ""}">${h.label}：${on ? h.val : `${h.at}回外すと公開`}</span>`;
-  }).join("");
+  const isOn = i => done || wrong >= hints[i].at || opened.includes(i);
+  const nextLocked = hints.findIndex((h, i) => !isOn(i));
+  $("hints").innerHTML = hints.map((h, i) => {
+    const on = isOn(i), early = opened.includes(i) && wrong < h.at;
+    return `<span class="hint ${on ? "on" : ""}">${early ? "💡" : ""}${h.label}：${on ? escHtml(h.val) : `${h.at}回外すと公開`}</span>`;
+  }).join("") + (nextLocked >= 0 ? `<button class="hint-open" type="button" id="hintOpen">💡 ヒントを1つ開く</button>` : "");
+  $("hintOpen")?.addEventListener("click", () => openHint(nextLocked));
 
   let html = "";
   guesses.forEach((g, i) => {
@@ -957,9 +966,19 @@ function render(animateLast) {
   if (done) renderResult(won);
 }
 
+// open a hint before its turn; the result notes how many were opened
+function openHint(i) {
+  if (done || i < 0 || opened.includes(i)) return;
+  opened.push(i);
+  if (mode === "daily") store.set("ekiate-day-v2", { key: todayKey(), guesses: guesses.map(g => g.name), hints: opened });
+  saveHistory();
+  track("hint_open", { index: i, guesses: guesses.length, mode });
+  render();
+}
+const earlyHints = () => opened.length;
 function shareString(won) {
   const stars = TIERS[curTier()].label.split(" ")[0];
-  const head = mode !== "practice" ? `ツギハ？ No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""} ${stars} ${won ? guesses.length : "X"}/${MAX}` : `ツギハ？ 練習 ${won ? guesses.length : "X"}/${MAX}`;
+  const head = mode !== "practice" ? `ツギハ？ No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""} ${stars} ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}` : `ツギハ？ 練習 ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}`;
   const lines = guesses.map(g => { const r = evaluate(g); return "🟩".repeat(r.c) + "⬜".repeat(5 - r.c) + r.dir + (r.shared.length && !r.hit ? "🚃" : ""); });
   const got = Object.keys(stamps()).length;
   const bl = bonus && bonus.for === target.name && bonus.picks.length ? [`ボーナス ${bonus.qs.map((q, i) => i < bonus.picks.length ? (bonus.picks[i] === q.ans ? "✅" : "❌") : "⬜").join("")}`] : [];
@@ -1632,7 +1651,7 @@ async function drawShareImage() {
   ctx.fillStyle = IMG.ink; ctx.textAlign = "center"; ctx.font = `900 104px ${FONT}`;
   ctx.fillText("？".repeat(baseName(target).length), W / 2, 372);
   ctx.fillStyle = "#fff"; ctx.font = `900 40px ${FONT}`;
-  ctx.fillText(won ? `${guesses.length}回目で正解！` : `ざんねん… ${MAX}回で当てられず`, W / 2, 457);
+  ctx.fillText((won ? `${guesses.length}回目で正解！` : `ざんねん… ${MAX}回で当てられず`) + (earlyHints() ? `　💡ヒント${earlyHints()}` : ""), W / 2, 457);
   ctx.textAlign = "left";
   // one row per guess: mark, closeness, direction, same line
   guesses.forEach((g, i) => {
@@ -1900,7 +1919,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129051741").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129051927").catch(() => {}));
 </script>
 </body>
 </html>
