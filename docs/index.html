@@ -18,7 +18,8 @@
 <meta property="og:image" content="https://toniruabe-source.github.io/tsugiha/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-ZVQ9CS7HTR"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-ZVQ9CS7HTR");</script>
 </head>
 <body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -563,6 +564,9 @@ function neighborPair(t) {
 }
 function closeness(km) { return Math.max(0, Math.min(4, Math.round(4 * (1 - km / 40)))); } // 0..4 of 5 squares, 5 = hit
 
+// ---- analytics: counts plays and taps on the public site (Google Analytics); does nothing where no tag is loaded ----
+const track = (name, params = {}) => { try { if (typeof window.gtag === "function") window.gtag("event", name, params); } catch {} };
+
 // ---- storage (safe) ----
 const store = {
   get(k, f) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } },
@@ -681,6 +685,8 @@ function submit(name, raw) {
   }
   render(true);
   judge(markOf(evaluate(st)));
+  if (guesses.length === 1) track("puzzle_start", { mode, tier: curTier() });
+  if (done) track("puzzle_complete", { mode, tier: curTier(), won: st === target ? "yes" : "no", guesses: guesses.length });
 }
 
 function recordStats(won) {
@@ -778,6 +784,8 @@ function tick() {
 }
 setInterval(tick, 1000);
 
+$("shareBtn").addEventListener("click", () => track("share", { method: "copy" }));
+$("xShare").addEventListener("click", () => track("share", { method: "x" }));
 $("shareBtn").addEventListener("click", () => {
   const txt = $("shareText").textContent;
   const ok = () => { $("shareBtn").textContent = "コピーしました"; setTimeout(() => $("shareBtn").textContent = "結果をコピー", 1800); };
@@ -1049,6 +1057,7 @@ function openBook() {
   openDlg("bookDlg");
 }
 $("bookBtn").addEventListener("click", openBook);
+$("bookBtn").addEventListener("click", () => track("open_stamp_book"));
 $("bookClose").addEventListener("click", () => closeDlg("bookDlg"));
 
 // ---- bonus quiz: three questions about the answer station, built from the data ----
@@ -1120,6 +1129,7 @@ function answerBonus(k) {
     renderStampGet(true);
   }
   renderBonus();
+  if (bonus.picks.length === bonus.qs.length) track("bonus_complete", { score: bonus.picks.filter((p, i) => p === bonus.qs[i].ans).length });
   $("shareText").textContent = shareString(guesses.includes(target));
   $("xShare").href = "https://x.com/intent/post?text=" + encodeURIComponent($("shareText").textContent);
   prepareShareImage();
@@ -1142,6 +1152,7 @@ function openArchive() {
   openDlg("archDlg");
 }
 $("archBtn").addEventListener("click", openArchive);
+$("archBtn").addEventListener("click", () => track("open_archive"));
 $("archClose").addEventListener("click", () => closeDlg("archDlg"));
 
 // ---- mini games: endless quizzes built from the station data, played until the first miss ----
@@ -1234,6 +1245,7 @@ function pickMini(k) {
   mini.picked = k;
   const ok = k === mini.q.ans;
   mini.flash = ok ? "hit" : "miss";
+  if (!ok) track("mini_game_end", { game: mini.g, streak: mini.streak });
   if (ok) {
     mini.streak++;
     const b = miniBest(); if (mini.streak > b[mini.g]) { b[mini.g] = mini.streak; store.set("ekiate-mini", b); }
@@ -1241,6 +1253,7 @@ function pickMini(k) {
   renderMini();
   ($("miniNext") || $("miniAgain"))?.focus();
 }
+$("miniBtn").addEventListener("click", () => track("open_mini_games"));
 $("miniBtn").addEventListener("click", () => { mini = null; renderMini(); openDlg("miniDlg"); });
 $("miniBack").addEventListener("click", () => { mini = null; renderMini(); });
 $("miniClose").addEventListener("click", () => closeDlg("miniDlg"));
@@ -1332,6 +1345,7 @@ function prepareShareImage() {
   drawShareImage().then(b => { if (job === shareImgJob && b) shareImg = b; }).catch(() => {});
 }
 async function shareImage() {
+  track("share", { method: "image" });
   const blob = shareImg || await drawShareImage();
   if (!blob) return;
   const file = new File([blob], "tsugiha.png", { type: "image/png" });
@@ -1364,7 +1378,8 @@ function renderRemind() {
     + `&dates=${day}T${hm}00/${day}T${end}00&ctz=Asia/Tokyo&recur=` + encodeURIComponent("RRULE:FREQ=DAILY");
 }
 function openRemind() { renderRemind(); openDlg("remindDlg"); }
-const markAdded = () => { const p = store.get("ekiate-reminder", null) || { time: "0800" }; store.set("ekiate-reminder", { ...p, added: true }); $("remindNudge").hidden = true; };
+const markAdded = e => { track("reminder_add", { method: e && e.currentTarget && e.currentTarget.id === "remindGcal" ? "google" : "ics", time: (store.get("ekiate-reminder", null) || {}).time || "0800" }); markAdded2(); };
+const markAdded2 = () => { const p = store.get("ekiate-reminder", null) || { time: "0800" }; store.set("ekiate-reminder", { ...p, added: true }); $("remindNudge").hidden = true; };
 $("remindIcs").addEventListener("click", markAdded);
 $("remindGcal").addEventListener("click", markAdded);
 $("remindBtn").addEventListener("click", openRemind);
@@ -1427,7 +1442,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129044124").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129044719").catch(() => {}));
 </script>
 </body>
 </html>
