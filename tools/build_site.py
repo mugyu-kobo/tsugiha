@@ -68,7 +68,24 @@ for f in ("stations.json", "terms.md"):
 shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(OUT, "assets"))
 shutil.copytree(os.path.join(ROOT, "stamps"), os.path.join(OUT, "stamps"))  # stamp pictures (drawn with Google Gemini)
 stamp_files = json.dumps(["stamps/" + f for f in sorted(os.listdir(os.path.join(ROOT, "stamps"))) if f.endswith(".png")])
-open(os.path.join(OUT, ".nojekyll"), "w").close()  # serve files as they are on GitHub Pages
+open(os.path.join(OUT, ".nojekyll"), "w").close()
+
+# daily reminder: calendar files with a repeating event and an alert, one per time of day.
+# Opening one on an iPhone (Safari) offers to add the event to Calendar; no server needed.
+REMIND_TIMES = ["0700", "0800", "1200", "1800", "2100"]
+os.makedirs(os.path.join(OUT, "reminder"))
+start = time.strftime("%Y%m%d")
+for hm in REMIND_TIMES:
+    ics = "\r\n".join([
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//tsugiha//reminder//JA", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+        "BEGIN:VTIMEZONE", "TZID:Asia/Tokyo", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:JST", "END:STANDARD", "END:VTIMEZONE",
+        "BEGIN:VEVENT", f"UID:tsugiha-daily-{hm}@{url.split('/')[2]}", f"DTSTAMP:{start}T000000Z",
+        f"DTSTART;TZID=Asia/Tokyo:{start}T{hm}00", "DURATION:PT5M", "RRULE:FREQ=DAILY",
+        f"SUMMARY:{cfg['title']} 今日の駅", f"DESCRIPTION:今日の問題が出ています。{url}", f"URL:{url}",
+        "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{cfg['title']} 今日の駅", "TRIGGER:PT0M", "END:VALARM",
+        "END:VEVENT", "END:VCALENDAR", ""])
+    open(os.path.join(OUT, "reminder", hm + ".ics"), "w", encoding="utf-8", newline="").write(ics)
+  # serve files as they are on GitHub Pages
 
 manifest = {
     "name": cfg["title"], "short_name": cfg["title"], "description": cfg["description"],

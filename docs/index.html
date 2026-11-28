@@ -287,6 +287,16 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .mini-why { margin: 0; font-size: .9rem; line-height: 1.6; }
 .mini-over { display: flex; flex-direction: column; gap: 10px; border-top: 1px dashed var(--rule); padding-top: 12px; }
 .mini-over p { margin: 0; }
+/* daily reminder */
+.remind-nudge { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; background: var(--bg); font-size: .88rem; }
+.remind-nudge span { flex: 1; min-width: 0; line-height: 1.5; }
+.remind-times { display: flex; flex-wrap: wrap; gap: 6px; }
+.remind-times button { font: inherit; font-family: var(--font-mono); font-weight: 600; padding: 8px 12px; border-radius: 999px; border: 2px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; }
+.remind-times button[aria-pressed="true"] { border-color: var(--line); background: var(--line); color: var(--line-ink); }
+.remind-times button:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
+.remind-steps { margin: 0; padding-left: 1.3em; font-size: .85rem; line-height: 1.7; color: var(--muted); }
+.remind-links { display: flex; flex-direction: column; gap: 8px; }
+.remind-links .btn, .remind-links .ghost { text-align: center; justify-content: center; text-decoration: none; }
 .map-cap { font-size: .75rem; color: var(--muted); padding: 6px 10px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .next b { font-family: var(--font-mono); color: var(--ink); }
 
@@ -371,6 +381,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <button class="ghost" id="dailyBtn" type="button" hidden>今日の問題に戻る</button>
     </div>
     <div class="next" id="next"></div>
+    <div class="remind-nudge" id="remindNudge" hidden><span>⏰ 明日も忘れないように、毎日のお知らせを設定しませんか？</span><button class="ghost" type="button" id="remindBtn2">設定する</button></div>
   </section>
 
   <dialog class="howto" id="howto" aria-labelledby="howtoTitle">
@@ -401,6 +412,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
   </dialog>
 
   <div class="foot-links">
+    <button class="linkish" id="remindBtn" type="button">⏰ 毎日のお知らせ</button>
     <button class="linkish" id="termsBtn" type="button">利用規約・投稿ルール・プライバシー</button>
     <button class="linkish" id="adminBtn" type="button" hidden>投稿の確認</button>
   </div>
@@ -417,6 +429,23 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <h2 id="miniTitle">ミニゲーム</h2>
       <div id="miniBody" style="display:flex;flex-direction:column;gap:12px"></div>
       <div class="dlg-actions"><button class="ghost" type="button" id="miniBack" hidden>ゲームをえらぶ</button><button class="btn" type="button" id="miniClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="remindDlg" aria-labelledby="remindTitle">
+    <div class="howto-in">
+      <h2 id="remindTitle">毎日のお知らせ</h2>
+      <p class="note">スマホのカレンダーに「ツギハ？ 今日の駅」という毎日の予定を入れて、えらんだ時間に通知が届くようにします。</p>
+      <div><p class="note" style="margin-bottom:6px">お知らせの時間</p><div class="remind-times" id="remindTimes"></div></div>
+      <div class="remind-links">
+        <a class="btn" id="remindIcs" href="#">iPhoneのカレンダーに追加</a>
+        <a class="ghost" id="remindGcal" href="#" target="_blank" rel="noopener">Googleカレンダーに追加（Android など）</a>
+      </div>
+      <ol class="remind-steps">
+        <li>iPhoneは、開いた画面で「すべてを追加」か「追加」を押します。</li>
+        <li>お知らせをやめたいときは、カレンダーの「ツギハ？ 今日の駅」を開いて「この予定以降をすべて削除」を押します。</li>
+        <li>時間を変えたいときは、前の予定を削除してから、もう一度追加してください。</li>
+      </ol>
+      <div class="dlg-actions"><button class="btn" type="button" id="remindClose">閉じる</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="bookDlg" aria-labelledby="bookTitle">
@@ -727,6 +756,7 @@ function renderResult(won) {
   drawMap();
   renderGuide();
   $("dailyBtn").hidden = mode === "daily";
+  $("remindNudge").hidden = mode !== "daily" || !!(store.get("ekiate-reminder", null) || {}).added;
   $("practiceBtn").textContent = mode === "practice" ? "次の練習問題" : "練習でもう1問";
   tick();
 }
@@ -1204,6 +1234,30 @@ $("miniBtn").addEventListener("click", () => { mini = null; renderMini(); openDl
 $("miniBack").addEventListener("click", () => { mini = null; renderMini(); });
 $("miniClose").addEventListener("click", () => closeDlg("miniDlg"));
 
+// ---- daily reminder: a repeating calendar event with an alert (works without a server) ----
+// The calendar files live on the public site (built by tools/build_site.py), so the links are absolute.
+const SITE_URL = "https://toniruabe-source.github.io/tsugiha/";
+const REMIND_TIMES = ["0700", "0800", "1200", "1800", "2100"];
+function renderRemind() {
+  const pick = store.get("ekiate-reminder", null), hm = (pick && pick.time) || "0800";
+  $("remindTimes").innerHTML = REMIND_TIMES.map(t => `<button type="button" data-t="${t}" aria-pressed="${t === hm}">${+t.slice(0, 2)}:${t.slice(2)}</button>`).join("");
+  $("remindTimes").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { store.set("ekiate-reminder", { time: b.dataset.t, added: false }); renderRemind(); }));
+  $("remindIcs").href = `${SITE_URL}reminder/${hm}.ics`;
+  const d = new Date(), day = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const end = String(+hm + 5).padStart(4, "0");
+  $("remindGcal").href = "https://calendar.google.com/calendar/render?action=TEMPLATE"
+    + "&text=" + encodeURIComponent("ツギハ？ 今日の駅")
+    + "&details=" + encodeURIComponent("今日の問題が出ています。" + SITE_URL)
+    + `&dates=${day}T${hm}00/${day}T${end}00&ctz=Asia/Tokyo&recur=` + encodeURIComponent("RRULE:FREQ=DAILY");
+}
+function openRemind() { renderRemind(); openDlg("remindDlg"); }
+const markAdded = () => { const p = store.get("ekiate-reminder", null) || { time: "0800" }; store.set("ekiate-reminder", { ...p, added: true }); $("remindNudge").hidden = true; };
+$("remindIcs").addEventListener("click", markAdded);
+$("remindGcal").addEventListener("click", markAdded);
+$("remindBtn").addEventListener("click", openRemind);
+$("remindBtn2").addEventListener("click", openRemind);
+$("remindClose").addEventListener("click", () => closeDlg("remindDlg"));
+
 // ---- how to play: shown on the first visit, and from the header button ----
 function showHowto() { const d = $("howto"); if (d.showModal) { try { d.showModal(); } catch { d.setAttribute("open", ""); } } else d.setAttribute("open", ""); }
 $("howtoBtn").addEventListener("click", showHowto);
@@ -1260,7 +1314,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129043413").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129043641").catch(() => {}));
 </script>
 </body>
 </html>
