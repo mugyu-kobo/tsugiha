@@ -50,7 +50,9 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
     // MARK: messages from the page
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        // accept messages only from the game's own page (tsugiha://), never from anything else that might load
+        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.protocol == BundleSchemeHandler.scheme,
+              let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
         switch type {
         case "haptic": haptic(body["pattern"] as? [Double] ?? [])
         case "share": share(text: body["text"] as? String ?? "", url: body["url"] as? String ?? "", files: body["files"] as? [String] ?? [])
@@ -192,20 +194,27 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
     /// Pages of the game stay in the app; every other link opens in Safari (or the X app).
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
-        if url.scheme == BundleSchemeHandler.scheme || url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" {
+        // only the game's own pages load inside the app (they are the only ones the bridge trusts)
+        if url.scheme == BundleSchemeHandler.scheme || url.absoluteString == "about:blank" {
             return decisionHandler(.allow)
         }
-        if action.targetFrame?.isMainFrame ?? true {
-            UIApplication.shared.open(url)
-            return decisionHandler(.cancel)
+        // web links leave the app for Safari (or the X app); a user tap is needed, so a script can't bounce people out
+        if action.targetFrame?.isMainFrame ?? true, action.navigationType == .linkActivated {
+            Self.openOutside(url)
         }
-        decisionHandler(.allow)   // embedded frames (none today)
+        decisionHandler(.cancel)   // everything else (frames, data:, blob:, automatic redirects) stays out
     }
 
     /// window.open and target="_blank" links.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = action.request.url { UIApplication.shared.open(url) }
+        if let url = action.request.url { Self.openOutside(url) }
         return nil
+    }
+
+    /// Only ordinary web and mail links are handed to iOS; other schemes (tel:, app links …) are ignored.
+    static func openOutside(_ url: URL) {
+        guard let s = url.scheme?.lowercased(), ["https", "http", "mailto"].contains(s) else { return }
+        UIApplication.shared.open(url)
     }
 
     private func topViewController() -> UIViewController? {
