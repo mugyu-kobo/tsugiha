@@ -21,10 +21,14 @@ struct DayStatus: Codable {
         guard let data = UserDefaults(suiteName: groupID)?.data(forKey: "status") else { return nil }
         return try? JSONDecoder().decode(DayStatus.self, from: data)
     }
+    /// The game's day runs on Japan time, like the page.
+    static var tokyo: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Tokyo")!; return c }
     static var todayKey: String {
-        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.dateFormat = "yyyy-MM-dd"
+        let f = DateFormatter(); f.calendar = tokyo; f.timeZone = tokyo.timeZone; f.dateFormat = "yyyy-MM-dd"
         return f.string(from: Date())
     }
+    /// 0:00 in Japan, when the next puzzle starts
+    static var nextPuzzle: Date { tokyo.startOfDay(for: Date().addingTimeInterval(86_400)) }
 }
 
 struct Entry: TimelineEntry {
@@ -42,13 +46,17 @@ struct Provider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         let now = Date(), status = DayStatus.load()
         // show it now, and again just after midnight when the new puzzle starts
-        let midnight = Calendar.current.startOfDay(for: now.addingTimeInterval(86_400)).addingTimeInterval(5)
+        let midnight = DayStatus.nextPuzzle.addingTimeInterval(5)
         completion(Timeline(entries: [Entry(date: now, status: status), Entry(date: midnight, status: status)], policy: .after(midnight)))
     }
 }
 
 private let green = Color(red: 0x1f / 255, green: 0x7a / 255, blue: 0x5c / 255)
 private let amber = Color(red: 0xc9 / 255, green: 0x8a / 255, blue: 0x12 / 255)
+/// The game's card colour (cream in light mode, dark slate in dark mode)
+private let surface = Color(UIColor { $0.userInterfaceStyle == .dark
+    ? UIColor(red: 0x1d / 255, green: 0x25 / 255, blue: 0x2f / 255, alpha: 1)
+    : UIColor(red: 0xfb / 255, green: 0xfb / 255, blue: 0xf8 / 255, alpha: 1) })
 
 struct TsugihaWidgetView: View {
     @Environment(\.widgetFamily) var family
@@ -64,6 +72,15 @@ struct TsugihaWidgetView: View {
         return s.tries == 0 ? "\(s.len)文字の駅・6回以内" : "\(s.tries) / 6 回目"
     }
     private var streak: Int { entry.status?.streak ?? 0 }
+    /// The green band under the name: the streak on the small widget; on the medium one the streak
+    /// is already on the right, so the band says where today stands.
+    private var bandText: String {
+        if family == .systemMedium {
+            guard let s = entry.status, entry.isToday else { return "毎日1駅・6回以内" }
+            return s.done ? (s.won ? "今日はクリア！" : "また明日") : "挑戦中 \(s.tries) / 6"
+        }
+        return streak > 0 ? "🔥 連続\(streak)日" : "毎日1駅"
+    }
 
     var body: some View {
         switch family {
@@ -82,7 +99,15 @@ struct TsugihaWidgetView: View {
                     Label(streak > 0 ? "連続 \(streak)日" : "連続記録 0日", systemImage: "flame.fill").font(.subheadline.bold()).foregroundStyle(amber)
                     let nanToday = entry.isToday && (entry.status?.nanDone ?? false)
                     Label(nanToday ? "難読駅 \(entry.status?.nanScore ?? 0)/5" : "難読駅 5問が出題中", systemImage: "character.book.closed.fill").font(.subheadline)
-                    Text(entry.isToday && (entry.status?.done ?? false) ? "次の問題は 0:00" : "タップして挑戦").font(.caption).foregroundStyle(.secondary)
+                    if entry.isToday && (entry.status?.done ?? false) {
+                        // counts down by itself on the home screen
+                        HStack(spacing: 4) {
+                            Text("次の問題まで")
+                            Text(DayStatus.nextPuzzle, style: .timer).monospacedDigit()
+                        }.font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        Text("タップして挑戦").font(.caption.bold()).foregroundStyle(green)
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -103,7 +128,7 @@ struct TsugihaWidgetView: View {
             Text(headline).font(.system(size: 30, weight: .black)).minimumScaleFactor(0.4).lineLimit(1)
             Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 0)
-            Text(streak > 0 ? "🔥 連続\(streak)日" : "毎日1駅").font(.caption2.bold()).foregroundStyle(.white)
+            Text(bandText).font(.caption2.bold()).foregroundStyle(.white)
                 .frame(maxWidth: .infinity).padding(.vertical, 3).background(green, in: RoundedRectangle(cornerRadius: 4))
         }
     }
@@ -112,7 +137,7 @@ struct TsugihaWidgetView: View {
 struct TsugihaWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "TsugihaToday", provider: Provider()) { entry in
-            TsugihaWidgetView(entry: entry).containerBackground(.fill.tertiary, for: .widget)
+            TsugihaWidgetView(entry: entry).containerBackground(for: .widget) { surface }
         }
         .configurationDisplayName("今日の駅")
         .description("今日の問題と連続記録を表示します。")
