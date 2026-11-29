@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists/1.0.dtd">
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- AdMob app ID of ツギハ？ 駅名当てパズル -->
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-1627345074464683~8073491086</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>広告をあなたに合ったものにするために使います。許可しなくても、すべての機能で遊べます。</string>
 	<key>SKAdNetworkItems</key>
-	<!-- Google AdMob's list of ad networks -->
 	<array>
 		<dict>
 			<key>SKAdNetworkIdentifier</key>
