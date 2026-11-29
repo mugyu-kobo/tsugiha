@@ -314,6 +314,20 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .keep-tip { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 8px; border: 1px dashed var(--near); background: var(--surface); font-size: .85rem; line-height: 1.6; }
 .keep-tip p { margin: 0; flex: 1; }
 .keep-tip button { flex: none; }
+/* one share button */
+.share-main { width: 100%; font-size: 1.05rem; padding: 13px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.share-list { display: flex; flex-direction: column; gap: 8px; }
+.share-list .btn, .share-list .ghost { box-sizing: border-box; width: 100%; text-align: left; display: flex; align-items: center; gap: 10px; padding: 13px 14px; }
+.share-list small { display: block; font-weight: 400; font-size: .75rem; opacity: .8; }
+.result .fold > summary small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.fold-body { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
+/* first-puzzle guide */
+.coach-on { position: relative; z-index: 60; border-radius: 10px; box-shadow: 0 0 0 4px var(--near), 0 0 0 200vmax rgba(10, 14, 18, .58); }
+.coach { position: absolute; z-index: 61; left: 16px; right: 16px; max-width: 488px; margin: 0 auto; background: var(--surface); color: var(--ink); border-radius: 12px; padding: 14px 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, .3); display: flex; flex-direction: column; gap: 10px; }
+.coach p { margin: 0; line-height: 1.65; }
+.coach .row2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.coach .step { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .coach { animation: dlg-in .3s ease-out; } }
 .skin-dot { display: inline-block; width: .8em; height: .8em; border-radius: 3px; vertical-align: -.05em; }
 .seg.wrap4 { flex-wrap: wrap; }
 .seg.wrap4 label { flex: 1 1 25%; }
@@ -648,6 +662,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
 <div class="bg-map" aria-hidden="true"><svg id="bgMap" viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path id="rt0" d="M-40 170H110L190 250V520L270 600H440" stroke="#2f9a74"/><path id="rt1" d="M70 -40V290L150 370H440" stroke="#e0a63a"/><path id="rt2" d="M-40 720H90L170 640V430L250 350V-40" stroke="#4a7bd0"/><path id="rt3" d="M440 90H330L290 130V780L250 820V900" stroke="#d0584b"/><path id="rt4" d="M-40 470H40L120 550V900" stroke="#9b6cc4"/></g><circle class="st" cx="110" cy="170" r="7"/><circle class="st" cx="190" cy="250" r="7"/><circle class="st" cx="190" cy="390" r="7"/><circle class="st" cx="190" cy="520" r="7"/><circle class="st" cx="270" cy="600" r="7"/><circle class="st" cx="70" cy="120" r="7"/><circle class="st" cx="70" cy="290" r="7"/><circle class="st" cx="150" cy="370" r="7"/><circle class="st" cx="290" cy="370" r="7"/><circle class="st" cx="90" cy="720" r="7"/><circle class="st" cx="170" cy="640" r="7"/><circle class="st" cx="170" cy="430" r="7"/><circle class="st" cx="250" cy="350" r="7"/><circle class="st" cx="250" cy="150" r="7"/><circle class="st" cx="330" cy="90" r="7"/><circle class="st" cx="290" cy="250" r="7"/><circle class="st" cx="290" cy="520" r="7"/><circle class="st" cx="290" cy="700" r="7"/><circle class="st" cx="40" cy="470" r="7"/><circle class="st" cx="120" cy="550" r="7"/><circle class="st" cx="120" cy="760" r="7"/><g><rect x="-14" y="-6" width="28" height="12" rx="5" fill="#2f9a74"/><rect x="-9" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="-2" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="5" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><animateMotion dur="46s" begin="-5s" repeatCount="indefinite" rotate="auto"><mpath href="#rt0"/></animateMotion></g><g><rect x="-14" y="-6" width="28" height="12" rx="5" fill="#e0a63a"/><rect x="-9" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="-2" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="5" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><animateMotion dur="38s" begin="-20s" repeatCount="indefinite" rotate="auto"><mpath href="#rt1"/></animateMotion></g><g><rect x="-14" y="-6" width="28" height="12" rx="5" fill="#4a7bd0"/><rect x="-9" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="-2" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="5" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><animateMotion dur="52s" begin="-33s" repeatCount="indefinite" rotate="auto"><mpath href="#rt2"/></animateMotion></g><g><rect x="-14" y="-6" width="28" height="12" rx="5" fill="#d0584b"/><rect x="-9" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="-2" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="5" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><animateMotion dur="60s" begin="-12s" repeatCount="indefinite" rotate="auto"><mpath href="#rt3"/></animateMotion></g><g><rect x="-14" y="-6" width="28" height="12" rx="5" fill="#9b6cc4"/><rect x="-9" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="-2" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><rect x="5" y="-3" width="5" height="4" rx="1" fill="var(--bg)"/><animateMotion dur="42s" begin="-27s" repeatCount="indefinite" rotate="auto"><mpath href="#rt4"/></animateMotion></g></svg></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
   <!-- line icons of the game (instead of emoji, which look different on every phone) -->
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 8 12 3.5 16.5 8"/><path d="M5 11.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5"/></symbol>
   <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M10 3h4a1 1 0 0 1 1 1v4.2c0 .9.4 1.7 1 2.3h-8c.6-.6 1-1.4 1-2.3V4a1 1 0 0 1 1-1z"/><rect x="4.5" y="10.5" width="15" height="5" rx="1"/><path d="M7 19.5h10"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1V19c-3-1-6-.8-9 1-3-1.8-6-2-9-1z"/><path d="M12 6.5V20"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M9 21l1.5-4M15 21l-1.5-4M10 6.5h4"/><circle cx="8.5" cy="13.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="13.5" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-game" viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.5 4.5v1a3.5 3.5 0 0 1-6.4 2L13.5 14h-3l-1.1 1.5a3.5 3.5 0 0 1-6.4-2v-1A4.5 4.5 0 0 1 7.5 8z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.5" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="13" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.7-1 1.2-1.9-.6-1.1.2-2.3 1.4-2.3H17a4 4 0 0 0 4-4C21 7.2 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="10" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5m0-5-5 5"/></symbol><symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.6 1.8M5 3.5 2.8 5.7M19 3.5l2.2 2.2"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7.5 3v5h7V3M7 21v-6.5h10V21"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16.5h5"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 7.5h18V10a2 2 0 0 0 0 4v2.5H3V14a2 2 0 0 0 0-4z"/><path d="M15 7.5v2M15 11.2v1.6M15 14.5v2"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol><symbol id="i-bento" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 11h18M11 11v8"/><circle cx="7" cy="15" r="1.6"/><path d="M14 14.5h4M14 17h3M6 3.5h12"/></symbol><symbol id="i-shinkansen" viewBox="0 0 24 24"><path d="M2.5 16.5c.5-5 6-8.5 13-8.5 3.5 0 6 2.3 6 5.3v3.2z"/><path d="M2.5 16.5h19M11 11.5h3.5M17 11.5h2M5 20h14"/></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 9h12v4.5A5.5 5.5 0 0 1 10.5 19h-1A5.5 5.5 0 0 1 4 13.5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c-.8 1 .8 1.5 0 2.5M12 3.5c-.8 1 .8 1.5 0 2.5"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 19.5v-15M6 10.5l6-6 6 6"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-cross" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11m0-11-11 11"/></symbol><symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 21c-4 0-6.5-2.6-6.5-6.2 0-3.6 2.8-5.4 3.8-8.8 1.8 1.4 2.2 3 2 4.5 1.2-.8 2-2.2 2-3.8 2.6 2 4.2 4.8 4.2 8.1 0 3.6-2.5 6.2-5.5 6.2z"/></symbol>
   <!-- rubber-stamp look: slightly wobbly edges and patchy ink -->
   <filter id="inkRough" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
@@ -724,21 +739,18 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <div id="stampGet"></div>
     <div class="share-box">
       <div class="share-text" id="shareText"></div>
-      <div class="actions">
-        <button class="btn" id="imgShareBtn" type="button">画像でシェア</button>
-        <button class="btn" id="shareBtn" type="button">結果をコピー</button>
-        <a class="btn link" id="xShare" href="#" target="_blank" rel="noopener">Xでポスト</a>
-        <button class="ghost" id="vsBtn" type="button">友だちと対戦</button>
-      </div>
+      <button class="btn share-main" id="shareMain" type="button"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>シェアする</button>
     </div>
     <section class="bonus" id="bonus" aria-label="ボーナス問題"></section>
     <div id="vsResult"></div>
-    <div class="stats" id="stats"></div>
-    <div id="distBox"></div>
-    <div id="ticketBox"></div>
-    <div id="weekBox"></div>
+    <details class="fold" id="statsFold"><summary><span>成績・ふりかえり</span><small id="statsSum"></small></summary><div class="fold-body">
+      <div class="stats" id="stats"></div>
+      <div id="distBox"></div>
+      <div id="ticketBox"></div>
+      <div id="weekBox"></div>
+    </div></details>
     <details class="fold"><summary>地図で答え合わせ</summary><div class="map" id="map" aria-label="推測した駅と正解の位置"></div></details>
-    <details class="fold" id="guideFold"><summary id="guideSum">駅ガイド・みんなのおすすめ</summary><section class="guide" id="guide" aria-label="今日の駅ガイド"></section></details>
+    <details class="fold" id="guideFold"><summary id="guideSum">駅ガイド</summary><section class="guide" id="guide" aria-label="今日の駅ガイド"></section></details>
     <div class="actions">
       <button class="ghost" id="practiceBtn" type="button">練習でもう1問</button>
       <button class="ghost" id="lineBtn2" type="button">路線をえらんで練習</button>
@@ -812,7 +824,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <div class="menu-list" id="menuList">
         <button type="button" id="howtoBtn"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><b>遊び方</b><small>ルールとヒントの説明</small></button>
         <button type="button" id="archBtn"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><b>過去問</b><small>見逃した日の問題</small></button>
-        <button type="button" id="lineBtn"><svg class="ico" aria-hidden="true"><use href="#i-train"/></svg><b>路線をえらんで練習</b><small>好きな路線の駅だけで遊ぶ</small></button>
+        <button type="button" id="lineBtn" hidden><svg class="ico" aria-hidden="true"><use href="#i-train"/></svg><b>路線をえらんで練習</b><small>好きな路線の駅だけで遊ぶ</small></button>
         <button type="button" id="miniBtn"><svg class="ico" aria-hidden="true"><use href="#i-game"/></svg><b>ミニゲーム</b><small>ハイ＆ロー・仲間はずれ・難読駅</small></button>
         <button type="button" id="supBtn"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><b>ツギハ？を応援する</b><small id="supSmall">広告なしの応援パック・投げ銭</small></button>
         <button type="button" id="viewBtn"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><b>見た目</b><small>明るさ・文字の大きさ・背景</small></button>
@@ -897,6 +909,18 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
           <small id="inkNote">すべてのスタンプを好きな色で押せます。</small></fieldset>
       </div>
       <div class="dlg-actions"><button class="btn" type="button" id="viewClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="shareDlg" aria-labelledby="shareTitle">
+    <div class="howto-in">
+      <h2 id="shareTitle">シェアする</h2>
+      <div class="share-list" id="shareList">
+        <button class="btn" id="imgShareBtn" type="button"><span>画像でシェア<small>答えの駅名は入りません</small></span></button>
+        <a class="btn link" id="xShare" href="#" target="_blank" rel="noopener"><span>Xでポスト<small>結果の文章をそのまま投稿</small></span></a>
+        <button class="ghost" id="shareBtn" type="button"><span>結果をコピー<small>LINEやメモに貼りつけ</small></span></button>
+        <button class="ghost" id="vsBtn" type="button"><span>友だちと対戦<small>同じ問題で回数をくらべる</small></span></button>
+      </div>
+      <div class="dlg-actions"><button class="btn" type="button" id="shareClose">閉じる</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="lineDlg" aria-labelledby="lineTitle">
@@ -1412,6 +1436,7 @@ function render(animateLast) {
   if (done) renderResult(won);
   if (mode === "daily") sendAppStatus();
   renderVsBanner(); updateEventBanner();
+  if (coachStep) coachAfterGuess(); else if (mode === "daily" && !done) setTimeout(maybeCoach, 600);
 }
 // the iPhone app's home-screen widget shows today's puzzle and the streak
 let lastDaily = null;
@@ -1592,6 +1617,45 @@ function renderKeepTip() {
     "<b>Keep your record safe</b><br>Safari may clear saved data if you don't visit for a while. Tap Share → “Add to Home Screen” to keep your stamps and streak.");
 }
 $("keepTipClose").addEventListener("click", () => { store.set("ekiate-keeptip", Date.now()); $("keepTip").hidden = true; });
+// ---- first puzzle: three short pointers on the real screen (once) ----
+let coachStep = 0;
+function coachShow(el, html, btn, step) {
+  coachClear();
+  if (!el) return;
+  el.classList.add("coach-on");
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  const box = document.createElement("div");
+  box.className = "coach"; box.id = "coach"; box.setAttribute("role", "dialog");
+  box.innerHTML = `<p>${html}</p><div class="row2"><span class="step">${step} / 3</span><button class="btn" type="button" id="coachBtn">${btn}</button></div>`;
+  document.body.append(box);
+  const place = () => { const r = el.getBoundingClientRect(), below = r.bottom + 12, h2 = box.offsetHeight;
+    box.style.top = (scrollY + (below + h2 < innerHeight ? below : Math.max(8, r.top - h2 - 12))) + "px"; };
+  place(); setTimeout(place, 450);
+  return box;
+}
+function coachClear() { document.querySelectorAll(".coach-on").forEach(e => e.classList.remove("coach-on")); $("coach")?.remove(); }
+function coachEnd() { coachClear(); coachStep = 0; store.set("ekiate-coach", 1); }
+function maybeCoach() {
+  if (coachStep || store.get("ekiate-coach", 0) || mode !== "daily" || done || guesses.length || Object.keys(playHistory()).length) return;
+  if (document.querySelector("dialog[open]")) return;
+  coachStep = 1;
+  coachShow($("sign"), t("これが<b>今日の問題</b>です。看板に出ている<b>文字数</b>と<b>隣の駅</b>から、どの駅か考えます。", "This is <b>today's puzzle</b>. The sign shows how many <b>characters</b> the name has and its <b>neighbor stations</b>."), t("次へ", "Next"), 1);
+  $("coachBtn").addEventListener("click", () => {
+    coachStep = 2;
+    coachShow($("form"), t("思いついた駅名を入れて<b>決定</b>。ひらがなやローマ字でも候補が出ます。", "Type a station and tap <b>Go</b>. Kana or romaji both work."), t("わかった", "Got it"), 2);
+    $("coachBtn").addEventListener("click", () => { coachClear(); $("guess").focus(); });
+  });
+  track("coach_start");
+}
+function coachAfterGuess() {
+  if (coachStep !== 2 || guesses.length !== 1 || done) { if (coachStep && done) coachEnd(); return; }
+  coachStep = 3;
+  setTimeout(() => {
+    coachShow(document.querySelector("#rows .row:not(.empty)"), t("<b>○△✕</b>と、正解までの<b>距離</b>と<b>方角</b>が出ます。矢印の向きへ近づけていきましょう。", "You get <b>○△✕</b>, plus the <b>distance</b> and <b>direction</b> to the answer. Head the way the arrow points."), "OK", 3);
+    $("coachBtn")?.addEventListener("click", coachEnd);
+  }, 700);
+}
+$("howto").addEventListener("close", () => setTimeout(maybeCoach, 300));
 function renderResult(won) {
   renderKeepTip();
   $("vsBtn").hidden = mode === "practice" || mode === "event";
@@ -1609,6 +1673,10 @@ function renderResult(won) {
   $("stats").hidden = mode !== "daily";
   $("ticketBox").innerHTML = mode === "daily" ? ticketHtml({ tickets: 0, ...s }) : "";
   $("distBox").innerHTML = mode === "daily" ? distHtml(s, won) : "";
+  $("statsFold").hidden = mode !== "daily";
+  $("statsSum").textContent = mode === "daily" ? t(`連続 ${s.streak}日・勝率 ${s.played ? Math.round(s.wins / s.played * 100) : 0}%`, `streak ${s.streak} · ${s.played ? Math.round(s.wins / s.played * 100) : 0}% wins`) : "";
+  const tn = s.note && s.note.day === todayKey() ? s.note : null;
+  if (tn && (tn.used || tn.earned || tn.lost)) $("statsFold").open = true;
   $("shareText").textContent = shareString(won);
   $("xShare").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareString(won));
   drawMap();
@@ -1653,7 +1721,7 @@ const GUIDE = {
 const GUIDE_DATE = "2026年11月時点";
 function renderGuide() {
   const t = target, pick = GUIDE[t.name];
-  $("guideSum").textContent = `${t.name}駅ガイド・みんなのおすすめ`;
+  $("guideSum").textContent = `${t.name}駅ガイド`;
   let h = `<h3>${t.name}駅ガイド</h3><dl class="facts">
     <dt>読み</dt><dd>${EN ? `${stationEn(t.name)} (${t.yomi})` : t.yomi}</dd>
     <dt>乗降客数</dt><dd>${EN ? `#<span class="num">${t.rank}</span> of <span class="num">${S.length.toLocaleString()}</span> in the Tokyo area` : `首都圏 <span class="num">${t.rank}</span> 位 / <span class="num">${S.length.toLocaleString()}</span> 駅`}</dd>
@@ -1720,8 +1788,8 @@ function watchTips(station) {
 
 function renderTips() {
   const box = $("tipsBox"); if (!box) return;
-  if (!postsReady) { box.innerHTML = `<h4>みんなのおすすめ</h4><p class="note">読み込み中…</p>`; return; }
-  if (!db) { box.innerHTML = `<h4>みんなのおすすめ</h4><p class="note">${onClaude ? "おすすめの投稿と閲覧は、claude.aiにログインしてこのページを開いたときに使えます。" : "みんなのおすすめの投稿は準備中です。"}</p>`; return; }
+  if (!postsReady) { box.innerHTML = ""; return; }
+  if (!db) { box.innerHTML = ""; return; }   // posting isn't running here: show nothing rather than "coming soon"
   box.innerHTML = `<h4>みんなのおすすめ</h4><div id="tipsList" class="tips"><p class="note">読み込み中…</p></div>
     <div class="actions"><button class="ghost" type="button" id="tipOpen">この駅のおすすめを教える</button></div>`;
   $("tipOpen").addEventListener("click", openTipForm);
@@ -2022,8 +2090,10 @@ function makeBonus() {
     const o = pick(rivals), opts = mix([t, o]), more = t.rank < o.rank ? t : o;
     qs.push({ q: "1日の乗降客数が多いのはどっち？", opts: opts.map(x => x.name), ans: opts.indexOf(more), why: EN ? `It's ${stationEn(more.name)}. ${stationEn(t.name)} ranks #${t.rank}, ${stationEn(o.name)} #${o.rank}.` : `正解は${more.name}。${t.name}は首都圏${t.rank}位、${o.name}は${o.rank}位です。` });
   }
-  bonus = { for: t.name, qs, picks: [] };
-  if (mode === "daily") { const saved = store.get("ekiate-bonus", null); if (saved && saved.key === todayKey() && saved.for === t.name) bonus.picks = saved.picks; }
+  // one question a day (it was three): which kind rotates with the puzzle number
+  const one = qs.length ? [qs[seed % qs.length]] : [];
+  bonus = { for: t.name, qs: one, picks: [] };
+  if (mode === "daily") { const saved = store.get("ekiate-bonus", null); if (saved && saved.key === todayKey() && saved.for === t.name && saved.v === 2) bonus.picks = saved.picks.slice(0, 1); }
 }
 function renderBonus() {
   if (!bonus || bonus.for !== target.name) makeBonus();
@@ -2053,7 +2123,7 @@ function renderBonus() {
 function answerBonus(k) {
   bonus.picks.push(k);
   feel(k === bonus.qs[bonus.picks.length - 1].ans ? "hit" : "miss");
-  if (mode === "daily") store.set("ekiate-bonus", { key: todayKey(), for: bonus.for, picks: bonus.picks });
+  if (mode === "daily") store.set("ekiate-bonus", { key: todayKey(), for: bonus.for, picks: bonus.picks, v: 2 });
   if (bonus.picks.length === bonus.qs.length && bonus.picks.every((p, i) => p === bonus.qs[i].ans) && guesses.includes(target)) {
     const all = stamps(); if (all[target.name]) { all[target.name].gold = true; store.set("ekiate-stamps", all); }
     renderStampGet(true);
@@ -2539,7 +2609,10 @@ async function shareImage() {
   $("imgPreview").src = url; $("imgSave").href = url;
   openDlg("imgDlg");
 }
-$("imgShareBtn").addEventListener("click", shareImage);
+$("imgShareBtn").addEventListener("click", () => { closeDlg("shareDlg"); shareImage(); });
+$("shareMain").addEventListener("click", () => { openDlg("shareDlg"); track("open_share"); });
+$("shareClose").addEventListener("click", () => closeDlg("shareDlg"));
+$("xShare").addEventListener("click", () => closeDlg("shareDlg"));
 // 友だちと対戦 as a square picture: both scores and who won, no station name
 async function shareVsImage(mine, theirs, res) {
   track("share", { method: "vs_image" });
@@ -3101,7 +3174,8 @@ const DICT = {
   "路線ごとに、出題される駅をすべて集めるとバッジがもらえます。あと少しの路線から並んでいます。": "Collect every puzzle station on a line to earn its badge. Closest lines come first.",
   "見たい人だけどうぞ。最後まで見ると、連続記録のままつづけられます。": "Only if you want: watch to the end to keep your streak going.", "動画を見て1回だけつづける": "Watch a video to continue once", "1回だけつづける（応援パック）": "Continue once (supporter pack)",
   "動画を1本見ると、その日の5問で遊べます（見たい人だけ）。応援パックなら動画なしで全部遊べます。": "Watch one video to play that day's 5 (only if you want). The supporter pack opens them all.", "遊びたい日をえらんでください。": "Pick a day.", "過去の難読駅は、アプリ版で遊べます。": "Past rounds are playable in the app.",
-  "今週の結果をコピー": "Copy this week", "練習なので、スタンプや記録には残りません。": "Practice puzzles don't give stamps or records.", "おやすみ券": "Rest tickets", "曜日でむずかしさが変わる": "Weekday difficulty", "首都圏版 →": "Tokyo area →", "← 推測": "← Guess",
+  "今週の結果をコピー": "Copy this week", "シェアする": "Share", "成績・ふりかえり": "Stats", "駅ガイド": "Station guide", "答えの駅名は入りません": "No spoilers in the picture", "結果の文章をそのまま投稿": "Post your result text", "LINEやメモに貼りつけ": "Paste into a chat or notes", "同じ問題で回数をくらべる": "Compare tries on the same puzzle",
+  "次へ": "Next", "わかった": "Got it", "練習なので、スタンプや記録には残りません。": "Practice puzzles don't give stamps or records.", "おやすみ券": "Rest tickets", "曜日でむずかしさが変わる": "Weekday difficulty", "首都圏版 →": "Tokyo area →", "← 推測": "← Guess",
 };
 const PATTERNS = [
   [/^(\d+)回目で正解！ (.+)駅でした$/, (m, n, s) => `Solved in ${n}! It was ${stationEn(s)}.`],
