@@ -72,6 +72,50 @@ shutil.copytree(os.path.join(ROOT, "bgm"), os.path.join(OUT, "bgm"))  # backgrou
 stamp_files = json.dumps(["stamps/" + f for f in sorted(os.listdir(os.path.join(ROOT, "stamps"))) if f.endswith(".png")])
 open(os.path.join(OUT, ".nojekyll"), "w").close()
 
+# the terms and privacy policy as a normal web page (privacy.html), for App Store Connect and Safari;
+# terms.md uses only headings, numbered/bulleted lists, paragraphs and bare URLs
+def md_page(md):
+    out, lst = [], None
+    def close():
+        nonlocal lst
+        if lst: out.append(f"</{lst}>"); lst = None
+    link = lambda t: re.sub(r"(https?://[^\s）)」]+)", r'<a href="\1">\1</a>', t)
+    for line in md.splitlines():
+        line = line.rstrip()
+        m = re.match(r"(#{1,4}) (.*)", line)
+        if not line: close(); continue
+        if m:
+            close(); n = len(m.group(1)); out.append(f"<h{n}>{link(esc(m.group(2)))}</h{n}>"); continue
+        m = re.match(r"(?:- |\d+\. )(.*)", line)
+        if m:
+            kind = "ul" if line.startswith("- ") else "ol"
+            if lst != kind: close(); out.append(f"<{kind}>"); lst = kind
+            out.append(f"<li>{link(esc(m.group(1)))}</li>"); continue
+        close(); out.append(f"<p>{link(esc(line))}</p>")
+    close()
+    return "\n".join(out)
+terms = open(os.path.join(ROOT, "terms.md"), encoding="utf-8").read()
+open(os.path.join(OUT, "privacy.html"), "w", encoding="utf-8").write(f"""<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>利用規約・プライバシーポリシー | {esc(cfg["title"])}</title>
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32">
+<style>
+:root {{ color-scheme: light dark; --ink: #1d252f; --muted: #5f6872; --bg: #f6f6f2; --line: #1f7a5c; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --ink: #e9ece8; --muted: #a3aab0; --bg: #161c22; --line: #3fb98a; }} }}
+body {{ margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.8 -apple-system, system-ui, "Hiragino Sans", sans-serif; }}
+main {{ max-width: 720px; margin: 0 auto; padding: 24px 20px 64px; overflow-wrap: anywhere; }}
+h1 {{ font-size: 1.5rem; line-height: 1.4; border-bottom: 4px solid var(--line); padding-bottom: 8px; }}
+h2 {{ font-size: 1.25rem; margin-top: 2.2em; color: var(--line); }}
+h3 {{ font-size: 1.05rem; margin: 1.6em 0 .3em; }}
+p, li {{ margin: .3em 0; }} a {{ color: var(--line); }}
+.back {{ display: inline-block; margin-top: 2em; font-weight: 700; }}
+</style></head>
+<body><main>
+{md_page(terms)}
+<a class="back" href="./">← {esc(cfg["title"])}であそぶ</a>
+</main></body></html>
+""")
+
 # daily reminder: calendar files with a repeating event and an alert, one per time of day.
 # Opening one on an iPhone (Safari) offers to add the event to Calendar; no server needed.
 REMIND_TIMES = ["0700", "0800", "1200", "1800", "2100"]
