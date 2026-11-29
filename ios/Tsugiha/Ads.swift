@@ -21,7 +21,11 @@ enum AdIDs {
         if started { return done() }
         started = true
         let go = { MobileAds.shared.start(completionHandler: nil); done() }
-        if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+        var ask = ATTrackingManager.trackingAuthorizationStatus == .notDetermined
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-shotjs") { ask = false }   // screenshot runs: no prompt over the screen
+        #endif
+        if ask {
             ATTrackingManager.requestTrackingAuthorization { _ in DispatchQueue.main.async(execute: go) }
         } else {
             go()

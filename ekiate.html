@@ -2042,7 +2042,9 @@ function openBook() {
     + `<div class="badge-grid">${lines.map(e => badgeHtml(e)).join("")}</div>`;
   const list = names.sort((a, b) => (got[b].first || "").localeCompare(got[a].first || ""));
   h += `<h3>集めたスタンプ</h3>` + (list.length ? `<div class="stamp-grid">${list.map(n => stampHtml(n, got[n].first, got[n].gold ? "gold" : got[n].ev ? "ev-" + got[n].ev : "")).join("")}</div>` : `<p class="note">まだスタンプはありません。駅を当てると、ここにスタンプが集まります。</p>`);
-  h += EN ? `<p class="note">Stamps are saved only on this device. Before changing phones, save a <button class="linkish" type="button" id="bookMove">transfer code</button>.</p>`
+  h += window.TSUGIHA_APP ? (EN ? `<p class="note">Stamps are also kept in your iCloud, so they come back on a new iPhone. A <button class="linkish" type="button" id="bookMove">transfer code</button> moves them to a browser.</p>`
+      : `<p class="note">スタンプはiCloudにも保存されるので、機種変更しても続きから遊べます。ブラウザ版へ移すときは<button class="linkish" type="button" id="bookMove">引き継ぎコード</button>を使います。</p>`)
+    : EN ? `<p class="note">Stamps are saved only on this device. Before changing phones, save a <button class="linkish" type="button" id="bookMove">transfer code</button>.</p>`
     : `<p class="note">スタンプは、この端末のブラウザの中だけに保存されます。機種変更の前や、しばらく遊ばないときは<button class="linkish" type="button" id="bookMove">引き継ぎコード</button>を保存しておきましょう。</p>`;
   $("bookBody").innerHTML = h;
   calMonth = null; renderCal();
