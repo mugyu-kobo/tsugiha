@@ -530,6 +530,35 @@ dialog.howto { overflow-x: hidden; overscroll-behavior: contain; }
   .reward.pop { animation: reward-pop .6s cubic-bezier(.2, .9, .3, 1.3); }
   @keyframes reward-pop { 0% { transform: scale(.7); opacity: 0; } 100% { transform: none; opacity: 1; } }
 }
+/* thank-you scene after a purchase or tip */
+.thanks-in { align-items: center; text-align: center; }
+.thanks-scene { width: 100%; max-width: 320px; aspect-ratio: 240 / 160; }
+.thanks-scene svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.thanks-in h2 { margin: 0; }
+.thanks-in p { margin: 0; line-height: 1.7; }
+.thanks-stamp { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 14px; border-radius: 10px; background: var(--bg); }
+.thanks-stamp small { color: var(--muted); display: block; }
+.th-ink { stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.th-soft { stroke: var(--muted); stroke-width: 2.5; fill: none; stroke-linecap: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .th-lid { transform-box: view-box; transform-origin: 172px 86px; animation: th-lid 1.1s .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+  @keyframes th-lid { to { transform: translate(14px, -30px) rotate(16deg); } }
+  .th-steam { opacity: 0; animation: th-steam 2.4s 1.1s ease-out infinite; }
+  .th-steam.s2 { animation-delay: 1.5s; } .th-steam.s3 { animation-delay: 1.9s; }
+  @keyframes th-steam { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-18px); } }
+  .th-ticket { animation: th-slide .6s ease-out both; }
+  @keyframes th-slide { from { transform: translateX(-40px); opacity: 0; } }
+  .th-punch { animation: th-punch 1.2s .6s ease-in-out both; }
+  @keyframes th-punch { 0% { transform: translateY(-30px); } 45%, 55% { transform: translateY(0); } 100% { transform: translateY(-34px); opacity: .0; } }
+  .th-notch, .th-spark { transform-box: fill-box; transform-origin: center; animation: th-pop .3s 1.15s ease-out both; }
+  .th-spark { animation-duration: .6s; }
+  @keyframes th-pop { from { transform: scale(0); opacity: 0; } }
+  .th-bow { transform-box: view-box; transform-origin: 120px 112px; animation: th-bow 2.2s .4s ease-in-out both; }
+  @keyframes th-bow { 0% { transform: none; } 30%, 65% { transform: rotate(32deg); } 100% { transform: none; } }
+  .th-conf { animation: th-fall 2.6s ease-in both; }
+  @keyframes th-fall { from { transform: translateY(-40px) rotate(0); opacity: 1; } 85% { opacity: 1; } to { transform: translateY(170px) rotate(540deg); opacity: 0; } }
+}
+.cheer-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .stamp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; justify-items: center; }
 .stamp-grid .stamp { width: 88px; height: 88px; }
 /* data transfer */
@@ -977,6 +1006,15 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <input class="line-search" id="lineSearch" type="search" placeholder="路線名でさがす（例：山手、東急）" aria-label="路線名でさがす">
       <div class="line-list" id="lineList"></div>
       <div class="dlg-actions"><button class="btn" type="button" id="lineClose">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="howto" id="thanksDlg" aria-labelledby="thanksTitle">
+    <div class="howto-in thanks-in">
+      <div class="thanks-scene" id="thanksScene" aria-hidden="true"></div>
+      <h2 id="thanksTitle">ありがとうございます！</h2>
+      <p id="thanksSub"></p>
+      <div class="thanks-stamp" id="thanksStamp"></div>
+      <div class="dlg-actions"><button class="btn" type="button" id="thanksClose">どういたしまして</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="supDlg" aria-labelledby="supTitle">
@@ -1866,6 +1904,77 @@ function stampHtml(name, day, cls = "") {
     + `<text class="dt" x="50" y="86.5" text-anchor="middle" font-size="6.2">${escHtml(fmtDay(day))}</text></g></svg>`;
   return `<div class="stamp ${cls}${ev ? " ev" : ""}" data-ink="${ev ? ev.ink : inkFor(h)}" style="--rot:${(h >>> 8) % 15 - 9}deg">${svg}</div>`;
 }
+// ---- 応援: a thank-you scene after buying, and a supporter stamp in the stamp book ----
+// three scenes drawn in the game's line style (240×160); they move once when the dialog opens
+const CHEER_SCENES = {
+  ekiben: `<svg viewBox="0 0 240 160"><path class="th-soft" d="M24 140H216"/>
+    <path class="th-soft th-steam" d="M98 84c-7-8 7-14 0-24"/><path class="th-soft th-steam s2" d="M120 82c-7-8 7-14 0-24"/><path class="th-soft th-steam s3" d="M142 84c-7-8 7-14 0-24"/>
+    <rect class="th-ink" x="70" y="90" width="100" height="46" rx="6" fill="var(--surface)"/>
+    <path class="th-ink" d="M120 94v38" fill="none"/>
+    <g fill="var(--surface)" stroke="var(--muted)" stroke-width="1.5"><circle cx="86" cy="104" r="4"/><circle cx="97" cy="106" r="4"/><circle cx="108" cy="104" r="4"/><circle cx="88" cy="118" r="4"/><circle cx="106" cy="120" r="4"/></g>
+    <circle cx="97" cy="117" r="6.5" fill="#d0584b"/>
+    <rect x="128" y="98" width="34" height="13" rx="3" fill="var(--near)"/><path d="M130 118c8-6 22-6 30 4-10 6-22 6-30-4z" fill="var(--hit)"/>
+    <g class="th-lid"><rect class="th-ink" x="66" y="80" width="108" height="14" rx="5" fill="var(--line)"/><rect x="102" y="82.5" width="36" height="9" rx="2" fill="#fff"/><text x="120" y="90" text-anchor="middle" font-size="7.5" font-weight="900" fill="#1b232c">駅弁</text></g>
+    <path class="th-ink" d="M178 134 214 98M184 136 220 102" fill="none"/></svg>`,
+  tokkyu: `<svg viewBox="0 0 240 160"><path class="th-soft" d="M24 140H216"/>
+    <g class="th-ticket"><rect class="th-ink" x="44" y="52" width="152" height="70" rx="6" fill="var(--surface)"/>
+      <path d="M47 55h146v14H47z" fill="var(--line)"/><text x="58" y="66" font-size="10" font-weight="900" fill="var(--line-ink, #fff)">特急券</text>
+      <text x="58" y="88" font-size="12" font-weight="700" fill="var(--ink)">東京 → ツギハ？</text>
+      <text x="58" y="106" font-size="8.5" fill="var(--muted)">応援号　1号車 1番A</text>
+      <circle class="th-notch" cx="160" cy="52" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/></g>
+    <g class="th-punch"><path class="th-ink" d="M150 4 156 42M170 4 164 42" fill="none"/><path class="th-ink" d="M153 30h14" fill="none"/></g>
+    <g class="th-spark" fill="var(--near)"><path d="M182 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M136 28l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/></g></svg>`,
+  pack: `<svg viewBox="0 0 240 160"><path class="th-soft" d="M24 140H216"/>
+    <rect class="th-ink" x="109" y="108" width="9" height="32" rx="3" fill="var(--ink)"/><rect class="th-ink" x="122" y="108" width="9" height="32" rx="3" fill="var(--ink)"/>
+    <g class="th-bow"><rect class="th-ink" x="102" y="70" width="36" height="44" rx="7" fill="var(--line)"/>
+      <circle cx="120" cy="82" r="2" fill="#fff"/><circle cx="120" cy="94" r="2" fill="#fff"/><circle cx="120" cy="106" r="2" fill="#fff"/>
+      <path class="th-ink" d="M104 78l-4 30M136 78l4 30" fill="none"/>
+      <circle class="th-ink" cx="120" cy="56" r="14" fill="#f3d2b3"/><path d="M114 58q2 2 4 0M122 58q2 2 4 0" stroke="#1b232c" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path class="th-ink" d="M104 44q16-12 32 0v4h-32z" fill="var(--ink)"/><rect x="100" y="46" width="40" height="4.5" rx="2" fill="var(--ink)"/><circle cx="120" cy="41" r="3" fill="var(--near)"/></g>
+    ${[[30, "var(--line)", 0], [52, "var(--near)", .2], [74, "#d0584b", .5], [168, "var(--near)", .1], [190, "var(--line)", .4], [212, "#4a7bd0", .7], [60, "#9b6cc4", .9], [182, "#d0584b", 1], [40, "var(--near)", 1.2], [204, "var(--near)", 1.3], [88, "#4a7bd0", 1.1], [150, "#9b6cc4", .6]]
+      .map(([x, c, d]) => `<rect class="th-conf" x="${x}" y="8" width="7" height="4" rx="1" fill="${c}" style="animation-delay:${d}s"/>`).join("")}</svg>`,
+};
+// the same pictures, small and in one ink, for the stamp (drawn in the stamp's 100×100 box)
+const CHEER_MOTIF = {
+  ekiben: `<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><rect x="32" y="40" width="36" height="20" rx="2.5"/><path d="M50 42v16"/></g><rect x="30" y="32" width="40" height="7" rx="2.5"/><circle cx="41" cy="50" r="3.2"/><path d="M60 30l10-6M62 33l10-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
+  tokkyu: `<rect x="29" y="34" width="42" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="29" y="34" width="42" height="7" rx="2"/><path d="M35 50h22M35 55h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="62" cy="34" r="3.4" fill="var(--surface)" stroke="currentColor" stroke-width="1.6"/>`,
+  pack: `<path d="M35 46q15-16 30 0v4H35z"/><rect x="31" y="49" width="38" height="4.5" rx="2"/><path d="M50 34l2 4.2 4.6.6-3.3 3.2.8 4.6-4.1-2.2-4.1 2.2.8-4.6-3.3-3.2 4.6-.6z" fill="var(--surface)"/><path d="M42 58q8 6 16 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`,
+};
+const CHEER_NAME = { ekiben: () => t("駅弁", "Ekiben"), tokkyu: () => t("特急券", "Express"), pack: () => t("応援団", "Supporter") };
+function cheerStampHtml(kind, rec) {
+  const name = CHEER_NAME[kind](), fs = EN ? 11 : Math.min(15, 52 / [...name].length);
+  const day = fmtDay(rec.first) + (rec.n > 1 ? ` ×${rec.n}` : "");
+  const svg = `<svg viewBox="0 0 100 100" role="img" aria-label="${escHtml(name)}の応援スタンプ"><g filter="url(#inkRough)" fill="currentColor">${frameSvg(0)}`
+    + `<text class="tp" x="50" y="24" text-anchor="middle" font-size="5.6">${escHtml(t("★ 応援ありがとう ★", "★ THANK YOU ★"))}</text>${CHEER_MOTIF[kind]}`
+    + `<text class="nm" x="50" y="${(71.5 + fs * .36).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}">${escHtml(name)}</text>`
+    + `<text class="dt" x="50" y="86.5" text-anchor="middle" font-size="6.2">${escHtml(day)}</text></g></svg>`;
+  return `<div class="stamp cheer" data-ink="${{ ekiben: 3, tokkyu: 1, pack: 0 }[kind]}" style="--rot:${{ ekiben: -7, tokkyu: 5, pack: -3 }[kind]}deg">${svg}</div>`;
+}
+function cheerRecords() {
+  const c = store.get("ekiate-cheer", {});
+  // supporters from before these stamps existed get theirs too
+  if (isSupporter() && !c.pack) { c.pack = { first: (store.get("ekiate-supporter", null) || {}).since || todayKey(), n: 1 }; store.set("ekiate-cheer", c); }
+  return c;
+}
+function addCheer(kind) {
+  const c = cheerRecords(), r = c[kind] || { first: todayKey(), n: 0 };
+  if (kind !== "pack" || !c[kind]) r.n++;
+  r.last = todayKey(); c[kind] = r;
+  store.set("ekiate-cheer", c); cloudBackup();
+  return r;
+}
+function showThanks(kind) {
+  const r = addCheer(kind);
+  $("thanksScene").innerHTML = CHEER_SCENES[kind];
+  $("thanksSub").textContent = {
+    ekiben: t("駅弁、ごちそうさまです！ おかげで新しい駅を作る元気が出ました。", "Thanks for the ekiben! It keeps new stations coming."),
+    tokkyu: t("特急券、ありがとうございます！ ツギハ？の開発が特急で進みます。", "Thanks for the express ticket! Development speeds ahead."),
+    pack: t("応援団へようこそ！ 広告が消え、テーマやスタンプの色が選べるようになりました。", "Welcome aboard! Ads are gone, and themes and stamp colors are unlocked."),
+  }[kind];
+  $("thanksStamp").innerHTML = cheerStampHtml(kind, r) + `<div><b>${t("応援記念スタンプ", "Supporter stamp")}</b><small>${t("スタンプ帳に押しました。", "Added to your stamp book.")}${r.n > 1 ? t(`（${r.n}回目）`, ` (${r.n} times)`) : ""}</small></div>`;
+  openDlg("thanksDlg");
+}
+$("thanksClose").addEventListener("click", () => closeDlg("thanksDlg"));
 // titles for the number of stations collected
 const TITLES = [[0, "はじめての乗客"], [5, "駅めぐりビギナー"], [15, "駅めぐり見習い"], [30, "駅員"], [60, "駅長"], [100, "鉄道博士"], [200, "路線マスター"], [300, "首都圏マスター"]];
 function titleFor(n) { let t = TITLES[0], next = null; for (const x of TITLES) { if (n >= x[0]) t = x; else { next = x; break; } } return { name: t[1], next }; }
@@ -1920,6 +2029,8 @@ function openBook() {
   let h = `<div class="book-map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="集めた駅の地図">${dots}</svg></div>`;
   const t = titleFor(names.length);
   h = `<p class="book-rank">称号：<b>${escHtml(t.name)}</b>${isSupporter() ? `<span class="sup-mark">${ico("heart")} 応援団</span>` : ""}${(store.get("ekiate-tips", 0) || 0) ? `<span class="sup-mark">${ico("bento")} 応援 ${store.get("ekiate-tips", 0)}回</span>` : ""}${t.next ? `<small>あと${t.next[0] - names.length}駅で「${escHtml(t.next[1])}」</small>` : ""}</p>` + h;
+  const cheer = cheerRecords(), ck = ["pack", "ekiben", "tokkyu"].filter(k => cheer[k]);
+  if (ck.length) h += `<h3>${EN ? "Supporter stamps" : "応援記念スタンプ"}</h3><div class="cheer-grid">${ck.map(k => cheerStampHtml(k, cheer[k])).join("")}</div>`;
   h += `<div id="calBox"></div>`;
   const lines = lineProgress().filter(e => e.total >= 3)
     .sort((a, b) => (b.have === b.total) - (a.have === a.total) || (a.total - a.have) - (b.total - b.have) || b.have - a.have);
@@ -2808,12 +2919,12 @@ window.__tsugihaEvent = (name, d) => {
   if (name === "tip") {
     document.querySelectorAll("[data-tip]").forEach(b => b.disabled = false);
     const m = $("tipMsg");
-    if (d.ok) { store.set("ekiate-tips", (store.get("ekiate-tips", 0) || 0) + 1); m.textContent = "ありがとうございます！ 応援がとどきました。"; m.className = "sup-thanks"; feel("fanfare"); track("purchase_tip", { kind: d.kind }); updateTips(); }
+    if (d.ok) { store.set("ekiate-tips", (store.get("ekiate-tips", 0) || 0) + 1); m.textContent = "ありがとうございます！ 応援がとどきました。"; m.className = "sup-thanks"; feel("fanfare"); if (CHEER_SCENES[d.kind]) showThanks(d.kind); track("purchase_tip", { kind: d.kind }); updateTips(); }
     else { m.className = ""; m.textContent = d.reason === "cancelled" ? "キャンセルしました。" : d.reason === "pending" ? "承認待ちです。" : "購入できませんでした。"; }
   }
   if (name === "purchase") {
     $("supBuy").disabled = false;
-    if (d.ok) { supMsg("ありがとうございます！ 応援パックが有効になりました。", true); track("purchase_supporter"); }
+    if (d.ok) { supMsg("ありがとうございます！ 応援パックが有効になりました。", true); if (d.reason !== "restored") { track("purchase_supporter"); feel("fanfare"); showThanks("pack"); } }
     else supMsg({ cancelled: "購入をキャンセルしました。", pending: "購入の承認待ちです。承認されると有効になります。", restored_none: "復元できる購入が見つかりませんでした。" }[d.reason] || "購入できませんでした。時間をおいてもう一度お試しください。");
   }
 };
@@ -3085,7 +3196,7 @@ const DICT = {
   "ヒントを1つ開く": "Open a hint", "正解": "Correct", "おしい": "Close", "はずれ": "Miss", "方角": "Direction", "距離": "distance",
   "画像でシェア": "Share image", "結果をコピー": "Copy result", "Xでポスト": "Post on X", "友だちと対戦": "Challenge a friend", "コピーしました": "Copied", "リンクをコピーしました": "Link copied",
   "ボーナス問題": "Bonus quiz", "次の問題": "Next question", "地図で答え合わせ": "See it on the map", "駅ガイド・みんなのおすすめ": "Station guide",
-  "練習でもう1問": "Practice another", "次の練習問題": "Next practice", "今日の問題に戻る": "Back to today's puzzle", "← 今日の問題に戻る": "← Back to today's puzzle", "路線をえらんで練習": "Practice by line",
+  "練習でもう1問": "Practice another", "次の練習問題": "Next practice", "今日の問題に戻る": "Back to today's puzzle", "ありがとうございます！": "Thank you!", "どういたしまして": "You're welcome", "← 今日の問題に戻る": "← Back to today's puzzle", "路線をえらんで練習": "Practice by line",
   "次の問題まで": "Next puzzle in", "明日も忘れないように、毎日のお知らせを設定しませんか？": "Want a daily reminder so you don't miss tomorrow?", "設定する": "Set up", "広告": "Ad",
   "プレイ": "Played", "勝率": "Win %", "連続": "Streak", "最高連続": "Max streak", "正解までの回数": "Guesses to solve",
   "毎日のお知らせ": "Daily reminder", "データの引き継ぎ": "Transfer data", "ご意見・不具合を送る": "Send feedback", "利用規約・投稿ルール・プライバシー": "Terms & privacy (Japanese)",
@@ -3239,6 +3350,7 @@ async function selfTest() {
   await step("nandoku", () => { openNan(); const n = nanState(); n.view = n.picks.length; if (n.picks.length < 5) pickNan(n.qs[n.picks.length].ans); renderNanPast(); closeDlg("nanDlg"); });
   await step("book", () => { openBook(); $("calPrev")?.click(); closeDlg("bookDlg"); });
   await step("dialogs", () => { for (const id of ["viewBtn", "soundBtn", "remindBtn", "moveBtn", "supBtn", "termsBtn"]) { $(id).click(); document.querySelectorAll("dialog[open]").forEach(d => d.close()); } showHowto(); closeDlg("howto"); });
+  await step("cheer", () => { for (const k of ["ekiben", "tokkyu", "pack"]) { showThanks(k); closeDlg("thanksDlg"); } openBook(); closeDlg("bookDlg"); });
   await step("battle", () => { store.set("ekiate-vs", { no: puzzleNo(), tries: 3, hints: 0 }); startDaily(); renderVsBanner(); });
   await wait(300);
   const out = document.createElement("pre"); out.id = "selftest";
@@ -3265,7 +3377,7 @@ else boot();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129132250").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129135549").catch(() => {}));
 </script>
 </body>
 </html>
