@@ -100,7 +100,12 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         if let link = URL(string: url), !url.isEmpty { items.append(link) }
         guard !items.isEmpty, let host = topViewController() else { return }
         let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        sheet.popoverPresentationController?.sourceView = host.view
+        // iPad shows the sheet as a popover: centre it on the screen instead of the top-left corner
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = host.view
+            pop.sourceRect = CGRect(x: host.view.bounds.midX, y: host.view.bounds.midY, width: 0, height: 0)
+            pop.permittedArrowDirections = []
+        }
         // the share sheet can pause the page's music; tell the page when it closes so the music comes back
         sheet.completionWithItemsHandler = { [weak self] _, _, _, _ in self?.send("shareDone", [:]) }
         host.present(sheet, animated: true)
