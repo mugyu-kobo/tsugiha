@@ -292,6 +292,8 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .tip-row .ico { width: 1.6em; height: 1.6em; }
 .sup-mark .ico { width: 1.1em; height: 1.1em; vertical-align: -.25em; }
 .arch .st .ico { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+.arch .st.lock { color: var(--near); font-weight: 700; }
+.arch button:disabled { opacity: .55; cursor: default; }
 .arch .st.win .ico { color: var(--hit); } .arch .st.lose .ico { color: var(--stamp); }
 .skin-dot { display: inline-block; width: .8em; height: .8em; border-radius: 3px; vertical-align: -.05em; }
 .seg.wrap4 { flex-wrap: wrap; }
@@ -775,6 +777,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <div class="howto-in">
       <h2 id="archTitle">過去問</h2>
       <p class="note">見逃した日の問題を遊べます。過去問の結果は、連続記録や勝率には入りません。正解するとスタンプはもらえます。</p>
+      <p class="note" id="archFree"></p>
       <div class="arch" id="archList"></div>
       <div class="dlg-actions"><button class="btn" type="button" id="archClose">閉じる</button></div>
     </div>
@@ -1862,10 +1865,32 @@ function openArchive() {
     let st = `<span class="st">未プレイ</span>`;
     if (rec && rec.done) st = rec.won ? `<span class="st win">${ico("check")} ${rec.guesses.length}回・${escHtml(targetFor(d).name)}</span>` : `<span class="st lose">${ico("cross")} ${escHtml(targetFor(d).name)}</span>`;
     else if (rec && rec.guesses.length) st = `<span class="st">途中（${rec.guesses.length}回）</span>`;
-    return `<button type="button" data-key="${key}"><span class="no">No.${puzzleNo(d)}</span><span class="d">${d.getMonth() + 1}/${d.getDate()}（${wd[d.getDay()]}）<small>${stars}</small></span>${st}</button>`;
+    else if (!archOpen(key, d)) st = `<span class="st lock">${IN_APP ? `${ico("game")} 動画で遊ぶ` : "アプリで遊べます"}</span>`;
+    return `<button type="button" data-key="${key}" ${archOpen(key, d) || IN_APP ? "" : "disabled"}><span class="no">No.${puzzleNo(d)}</span><span class="d">${d.getMonth() + 1}/${d.getDate()}（${wd[d.getDay()]}）<small>${stars}</small></span>${st}</button>`;
   }).join("") : `<p class="note">過去問はまだありません。</p>`;
-  $("archList").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { closeDlg("archDlg"); startArchive(b.dataset.key); }));
-  openDlg("archDlg");
+  $("archFree").innerHTML = isSupporter() ? "応援パックで、すべての過去問を遊べます。"
+    : `<b>直近${ARCH_FREE_DAYS}日分は無料</b>で遊べます。それより前の日は、${IN_APP ? "動画を1本見る（見たい人だけ）か、応援パックで遊べます。" : "アプリ版で、動画を見るか応援パックで遊べます。"}`;
+  $("archList").querySelectorAll("button").forEach(b => b.addEventListener("click", async () => {
+    const key = b.dataset.key, [y, m, dd] = key.split("-").map(Number), d = new Date(y, m - 1, dd);
+    if (!archOpen(key, d)) {
+      $("archList").querySelectorAll("button").forEach(x => x.disabled = true);
+      $("archFree").textContent = "動画を読み込んでいます…";
+      const ok = await appReward("archive");
+      if (!ok) { openArchive(); $("archFree").textContent = "動画を最後まで見られなかったため、開けませんでした。"; return; }
+      store.set("ekiate-archive-unlocked", [...store.get("ekiate-archive-unlocked", []), key].slice(-200));
+    }
+    closeDlg("archDlg"); startArchive(key);
+  }));
+  if (!$("archDlg").open) openDlg("archDlg");
+}
+// the last 7 days are free; older days open with a reward video or 応援パック (and stay open once played or unlocked)
+const ARCH_FREE_DAYS = 7;
+function archOpen(key, d) {
+  if (isSupporter()) return true;
+  const age = Math.round((dayStart(new Date()) - dayStart(d)) / 864e5);
+  if (age <= ARCH_FREE_DAYS) return true;
+  const rec = playHistory()[key];
+  return !!(rec && rec.guesses && rec.guesses.length) || store.get("ekiate-archive-unlocked", []).includes(key);
 }
 $("archBtn").addEventListener("click", openArchive);
 $("archBtn").addEventListener("click", () => track("open_archive"));
@@ -2680,7 +2705,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129093458").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129094253").catch(() => {}));
 </script>
 </body>
 </html>
