@@ -37,7 +37,7 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         post({ type: "share", text: d.text || "", url: d.url || "", files });
       });
       window.tsugihaApp = {
-        remind: (time, on) => new Promise(ok => { window.__tsugihaRemindDone = ok; post({ type: "remind", time, on }); }),
+        remind: (time, on, text) => new Promise(ok => { window.__tsugihaRemindDone = ok; post({ type: "remind", time, on, title: (text && text.title) || "", body: (text && text.body) || "" }); }),
         native: d => post({ type: "native", ...d }),
         backup: json => post({ type: "backup", json }),
         reward: kind => post({ type: "reward", kind }),
@@ -56,7 +56,8 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         switch type {
         case "haptic": haptic(body["pattern"] as? [Double] ?? [])
         case "share": share(text: body["text"] as? String ?? "", url: body["url"] as? String ?? "", files: body["files"] as? [String] ?? [])
-        case "remind": remind(time: body["time"] as? String ?? "0800", on: body["on"] as? Bool ?? true)
+        case "remind": remind(time: body["time"] as? String ?? "0800", on: body["on"] as? Bool ?? true,
+                              title: body["title"] as? String ?? "", text: body["body"] as? String ?? "")
         case "native":
             if let colors = body["colors"] as? [String: String] { nativeAd.setColors(colors) }
             nativeAd.update(show: body["show"] as? Bool ?? false, x: body["x"] as? CGFloat ?? 0, y: body["y"] as? CGFloat ?? 0, width: body["w"] as? CGFloat ?? 0)
@@ -100,11 +101,13 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         guard !items.isEmpty, let host = topViewController() else { return }
         let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = host.view
+        // the share sheet can pause the page's music; tell the page when it closes so the music comes back
+        sheet.completionWithItemsHandler = { [weak self] _, _, _, _ in self?.send("shareDone", [:]) }
         host.present(sheet, animated: true)
     }
 
     /// One repeating notification at the chosen time ("0800" = 8:00). on=false removes it.
-    private func remind(time: String, on: Bool) {
+    private func remind(time: String, on: Bool, title: String, text: String) {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ["daily"])
         guard on else { return reply(["ok": true, "on": false]) }
@@ -115,8 +118,9 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
             when.hour = Int(digits.prefix(2)) ?? 8
             when.minute = Int(digits.suffix(2)) ?? 0
             let content = UNMutableNotificationContent()
-            content.title = "ツギハ？"
-            content.body = "今日の駅が出題されています🚃"
+            // words come from the page, in the player's language (Japanese if the page sent none)
+            content.title = title.isEmpty ? "ツギハ？ 今日の駅" : String(title.prefix(60))
+            content.body = text.isEmpty ? "新しい問題が出ています。6回以内に当てよう！" : String(text.prefix(160))
             content.sound = .default
             let request = UNNotificationRequest(identifier: "daily", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: true))
             center.add(request) { error in self.reply(["ok": error == nil, "on": true]) }

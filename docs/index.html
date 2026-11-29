@@ -200,6 +200,12 @@ button { font: inherit; cursor: pointer; }
 .fold > summary { cursor: pointer; font-weight: 700; font-size: .9rem; padding: 4px 0; list-style-position: inside; }
 .fold[open] > summary { margin-bottom: 8px; }
 .fold .guide { border-top: none; padding-top: 0; }
+.share-text .sq { display: inline-block; width: .95em; height: .95em; margin-right: 2px; border-radius: 3px; background: var(--rule); vertical-align: -.12em; }
+.share-text .sq.g { background: var(--hit); }
+.share-text .ico { width: 1.05em; height: 1.05em; vertical-align: -.15em; color: var(--ink); transform: rotate(var(--r, 0deg)); }
+.share-text .ico.hit { color: var(--miss, #d0584b); }
+.share-text .ico.ok { color: var(--hit); }
+.share-text .lnk { font-family: var(--font-body, inherit); font-size: .8rem; color: var(--muted); }
 .share-text { font-family: var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border-radius: 6px; padding: 10px 12px; font-size: .9rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .next { font-size: .85rem; color: var(--muted); }
@@ -660,6 +666,8 @@ dialog.howto { overflow-x: hidden; overscroll-behavior: contain; }
 .remind-times { display: flex; flex-wrap: wrap; gap: 6px; }
 .remind-times button { font: inherit; font-family: var(--font-mono); font-weight: 600; padding: 8px 12px; border-radius: 999px; border: 2px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; }
 .remind-times button[aria-pressed="true"] { border-color: var(--line); background: var(--line); color: var(--line-ink); }
+#remindAppMsg.saved { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--hit); color: var(--ink); font-weight: 700; }
+#remindAppMsg.saved .ico { color: var(--hit); flex: none; }
 .remind-other { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 999px; border: 2px solid var(--rule); background: var(--bg); font-size: .85rem; font-weight: 700; }
 .remind-other.on { border-color: var(--line); }
 .remind-other input { font: inherit; font-family: var(--font-mono); font-weight: 600; border: 0; background: transparent; color: var(--ink); padding: 4px; }
@@ -1074,6 +1082,15 @@ const MAX = 6, EPOCH = new Date(2026, 10, 1); // 2026-11-01 = No.1
 const ARROWS = ["⬆️","↗️","➡️","↘️","⬇️","↙️","⬅️","↖️"];   // for the shared text; the screen draws an arrow icon
 const ico = (k, cls = "", style = "") => `<svg class="ico${cls ? " " + cls : ""}" aria-hidden="true"${style ? ` style="${style}"` : ""}><use href="#i-${k}"/></svg>`;
 const DIR_NAMES = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
+// the result text as a picture-like preview: squares and the game's own icons instead of emoji
+function sharePreview(txt) {
+  const arrows = ARROWS.map((a, i) => [a, ico("arrow", "", `--r:${i * 45}deg`)]);
+  const map = [["🟩", '<i class="sq g"></i>'], ["⬜", '<i class="sq"></i>'], ["🎯", ico("target", "hit")], ["📮", ico("stamp")], ["🚃", ico("train")], ["✅", ico("check", "ok")], ["❌", ico("cross")], ...arrows];
+  let out = escHtml(txt).replace(GAME_URL, `<span class="lnk">${t("（ゲームのリンク）", "(link to the game)")}</span>`);
+  for (const [e, html] of map) out = out.split(e).join(html);
+  return out;
+}
+function setShareText(txt) { const el = $("shareText"); el.dataset.text = txt; el.innerHTML = sharePreview(txt); }
 const dirIcon = r => r.hit ? ico("target") : ico("arrow", "", `--r:${ARROWS.indexOf(r.dir) * 45}deg`);
 const $ = id => document.getElementById(id);
 
@@ -1690,7 +1707,7 @@ function renderResult(won) {
   $("statsSum").textContent = mode === "daily" ? t(`連続 ${s.streak}日・勝率 ${s.played ? Math.round(s.wins / s.played * 100) : 0}%`, `streak ${s.streak} · ${s.played ? Math.round(s.wins / s.played * 100) : 0}% wins`) : "";
   const tn = s.note && s.note.day === todayKey() ? s.note : null;
   if (tn && (tn.used || tn.earned || tn.lost)) $("statsFold").open = true;
-  $("shareText").textContent = shareString(won);
+  setShareText(shareString(won));
   $("xShare").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareString(won));
   drawMap();
   renderGuide();
@@ -1712,7 +1729,7 @@ setInterval(tick, 1000);
 $("shareBtn").addEventListener("click", () => track("share", { method: "copy" }));
 $("xShare").addEventListener("click", () => track("share", { method: "x" }));
 $("shareBtn").addEventListener("click", () => {
-  const txt = $("shareText").textContent;
+  const txt = $("shareText").dataset.text || $("shareText").textContent;
   const ok = () => { $("shareBtn").textContent = "コピーしました"; setTimeout(() => $("shareBtn").textContent = "結果をコピー", 1800); };
   const fallback = () => { const r = document.createRange(); r.selectNodeContents($("shareText")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); $("shareBtn").textContent = "選択しました。コピーしてください"; };
   try { navigator.clipboard.writeText(txt).then(ok, fallback); } catch { fallback(); }
@@ -2024,8 +2041,8 @@ function answerBonus(k) {
   }
   renderBonus();
   if (bonus.picks.length === bonus.qs.length) track("bonus_complete", { score: bonus.picks.filter((p, i) => p === bonus.qs[i].ans).length });
-  $("shareText").textContent = shareString(guesses.includes(target));
-  $("xShare").href = "https://x.com/intent/post?text=" + encodeURIComponent($("shareText").textContent);
+  setShareText(shareString(guesses.includes(target)));
+  $("xShare").href = "https://x.com/intent/post?text=" + encodeURIComponent($("shareText").dataset.text);
   prepareShareImage();
 }
 
@@ -2560,7 +2577,8 @@ function renderRemind() {
     store.set("ekiate-reminder", { time: v, added: false });
     $("remindTimes").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === v)));
     other.parentElement.classList.toggle("on", !REMIND_TIMES.includes(v));
-    $("remindAppMsg").textContent = `${+v.slice(0, 2)}:${v.slice(2)} をえらびました。下のボタンで通知を設定してください。`;
+    $("remindAppMsg").classList.remove("saved");
+    $("remindAppMsg").textContent = t(`${+v.slice(0, 2)}:${v.slice(2)} をえらびました。下のボタンで保存してください。`, `${+v.slice(0, 2)}:${v.slice(2)} selected. Tap the button below to save.`);
   };
   other?.addEventListener("input", takeOther);
   other?.addEventListener("change", takeOther);
@@ -2581,14 +2599,24 @@ const markAdded2 = () => { const p = store.get("ekiate-reminder", null) || { tim
 $("remindIcs").addEventListener("click", markAdded);
 $("remindGcal").addEventListener("click", markAdded);
 $("remindBtn").addEventListener("click", openRemind);
+// the notice's words, in the language the player uses
+const noticeText = () => ({ title: t("ツギハ？ 今日の駅", "Tsugiha? Today's station"), body: t("新しい問題が出ています。6回以内に当てよう！", "A new station is waiting. Can you guess it in 6 tries?") });
+// an existing daily notice is rescheduled once per visit, so it picks up the current wording and language
+if (window.TSUGIHA_APP) addEventListener("load", () => setTimeout(() => {
+  const p = store.get("ekiate-reminder", null);
+  if (p && p.added && p.time && window.tsugihaApp?.remind) window.tsugihaApp.remind(p.time, true, noticeText()).catch?.(() => {});
+}, 3000));
 async function appRemind(on) {
   if (!window.tsugihaApp) return;
   const v = $("remindOther")?.value.replace(":", "");   // the time wheel's value wins if it's still open
   if (v && /^\d{4}$/.test(v) && !REMIND_TIMES.includes(v)) store.set("ekiate-reminder", { time: v, added: false });
   const hm = (store.get("ekiate-reminder", null) || {}).time || "0800";
-  const r = await window.tsugihaApp.remind(hm, on);
-  $("remindAppMsg").textContent = !r.ok ? "通知が許可されていません。iPhoneの「設定」→「通知」→「ツギハ？」で許可してください。"
-    : on ? `毎日 ${+hm.slice(0, 2)}:${hm.slice(2)} に通知します。` : "通知を止めました。";
+  const r = await window.tsugihaApp.remind(hm, on, noticeText());
+  const m = $("remindAppMsg");
+  m.classList.toggle("saved", !!r.ok);
+  m.innerHTML = !r.ok ? escHtml(t("通知が許可されていません。iPhoneの「設定」→「通知」→「ツギハ？」で許可してください。", "Notifications are off. Allow them in Settings → Notifications → Tsugiha?."))
+    : ico("check") + escHtml(on ? t(`保存しました。毎日 ${+hm.slice(0, 2)}:${hm.slice(2)} に通知します。`, `Saved. You'll get a notice every day at ${+hm.slice(0, 2)}:${hm.slice(2)}.`) : t("保存しました。通知を止めました。", "Saved. Notices are off."));
+  m.animate?.([{ transform: "scale(.96)", opacity: .4 }, { transform: "none", opacity: 1 }], 250);
   if (r.ok && on) markAdded2();
   track("reminder_add", { method: on ? "app" : "app_off", time: hm });
 }
@@ -2609,7 +2637,9 @@ function applyBgm() {
 }
 document.addEventListener("visibilitychange", applyBgm);
 // browsers start music only after a tap, so a saved "on" starts at the first tap of the visit
-document.addEventListener("pointerdown", function firstTap() { if (soundSet().bgm) applyBgm(); document.removeEventListener("pointerdown", firstTap); });
+// (kept on: after the iPhone share sheet the music can be paused without any page event, so a tap restarts it)
+document.addEventListener("pointerdown", () => { if (soundSet().bgm && (!bgmEl || bgmEl.paused)) applyBgm(); });
+addEventListener("focus", () => { if (soundSet().bgm && bgmEl && bgmEl.paused) applyBgm(); });
 $("setBgmRow").hidden = false;
 
 // ---- data transfer: every "ekiate-" item on this device packed into one code, and read back on another device ----
@@ -2759,6 +2789,7 @@ function inkFor(h) { try { const v = viewPrefs().ink; if (isSupporter() && v !==
 const appCall = (action, extra) => { try { window.tsugihaApp.store({ action, ...extra }); } catch {} };
 // replies from the app: supporter status, the product's price, the result of a purchase
 window.__tsugihaEvent = (name, d) => {
+  if (name === "shareDone") { setTimeout(applyBgm, 300); return; }
   d = d || {};
   if (name === "cloud" && d.json) cloudRestore(d.json);
   if (name === "nativeHeight") { $("adFill").style.height = (d.h || 0) + "px"; nativeSync(); }
@@ -3219,7 +3250,7 @@ boot();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129125853").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129131036").catch(() => {}));
 </script>
 </body>
 </html>
