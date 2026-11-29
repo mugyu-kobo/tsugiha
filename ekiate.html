@@ -865,6 +865,9 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
           <label><input type="radio" name="vBg" value="on"><span>表示する</span></label>
           <label><input type="radio" name="vBg" value="off"><span>表示しない</span></label></div>
           <small>電車の動きは、スマホの「視差効果を減らす」がオンのときは止まります。</small></fieldset>
+        <fieldset><legend>言語 / Language</legend><div class="seg">
+          <label><input type="radio" name="vLang" value="ja"><span>日本語</span></label>
+          <label><input type="radio" name="vLang" value="en"><span>English</span></label></div></fieldset>
         <fieldset id="skinSet" class="sup-only"><legend>色のテーマ <span class="sup-mark">応援パック</span></legend><div class="seg wrap4">
           <label><input type="radio" name="vSkin" value="std"><span><i class="skin-dot" style="background:#1f7a5c"></i> 若葉</span></label>
           <label><input type="radio" name="vSkin" value="ai"><span><i class="skin-dot" style="background:#2f5aa8"></i> 夜の駅</span></label>
@@ -1013,6 +1016,10 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
 </div>
 
 <script>
+// language: the player's choice, else English when the phone is not set to Japanese
+const LANG = (() => { try { const v = JSON.parse(localStorage.getItem("ekiate-view") || "{}").lang; if (v) return v; } catch {} return /^ja\b/i.test(navigator.language || "ja") ? "ja" : "en"; })();
+const EN = LANG === "en";
+const t = (ja, en) => EN ? en : ja;
 // Station data: built from 国土数値情報（鉄道データ） + readings from Wikidata, loaded from stations.json
 let S = [], LINES = [];
 // Where people come to play. Change this when the game moves to its own site.
@@ -1191,9 +1198,12 @@ function evaluate(g) {
 
 // ---- input ----
 const toHira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const roKey = s => s.ro || (s.ro = s.yomi ? romaji(s.yomi).replace(/[^a-z]/g, "") : "");
+const roQuery = q => q.toLowerCase().replace(/ō|ô/g, "o").replace(/ū|û/g, "u").replace(/ou/g, "o").replace(/oo/g, "o").replace(/uu/g, "u").replace(/[^a-z]/g, "");
 function matches(q) {
   q = toHira(q.trim()); if (!q) return [];
-  const used = new Set(guesses.map(g => g.name));
+  const used = new Set(guesses.map(g => g.name)), qr = /[a-z]/i.test(q) ? roQuery(q) : "";
+  if (qr.length >= 2) return S.filter(s => !used.has(s.name) && roKey(s).includes(qr)).sort((a, b) => roKey(b).startsWith(qr) - roKey(a).startsWith(qr) || a.rank - b.rank).slice(0, 8);
   return S.filter(s => !used.has(s.name) && (s.name.includes(q) || (s.yomi && s.yomi.includes(q)) || toHira(s.name).includes(q)))
           .sort((a, b) => (b.name.startsWith(q) || !!(b.yomi && b.yomi.startsWith(q))) - (a.name.startsWith(q) || !!(a.yomi && a.yomi.startsWith(q))) || a.rank - b.rank)
           .slice(0, 8);
@@ -1203,7 +1213,7 @@ function showSugg() {
   const list = matches($("guess").value), box = $("sugg");
   if (!list.length) { box.hidden = true; return; }
   active = Math.min(active, list.length - 1);
-  box.innerHTML = list.map((s, i) => `<button type="button" data-n="${s.name}" class="${i===active?"active":""}">${s.name}<small>${s.lines.slice(0, 2).join("・")}${s.lines.length > 2 ? " ほか" : ""}</small></button>`).join("");
+  box.innerHTML = list.map((s, i) => `<button type="button" data-n="${s.name}" class="${i===active?"active":""}">${EN ? `${stationEn(s.name)} ${s.name}` : s.name}<small>${s.lines.slice(0, 2).join("・")}${s.lines.length > 2 ? " ほか" : ""}</small></button>`).join("");
   box.hidden = false;
 }
 $("guess").addEventListener("input", () => { active = 0; showSugg(); $("msg").textContent = ""; keepGuessVisible(); });
@@ -1230,7 +1240,7 @@ $("sugg").addEventListener("click", e => { const b = e.target.closest("button");
 $("form").addEventListener("submit", e => {
   e.preventDefault();
   const v = $("guess").value.trim(); if (!v) return;
-  const byYomi = S.filter(s => s.yomi && s.yomi === toHira(v));
+  const byYomi = /[a-z]/i.test(v) ? S.filter(s => roKey(s) && roKey(s) === roQuery(v)) : S.filter(s => s.yomi && s.yomi === toHira(v));
   const exact = S.find(s => s.name === v) || (byYomi.length === 1 ? byYomi[0] : null);
   const list = matches(v);
   if (!exact && byYomi.length > 1 && $("sugg").hidden) { $("msg").textContent = `「${v}」と読む駅は${byYomi.length}つあります。候補から選んでください。`; showSugg(); return; }
@@ -1324,21 +1334,21 @@ function render(animateLast) {
   $("tierTag").textContent = TIERS[curTier()].label;
   const tier = curTier(), base = baseName(target), wrong = guesses.filter(g => g !== target).length;
   $("signName").textContent = done ? target.name : "？".repeat(base.length);
-  $("signYomi").textContent = done ? (target.yomi || target.lines.join("・")) : `${base.length}文字・${MAX}回以内に当てよう`;
+  $("signYomi").textContent = done ? (EN ? stationEn(target.name) : (target.yomi || target.lines.join("・"))) : t(`${base.length}文字・${MAX}回以内に当てよう`, `${base.length} characters · ${MAX} tries`);
   // neighbours on the sign band: easy shows both from the start, hard shows the better-known one and the other after 4 misses
   const nb = neighborPair(target);
   const famous = nb && nb.right && nb.right.rank < nb.left.rank ? "right" : "left";
   const showSide = side => { if (!nb || !nb[side]) return false; return done || tier === "easy" || side === famous || wrong >= 4 || opened.includes(1); };
-  $("bandL").textContent = nb && nb.left ? `← ${showSide("left") ? nb.left.name : "？？？"}` : "←";
-  $("bandR").textContent = nb && nb.right ? `${showSide("right") ? nb.right.name : "？？？"} →` : "→";
+  $("bandL").textContent = nb && nb.left ? `← ${showSide("left") ? nmT(nb.left.name) : "？？？"}` : "←";
+  $("bandR").textContent = nb && nb.right ? `${showSide("right") ? nmT(nb.right.name) : "？？？"} →` : "→";
   $("bandC").textContent = `${guesses.length} / ${MAX}`;
   // the question in words, so a new player knows what to find
   const qL = nb && nb.left && showSide("left") ? nb.left.name : null, qR = nb && nb.right && showSide("right") ? nb.right.name : null;
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   $("qText").hidden = done;
   $("qText").innerHTML = done ? "" : `<span class="q-chip">${mode === "practice" ? "練習" : mode === "archive" ? "過去問" : mode === "event" ? curEvent.ev.title : "今日の問題"}</span>`
-    + (qL && qR ? `<b>${esc(qL)}</b>と<b>${esc(qR)}</b>のあいだにある` : qL || qR ? `<b>${esc(qL || qR)}</b>のとなりにある` : "")
-    + `<b>${base.length}文字</b>の駅は？`;
+    + (EN ? `Which <b>${base.length}-character</b> station is ${qL && qR ? `between <b>${esc(stationEn(qL))}</b> and <b>${esc(stationEn(qR))}</b>` : qL || qR ? `next to <b>${esc(stationEn(qL || qR))}</b>` : "it"}?`
+      : (qL && qR ? `<b>${esc(qL)}</b>と<b>${esc(qR)}</b>のあいだにある` : qL || qR ? `<b>${esc(qL || qR)}</b>のとなりにある` : "") + `<b>${base.length}文字</b>の駅は？`);
 
   const hidden = nb && nb.left && nb.right && tier === "hard" ? nb[famous === "left" ? "right" : "left"] : null;
   const hints = [
@@ -1406,10 +1416,10 @@ function weekHtml() {
     return `<div class="${cls} ${x.today ? "t" : ""}"><b>${mark}</b><span>${"月火水木金土日"[recs.indexOf(x)]}</span></div>`;
   }).join("");
   const text = `ツギハ？ 今週のふりかえり ${label(days[0])}〜${label(days[6])}\n${recs.map((x, i) => "月火水木金土日"[i] + (x.r && x.r.done ? (x.r.won ? x.r.guesses.length : "✕") : "－")).join(" ")}\n${wins.length}/${played || 0}日正解${wins.length ? `・平均${avg.toFixed(1)}回` : ""}\n${GAME_URL}`;
-  return { html: `<section class="week" aria-label="今週のふりかえり"><h3><span>今週のふりかえり</span><span>${label(days[0])}〜${label(days[6])}</span></h3>
+  return { html: `<section class="week" aria-label="今週のふりかえり"><h3><span>${t("今週のふりかえり", "This week")}</span><span>${label(days[0])}〜${label(days[6])}</span></h3>
     <div class="week-days">${cells}</div>
-    <p>${played ? `今週は <b>${wins.length}日</b> 正解${wins.length ? `、平均 <b>${avg.toFixed(1)}回</b>` : ""}。${today.getDay() === 0 ? "今週もおつかれさまでした！" : ""}` : "今週はまだ記録がありません。"}</p>
-    <div class="actions"><button class="ghost" type="button" id="weekCopy">今週の結果をコピー</button></div></section>`, text };
+    <p>${EN ? (played ? `This week: <b>${wins.length}</b> solved${wins.length ? `, average <b>${avg.toFixed(1)}</b> tries` : ""}.` : "Nothing played this week yet.") : played ? `今週は <b>${wins.length}日</b> 正解${wins.length ? `、平均 <b>${avg.toFixed(1)}回</b>` : ""}。${today.getDay() === 0 ? "今週もおつかれさまでした！" : ""}` : "今週はまだ記録がありません。"}</p>
+    <div class="actions"><button class="ghost" type="button" id="weekCopy">${t("今週の結果をコピー", "Copy this week")}</button></div></section>`, text };
 }
 
 // open a hint before its turn; the result notes how many were opened
@@ -1424,6 +1434,11 @@ function openHint(i) {
 }
 const earlyHints = () => opened.length;
 function shareString(won) {
+  if (EN) {
+    const got = stampCount(), lines = guesses.map(g => { const r = evaluate(g); return "🟩".repeat(r.c) + "⬜".repeat(5 - r.c) + r.dir; });
+    const head = mode === "event" ? `Tsugiha? ${curEvent.ev.title} ${won ? guesses.length : "X"}/${MAX}` : mode === "practice" ? `Tsugiha? practice ${won ? guesses.length : "X"}/${MAX}` : `Tsugiha? No.${puzzleNo(puzzleDay)} ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}`;
+    return [head, ...lines, `📮 ${got} stamps`, "", GAME_URL].join("\n");
+  }
   const stars = TIERS[curTier()].label.split(" ")[0];
   const head = mode === "event" ? `ツギハ？ ${curEvent.ev.title} ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()} ${won ? guesses.length : "X"}/${MAX}` : mode !== "practice" ? `ツギハ？ No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""} ${stars} ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}` : `ツギハ？ 練習 ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}`;
   const lines = guesses.map(g => { const r = evaluate(g); return "🟩".repeat(r.c) + "⬜".repeat(5 - r.c) + r.dir + (r.shared.length && !r.hit ? "🚃" : ""); });
@@ -1501,7 +1516,8 @@ function renderVsBanner() {
   const today = puzzleNo(dayStart(new Date())), rec = playHistory()[todayKey(dayOfNo(v.no))];
   if (v.no > today || (rec && rec.done) || v.no < 1) { b.hidden = true; return; }
   const friend = v.tries ? `${v.tries}回で正解` : "6回で当てられず";
-  b.innerHTML = `<span class="vs-ic">VS</span><p>友だちが <b>No.${v.no}</b> を <b>${friend}</b>${v.hints ? `（ヒント${v.hints}）` : ""}。あなたも挑戦！</p>${v.no !== today ? `<button class="btn" type="button" id="vsPlay">No.${v.no}で対戦</button>` : ""}`;
+  b.innerHTML = EN ? `<span class="vs-ic">VS</span><p>A friend solved <b>No.${v.no}</b> ${v.tries ? `in <b>${v.tries}</b>` : "— or tried"}${v.hints ? ` (${v.hints} hints)` : ""}. Your turn!</p>${v.no !== today ? `<button class="btn" type="button" id="vsPlay">Play No.${v.no}</button>` : ""}`
+    : `<span class="vs-ic">VS</span><p>友だちが <b>No.${v.no}</b> を <b>${friend}</b>${v.hints ? `（ヒント${v.hints}）` : ""}。あなたも挑戦！</p>${v.no !== today ? `<button class="btn" type="button" id="vsPlay">No.${v.no}で対戦</button>` : ""}`;
   b.hidden = false;
   $("vsPlay")?.addEventListener("click", () => { store.set("ekiate-archive-unlocked", [...store.get("ekiate-archive-unlocked", []), todayKey(dayOfNo(v.no))]); startArchive(todayKey(dayOfNo(v.no))); });
 }
@@ -1509,14 +1525,14 @@ function renderVsResult(won) {
   const v = vsGet(), box = $("vsResult");
   if (!v || mode === "practice" || mode === "event" || v.no !== puzzleNo(puzzleDay)) { box.innerHTML = ""; return; }
   const me = won ? guesses.length : 7, them = v.tries || 7;
-  const res = me < them ? ["win", "あなたの勝ち！"] : me > them ? ["lose", "友だちの勝ち…"] : ["", "引き分け！"];
-  box.innerHTML = `<div class="vs-card"><div><small>あなた</small><b>${won ? guesses.length + "回" : "✕"}</b></div><span class="vs">VS</span><div><small>友だち</small><b>${v.tries ? v.tries + "回" : "✕"}</b></div><p class="res ${res[0]}">${res[1]}</p></div>`;
+  const res = me < them ? ["win", t("あなたの勝ち！", "You win!")] : me > them ? ["lose", t("友だちの勝ち…", "Your friend wins…")] : ["", t("引き分け！", "It's a tie!")];
+  box.innerHTML = `<div class="vs-card"><div><small>${t("あなた", "You")}</small><b>${won ? guesses.length : "✕"}</b></div><span class="vs">VS</span><div><small>${t("友だち", "Friend")}</small><b>${v.tries || "✕"}</b></div><p class="res ${res[0]}">${res[1]}</p></div>`;
   if (!v.shown) { v.shown = true; store.set("ekiate-vs", v); track("vs_result", { result: res[0] || "draw" }); }
 }
 function vsLink(won) { return `${GAME_URL}?vs=${puzzleNo(puzzleDay)}.${won ? guesses.length : 0}.${Math.min(9, earlyHints())}`; }
 $("vsBtn").addEventListener("click", async () => {
   const won = guesses.includes(target), url = vsLink(won);
-  const text = `ツギハ？ No.${puzzleNo(puzzleDay)} で対戦しよう！ ${won ? `わたしは${guesses.length}回で正解。` : "わたしは当てられなかった…"}あなたは何回で当てられる？`;
+  const text = EN ? `Tsugiha? No.${puzzleNo(puzzleDay)} — ${won ? `I got it in ${guesses.length}.` : "I couldn't get it…"} Can you beat me?` : `ツギハ？ No.${puzzleNo(puzzleDay)} で対戦しよう！ ${won ? `わたしは${guesses.length}回で正解。` : "わたしは当てられなかった…"}あなたは何回で当てられる？`;
   track("share", { method: "vs_link" });
   try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch { return; }
   try { await navigator.clipboard.writeText(text + "\n" + url); $("vsBtn").textContent = "リンクをコピーしました"; setTimeout(() => $("vsBtn").textContent = "友だちと対戦", 1800); } catch {}
@@ -1583,10 +1599,10 @@ function renderGuide() {
   const t = target, pick = GUIDE[t.name];
   $("guideSum").textContent = `${t.name}駅ガイド・みんなのおすすめ`;
   let h = `<h3>${t.name}駅ガイド</h3><dl class="facts">
-    <dt>読み</dt><dd>${t.yomi}</dd>
-    <dt>乗降客数</dt><dd>首都圏 <span class="num">${t.rank}</span> 位 / <span class="num">${S.length.toLocaleString()}</span> 駅</dd>
-    <dt>路線</dt><dd>${t.lines.join("・")}（${t.lines.length}路線）</dd>
-    <dt>鉄道会社</dt><dd>${t.ops.join("・")}</dd>
+    <dt>読み</dt><dd>${EN ? `${stationEn(t.name)} (${t.yomi})` : t.yomi}</dd>
+    <dt>乗降客数</dt><dd>${EN ? `#<span class="num">${t.rank}</span> of <span class="num">${S.length.toLocaleString()}</span> in the Tokyo area` : `首都圏 <span class="num">${t.rank}</span> 位 / <span class="num">${S.length.toLocaleString()}</span> 駅`}</dd>
+    <dt>路線</dt><dd>${EN ? t.lines.map(lineEn).join(" · ") : `${t.lines.join("・")}（${t.lines.length}路線）`}</dd>
+    <dt>鉄道会社</dt><dd>${EN ? t.ops.map(opEn).join(" · ") : t.ops.join("・")}</dd>
   </dl>`;
   h += pick
     ? `<div class="pick"><span class="kind">おすすめ・${pick.kind}</span><b>${pick.name}</b><p>${pick.text}</p><small>${GUIDE_DATE}の情報です。お出かけ前に最新の情報を確認してください。</small></div>`
@@ -1834,7 +1850,8 @@ function renderStampGet(won) {
   const prog = lineProgress().filter(e => target.lines.includes(e.line) && e.total >= 3);
   const complete = prog.filter(e => e.have === e.total);
   const next = prog.filter(e => e.have < e.total).sort((a, b) => (a.total - a.have) - (b.total - b.have))[0];
-  const head = fresh && justStamped.isNew ? `スタンプをゲット！ これで <b>${n}</b> / ${ANSWERS().length}駅です。`
+  const head = EN ? (fresh && justStamped.isNew ? `New stamp! You have <b>${n}</b> / ${ANSWERS().length} stations.` : `Already in your stamp book (${n} / ${ANSWERS().length}).`)
+    : fresh && justStamped.isNew ? `スタンプをゲット！ これで <b>${n}</b> / ${ANSWERS().length}駅です。`
     : me && me.count > 1 ? `${me.count}回目のスタンプです。（${n} / ${ANSWERS().length}駅）` : `スタンプ帳に記録済みです。（${n} / ${ANSWERS().length}駅）`;
   // rewards for this very stamp: a line just completed, or a new title
   const isNew = fresh && justStamped.isNew, newLines = isNew ? complete : [], cnt = stampCount();
@@ -1874,7 +1891,8 @@ function openBook() {
     + `<div class="badge-grid">${lines.map(e => badgeHtml(e)).join("")}</div>`;
   const list = names.sort((a, b) => (got[b].first || "").localeCompare(got[a].first || ""));
   h += `<h3>集めたスタンプ</h3>` + (list.length ? `<div class="stamp-grid">${list.map(n => stampHtml(n, got[n].first, got[n].gold ? "gold" : got[n].ev ? "ev-" + got[n].ev : "")).join("")}</div>` : `<p class="note">まだスタンプはありません。駅を当てると、ここにスタンプが集まります。</p>`);
-  h += `<p class="note">スタンプは、この端末のブラウザの中だけに保存されます。機種変更の前や、しばらく遊ばないときは<button class="linkish" type="button" id="bookMove">引き継ぎコード</button>を保存しておきましょう。</p>`;
+  h += EN ? `<p class="note">Stamps are saved only on this device. Before changing phones, save a <button class="linkish" type="button" id="bookMove">transfer code</button>.</p>`
+    : `<p class="note">スタンプは、この端末のブラウザの中だけに保存されます。機種変更の前や、しばらく遊ばないときは<button class="linkish" type="button" id="bookMove">引き継ぎコード</button>を保存しておきましょう。</p>`;
   $("bookBody").innerHTML = h;
   calMonth = null; renderCal();
   $("bookMove").addEventListener("click", () => { closeDlg("bookDlg"); openMove(); });
@@ -1902,7 +1920,7 @@ function renderCal() {
   }
   const minMonth = new Date(EPOCH.getFullYear(), EPOCH.getMonth(), 1), maxMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   $("calBox").innerHTML = `<div class="cal-head"><button type="button" id="calPrev" aria-label="前の月" ${+calMonth <= +minMonth ? "disabled" : ""}>‹</button><h3>${y}年${m + 1}月のスタンプ</h3><button type="button" id="calNext" aria-label="次の月" ${+calMonth >= +maxMonth ? "disabled" : ""}>›</button></div>
-    <div class="cal">${cells}</div><p class="cal-sum">${played ? `この月は <b>${won}日</b> 正解（${played}日プレイ）` : "この月はまだ記録がありません。"} ★は期間限定の問題をクリアした日です。</p>`;
+    <div class="cal">${cells}</div><p class="cal-sum">${EN ? (played ? `Solved <b>${won}</b> of ${played} days this month.` : "No records this month yet.") + " ★ = a limited-time puzzle solved." : (played ? `この月は <b>${won}日</b> 正解（${played}日プレイ）` : "この月はまだ記録がありません。") + " ★は期間限定の問題をクリアした日です。"}</p>`;
   $("calPrev").addEventListener("click", () => { calMonth = new Date(y, m - 1, 1); renderCal(); });
   $("calNext").addEventListener("click", () => { calMonth = new Date(y, m + 1, 1); renderCal(); });
 }
@@ -1931,7 +1949,7 @@ function makeBonus() {
     }
     if (wrong.length === 3) {
       const opts = mix([right, ...wrong]);
-      qs.push({ q: `${t.name}駅の隣の駅はどれ？`, opts: opts.map(o => o.name), ans: opts.indexOf(right), why: `正解は${right.name}。${t.name}駅の隣には${nbs.map(n => n.name).join("・")}があります。` });
+      qs.push({ q: `${t.name}駅の隣の駅はどれ？`, opts: opts.map(o => o.name), ans: opts.indexOf(right), why: EN ? `It's ${stationEn(right.name)}. ${stationEn(t.name)} is next to ${nbs.map(n => stationEn(n.name)).join(", ")}.` : `正解は${right.name}。${t.name}駅の隣には${nbs.map(n => n.name).join("・")}があります。` });
     }
   }
   // 2. which line runs through it
@@ -1939,13 +1957,13 @@ function makeBonus() {
   const others = [...new Set(near.slice(0, 60).flatMap(x => x.s.lines))].filter(l => !mine.has(l));
   if (others.length >= 3) {
     const opts = mix([right2, ...mix(others).slice(0, 3)]);
-    qs.push({ q: `${t.name}駅を通る路線はどれ？`, opts, ans: opts.indexOf(right2), why: `正解は${right2}。${t.name}駅には${t.lines.join("・")}が通っています。` });
+    qs.push({ q: `${t.name}駅を通る路線はどれ？`, opts, ans: opts.indexOf(right2), why: EN ? `It's the ${lineEn(right2)}. ${stationEn(t.name)} is on ${t.lines.map(lineEn).join(", ")}.` : `正解は${right2}。${t.name}駅には${t.lines.join("・")}が通っています。` });
   }
   // 3. which has more passengers
   const rivals = S.filter(s => s !== t && Math.abs(s.rank - t.rank) >= 5 && Math.abs(s.rank - t.rank) <= 60);
   if (rivals.length) {
     const o = pick(rivals), opts = mix([t, o]), more = t.rank < o.rank ? t : o;
-    qs.push({ q: "1日の乗降客数が多いのはどっち？", opts: opts.map(x => x.name), ans: opts.indexOf(more), why: `正解は${more.name}。${t.name}は首都圏${t.rank}位、${o.name}は${o.rank}位です。` });
+    qs.push({ q: "1日の乗降客数が多いのはどっち？", opts: opts.map(x => x.name), ans: opts.indexOf(more), why: EN ? `It's ${stationEn(more.name)}. ${stationEn(t.name)} ranks #${t.rank}, ${stationEn(o.name)} #${o.rank}.` : `正解は${more.name}。${t.name}は首都圏${t.rank}位、${o.name}は${o.rank}位です。` });
   }
   bonus = { for: t.name, qs, picks: [] };
   if (mode === "daily") { const saved = store.get("ekiate-bonus", null); if (saved && saved.key === todayKey() && saved.for === t.name) bonus.picks = saved.picks; }
@@ -2004,7 +2022,8 @@ function openArchive() {
     else if (!archOpen(key, d)) st = `<span class="st lock">${IN_APP ? `${ico("game")} 動画で遊ぶ` : "アプリで遊べます"}</span>`;
     return `<button type="button" data-key="${key}" ${archOpen(key, d) || IN_APP ? "" : "disabled"}><span class="no">No.${puzzleNo(d)}</span><span class="d">${d.getMonth() + 1}/${d.getDate()}（${wd[d.getDay()]}）<small>${stars}</small></span>${st}</button>`;
   }).join("") : `<p class="note">過去問はまだありません。</p>`;
-  $("archFree").innerHTML = isSupporter() ? "応援パックで、すべての過去問を遊べます。"
+  $("archFree").innerHTML = EN ? (isSupporter() ? "Your supporter pack opens every past puzzle." : `<b>The last ${ARCH_FREE_DAYS} days are free.</b> Older days open ${IN_APP ? "with a short video (only if you want) or the supporter pack." : "in the app, with a video or the supporter pack."}`)
+    : isSupporter() ? "応援パックで、すべての過去問を遊べます。"
     : `<b>直近${ARCH_FREE_DAYS}日分は無料</b>で遊べます。それより前の日は、${IN_APP ? "動画を1本見る（見たい人だけ）か、応援パックで遊べます。" : "アプリ版で、動画を見るか応援パックで遊べます。"}`;
   $("archList").querySelectorAll("button").forEach(b => b.addEventListener("click", async () => {
     const key = b.dataset.key, [y, m, dd] = key.split("-").map(Number), d = new Date(y, m - 1, dd);
@@ -2107,13 +2126,13 @@ function renderNan() {
     const mark = answered && (right || mine) ? `<span class="m">${markSvg(right ? "hit" : "miss")}</span>` : "";
     return `<button type="button" class="mini-opt ${answered ? (right ? "right" : mine ? "wrong" : "dim") : ""}" data-k="${k}" ${answered ? "disabled" : ""}><b style="font-size:1rem">${escHtml(o)}</b>${mark}</button>`;
   }).join("")}</div>`;
-  if (answered) h += `<p class="mini-why" role="status">${n.picks[i] === q.ans ? "正解！" : "残念…"} ${escHtml(q.st.name.replace(/（.*）$/, ""))}は「${escHtml(q.st.yomi)}」と読みます。</p>`;
+  if (answered) h += `<p class="mini-why" role="status">${EN ? `${n.picks[i] === q.ans ? "Correct!" : "Not quite…"} ${escHtml(q.st.name.replace(/（.*）$/, ""))} is read “${escHtml(cap(romaji(q.st.yomi)))}”.` : `${n.picks[i] === q.ans ? "正解！" : "残念…"} ${escHtml(q.st.name.replace(/（.*）$/, ""))}は「${escHtml(q.st.yomi)}」と読みます。`}</p>`;
   if (answered && i < 4) h += `<div class="actions"><button class="btn" type="button" id="nanNext">次の問題</button></div>`;
   if (done && i === 4) {
     h += `<div class="mini-over"><p><b>5問中${score}問正解！</b>${score === 5 ? " 全問正解の難読マスターです。" + (n.ticket ? "ごほうびに、おやすみ券を1枚もらいました。" : "") : ""}</p>
       <div class="share-text">${escHtml(nanShareText())}</div>
       <div class="actions"><button class="btn" type="button" id="nanCopy">結果をコピー</button><a class="btn link" href="https://x.com/intent/post?text=${encodeURIComponent(nanShareText())}" target="_blank" rel="noopener">Xでポスト</a></div>
-      <p class="note">${n.past ? "過去の問題は、おやすみ券の対象外です。" : "明日も新しい5問が出ます。土曜と日曜は、全問正解するとおやすみ券が1枚もらえます（最大2枚）。"}</p></div>`;
+      <p class="note">${n.past ? t("過去の問題は、おやすみ券の対象外です。", "Past rounds don't give rest tickets.") : t("明日も新しい5問が出ます。土曜と日曜は、全問正解するとおやすみ券が1枚もらえます（最大2枚）。", "5 new ones tomorrow. On weekends, all 5 right earns a rest ticket (max 2).")}</p></div>`;
   }
   h += `<div class="actions">${n.past ? `<button class="ghost" type="button" id="nanToday">今日の問題に戻る</button>` : ""}<button class="ghost" type="button" id="nanPastBtn">過去の難読駅で遊ぶ</button></div>`;
   box.innerHTML = h;
@@ -2184,7 +2203,7 @@ function hlQuestion(keep) {
   const a = keep || rndOf(pool);
   const close = pool.filter(s => s !== a && Math.abs(s.rank - a.rank) >= gap && Math.abs(s.rank - a.rank) <= gap * 3 + 30);
   const b = rndOf(close.length ? close : pool.filter(s => s !== a));
-  return { opts: [a, b], ans: a.rank < b.rank ? 0 : 1, why: `${a.name}は首都圏${a.rank}位、${b.name}は${b.rank}位です。` };
+  return { opts: [a, b], ans: a.rank < b.rank ? 0 : 1, why: EN ? `${stationEn(a.name)} ranks #${a.rank}, ${stationEn(b.name)} #${b.rank} in the Tokyo area.` : `${a.name}は首都圏${a.rank}位、${b.name}は${b.rank}位です。` };
 }
 function oddQuestion() {
   const pool = S.filter(s => s.rank <= Math.min(900, 200 + mini.streak * 60));
@@ -2199,7 +2218,7 @@ function oddQuestion() {
       .find(s => !s.lines.some(l => three.filter(t => t.lines.includes(l)).length >= 2));
     if (!odd) continue;
     const opts = mixR([...three, odd]);
-    return { opts, ans: opts.indexOf(odd), why: `仲間はずれは${odd.name}。ほかの3駅は${line}の駅です。` };
+    return { opts, ans: opts.indexOf(odd), why: EN ? `${stationEn(odd.name)} is the odd one. The other three are on the ${lineEn(line)}.` : `仲間はずれは${odd.name}。ほかの3駅は${line}の駅です。` };
   }
   return null;
 }
@@ -2264,16 +2283,16 @@ function renderMini() {
   h += `<div class="mini-opts">${q.opts.map((s, k) => {
     const right = k === q.ans, mine = k === mini.picked;
     const lines = mini.g === "hl" || answered ? `<small>${escHtml(s.lines.slice(0, 2).join("・"))}${s.lines.length > 2 ? " ほか" : ""}</small>` : "";
-    const rank = mini.g !== "hl" ? "" : (k === 0 || answered) ? `<span class="rk">首都圏 <b>${s.rank}</b> 位</span>` : `<span class="rk">首都圏 <b>？</b> 位</span>`;
+    const rank = mini.g !== "hl" ? "" : (k === 0 || answered) ? (EN ? `<span class="rk">Rank <b>#${s.rank}</b></span>` : `<span class="rk">首都圏 <b>${s.rank}</b> 位</span>`) : (EN ? `<span class="rk">Rank <b>#?</b></span>` : `<span class="rk">首都圏 <b>？</b> 位</span>`);
     const mark = answered && (right || mine) ? `<span class="m">${markSvg(right ? "hit" : "miss")}</span>` : "";
     return `<button type="button" class="mini-opt ${answered ? (right ? "right" : mine ? "wrong" : "dim") : ""}" data-k="${k}" ${answered ? "disabled" : ""}><b>${escHtml(s.name)}</b>${lines}${rank}${mark}</button>`;
   }).join("")}${mini.flash ? `<div class="judge ${mini.flash} show" aria-hidden="true">${markSvg(mini.flash)}<span>${mini.flash === "hit" ? "正解" : "はずれ"}</span></div>` : ""}</div>`;
   mini.flash = null;
-  if (answered) h += `<p class="mini-why" role="status">${over ? "残念…" : "正解！"} ${escHtml(q.why)}</p>`;
+  if (answered) h += `<p class="mini-why" role="status">${over ? t("残念…", "Not quite…") : t("正解！", "Correct!")} ${escHtml(q.why)}</p>`;
   if (answered && !over) h += `<div class="actions"><button class="btn" type="button" id="miniNext">次の問題</button></div>`;
   if (over) {
     const best = mini.streak > mini.startBest;
-    h += `<div class="mini-over"><p><b>${mini.streak}連続</b>で終了！${best ? " 自己ベスト更新です。" : ""}</p>
+    h += `<div class="mini-over"><p>${EN ? `Game over at <b>${mini.streak} in a row</b>!${best ? " New best!" : ""}` : `<b>${mini.streak}連続</b>で終了！${best ? " 自己ベスト更新です。" : ""}`}</p>
       <div class="share-text">${escHtml(miniShareText())}</div>
       ${IN_APP && !mini.continued ? `<div class="actions"><button class="btn reward-btn" type="button" id="miniCont">${isSupporter() ? "1回だけつづける（応援パック）" : ico("game") + "動画を見て1回だけつづける"}</button></div><p class="note" id="miniContMsg">${isSupporter() ? "" : "見たい人だけどうぞ。最後まで見ると、連続記録のままつづけられます。"}</p>` : ""}
       <div class="actions"><button class="btn" type="button" id="miniCopy">結果をコピー</button><a class="btn link" id="miniX" href="https://x.com/intent/post?text=${encodeURIComponent(miniShareText())}" target="_blank" rel="noopener">Xでポスト</a><button class="ghost" type="button" id="miniAgain">もう一度</button></div></div>`;
@@ -2591,11 +2610,12 @@ const syncBgMotion = () => { try { lessMotion.matches || document.hidden ? bgMap
 syncBgMotion(); lessMotion.addEventListener?.("change", syncBgMotion); document.addEventListener("visibilitychange", syncBgMotion);
 $("viewBtn").addEventListener("click", () => {
   const v = viewPrefs();
-  for (const [name, val] of [["vTheme", v.theme], ["vSize", v.size], ["vBg", v.bg], ["vInk", v.ink ?? "auto"], ["vSkin", v.skin ?? "std"], ["vFrame", v.frame ?? "auto"]]) document.querySelector(`input[name=${name}][value="${val}"]`).checked = true;
+  for (const [name, val] of [["vTheme", v.theme], ["vSize", v.size], ["vBg", v.bg], ["vInk", v.ink ?? "auto"], ["vSkin", v.skin ?? "std"], ["vFrame", v.frame ?? "auto"], ["vLang", LANG]]) document.querySelector(`input[name=${name}][value="${val}"]`).checked = true;
   updateSupport();
   openDlg("viewDlg"); track("open_view");
 });
 $("viewSet").addEventListener("change", e => {
+  if (e.target.name === "vLang") { store.set(VIEW_KEY, { ...viewPrefs(), lang: e.target.value }); track("view_set", { lang: e.target.value }); location.reload(); return; }
   const key = { vTheme: "theme", vSize: "size", vBg: "bg", vInk: "ink", vSkin: "skin", vFrame: "frame" }[e.target.name]; if (!key) return;
   store.set(VIEW_KEY, { ...viewPrefs(), [key]: e.target.value }); applyView(); track("view_set", { [key]: e.target.value });
   if (key === "ink" || key === "frame") render();
@@ -2836,6 +2856,197 @@ async function boot() {
     $("signYomi").textContent = "駅データを読み込めませんでした。ページを再読み込みしてください。";
   }
 }
+// ---- English: screen text from a dictionary, station names in romaji, lines and companies in English ----
+// The page is written in Japanese; in English mode every text node is translated as it appears.
+const KANA_RO = Object.fromEntries("あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto なna にni ぬnu ねne のno はha ひhi ふfu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo らra りri るru れre ろro わwa をo んn がga ぎgi ぐgu げge ごgo ざza じji ずzu ぜze ぞzo だda ぢji づzu でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo ゔvu ぁa ぃi ぅu ぇe ぉo ゎwa".split(" ").map(x => [x[0], x.slice(1)]));
+function romaji(kana) {
+  const s = String(kana).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  let out = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], next = s[i + 1];
+    if (c === "っ") { const r = KANA_RO[next] || ""; out += r.startsWith("ch") ? "t" : r[0] || ""; continue; }
+    if ("ゃゅょ".includes(c)) {
+      const v = { "ゃ": "a", "ゅ": "u", "ょ": "o" }[c];
+      if (/(sh|ch|j)i$/.test(out)) out = out.slice(0, -1) + v; else if (out.endsWith("i")) out = out.slice(0, -1) + "y" + v; else out += "y" + v;
+      continue;
+    }
+    if (c === "ー") continue;
+    if (c === "・" || c === " ") { out += " "; continue; }
+    out += KANA_RO[c] ?? c;
+  }
+  return out.replace(/ou/g, "o").replace(/oo/g, "o").replace(/uu/g, "u");
+}
+const cap = w => w.replace(/(^|[\s(-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+const LINE_EN = {
+  "いすみ線": "Isumi Line", "ゆりかもめ": "Yurikamome", "京成千原線": "Keisei Chihara Line", "京成千葉線": "Keisei Chiba Line", "成田スカイアクセス線": "Narita Sky Access", "京成押上線": "Keisei Oshiage Line", "京成本線": "Keisei Main Line", "京成松戸線": "Keisei Matsudo Line", "京成金町線": "Keisei Kanamachi Line",
+  "京急久里浜線": "Keikyu Kurihama Line", "京急大師線": "Keikyu Daishi Line", "京急本線": "Keikyu Main Line", "京急空港線": "Keikyu Airport Line", "京急逗子線": "Keikyu Zushi Line",
+  "井の頭線": "Inokashira Line", "京王線": "Keio Line", "京王動物園線": "Keio Dobutsuen Line", "京王相模原線": "Keio Sagamihara Line", "京王競馬場線": "Keio Keibajo Line", "京王高尾線": "Keio Takao Line",
+  "大雄山線": "Daiyuzan Line", "北総線": "Hokuso Line", "千葉都市モノレール": "Chiba Monorail", "ニューシャトル": "New Shuttle", "埼玉高速鉄道線": "Saitama Railway", "多摩都市モノレール線": "Tama Monorail", "小湊鐵道線": "Kominato Line",
+  "小田急多摩線": "Odakyu Tama Line", "小田急線": "Odakyu Line", "小田急江ノ島線": "Odakyu Enoshima Line", "ユーカリが丘線": "Yukarigaoka Line", "東京モノレール": "Tokyo Monorail",
+  "丸ノ内線": "Marunouchi Line", "副都心線": "Fukutoshin Line", "千代田線": "Chiyoda Line", "半蔵門線": "Hanzomon Line", "南北線": "Namboku Line", "日比谷線": "Hibiya Line", "有楽町線": "Yurakucho Line", "東西線": "Tozai Line", "銀座線": "Ginza Line",
+  "りんかい線": "Rinkai Line", "三田線": "Mita Line", "大江戸線": "Oedo Line", "都営新宿線": "Toei Shinjuku Line", "日暮里・舎人ライナー": "Nippori-Toneri Liner", "浅草線": "Asakusa Line", "荒川線": "Arakawa Line",
+  "こどもの国線": "Kodomonokuni Line", "世田谷線": "Setagaya Line", "大井町線": "Oimachi Line", "東急多摩川線": "Tokyu Tamagawa Line", "東急新横浜線": "Tokyu Shin-Yokohama Line", "東横線": "Toyoko Line", "池上線": "Ikegami Line", "田園都市線": "Den-en-toshi Line", "目黒線": "Meguro Line",
+  "JR中央線": "JR Chuo Line", "JR久留里線": "JR Kururi Line", "JR五日市線": "JR Itsukaichi Line", "JR京葉線": "JR Keiyo Line", "JR八高線": "JR Hachiko Line", "JR内房線": "JR Uchibo Line", "JR南武線": "JR Nambu Line", "JR外房線": "JR Sotobo Line", "JR山手線": "JR Yamanote Line", "JR川越線": "JR Kawagoe Line", "JR常磐線": "JR Joban Line", "JR成田線": "JR Narita Line", "JR東北線": "JR Tohoku Line", "JR東海道線": "JR Tokaido Line", "JR根岸線": "JR Negishi Line", "JR横浜線": "JR Yokohama Line", "JR横須賀線": "JR Yokosuka Line", "JR武蔵野線": "JR Musashino Line", "JR相模線": "JR Sagami Line", "JR総武線": "JR Sobu Line", "JR赤羽線": "JR Akabane Line", "JR青梅線": "JR Ome Line", "JR高崎線": "JR Takasaki Line", "JR鶴見線": "JR Tsurumi Line",
+  "東武大師線": "Tobu Daishi Line", "東武アーバンパークライン": "Tobu Urban Park Line", "東武スカイツリーライン": "Tobu Skytree Line", "東武亀戸線": "Tobu Kameido Line", "東武日光線": "Tobu Nikko Line", "東武東上線": "Tobu Tojo Line", "東武越生線": "Tobu Ogose Line",
+  "御殿場線": "Gotemba Line", "東葉高速線": "Toyo Rapid Line", "金沢シーサイドライン": "Kanazawa Seaside Line", "グリーンライン": "Green Line", "ブルーライン": "Blue Line", "みなとみらい線": "Minatomirai Line", "江ノ島電鉄線": "Enoden", "流鉄流山線": "Ryutetsu Nagareyama Line", "湘南モノレール": "Shonan Monorail",
+  "相鉄いずみ野線": "Sotetsu Izumino Line", "相鉄新横浜線": "Sotetsu Shin-Yokohama Line", "相鉄本線": "Sotetsu Main Line", "秩父本線": "Chichibu Main Line", "ディズニーリゾートライン": "Disney Resort Line",
+  "西武多摩川線": "Seibu Tamagawa Line", "西武新宿線": "Seibu Shinjuku Line", "西武国分寺線": "Seibu Kokubunji Line", "西武多摩湖線": "Seibu Tamako Line", "西武山口線": "Seibu Yamaguchi Line", "西武拝島線": "Seibu Haijima Line", "西武有楽町線": "Seibu Yurakucho Line", "西武池袋線": "Seibu Ikebukuro Line", "西武狭山線": "Seibu Sayama Line", "西武秩父線": "Seibu Chichibu Line", "西武西武園線": "Seibu Seibuen Line", "西武豊島線": "Seibu Toshima Line",
+  "常総線": "Joso Line", "竜ヶ崎線": "Ryugasaki Line", "つくばエクスプレス": "Tsukuba Express", "山手線": "Yamanote Line",
+};
+const OPS_EN = { "JR": "JR", "メトロ": "Tokyo Metro", "都営": "Toei", "東武鉄道": "Tobu", "東急電鉄": "Tokyu", "西武鉄道": "Seibu", "京成電鉄": "Keisei", "小田急電鉄": "Odakyu", "京浜急行電鉄": "Keikyu", "京王電鉄": "Keio", "横浜市営": "Yokohama Municipal", "相模鉄道": "Sotetsu", "つくばエクスプレス": "Tsukuba Express", "多摩都市モノレール": "Tama Monorail", "関東鉄道": "Kanto Railway", "千葉都市モノレール": "Chiba Monorail", "小湊鐵道": "Kominato Railway", "ゆりかもめ": "Yurikamome", "北総鉄道": "Hokuso Railway", "江ノ島電鉄": "Enoden", "横浜シーサイドライン": "Yokohama Seaside Line", "埼玉新都市交通": "Saitama New Urban Transit", "伊豆箱根鉄道": "Izuhakone Railway", "東京モノレール": "Tokyo Monorail", "東葉高速鉄道": "Toyo Rapid Railway", "いすみ鉄道": "Isumi Railway", "埼玉高速鉄道": "Saitama Railway", "りんかい線": "Rinkai Line", "湘南モノレール": "Shonan Monorail", "流鉄": "Ryutetsu", "山万": "Yamaman", "横浜高速鉄道": "Yokohama Minatomirai Railway", "JR東海": "JR Central", "秩父鉄道": "Chichibu Railway", "舞浜リゾートライン": "Maihama Resort Line" };
+const TITLE_EN = { "はじめての乗客": "First-time Rider", "駅めぐりビギナー": "Station Hopper", "駅めぐり見習い": "Station Apprentice", "駅員": "Station Staff", "駅長": "Stationmaster", "鉄道博士": "Rail Scholar", "路線マスター": "Line Master", "首都圏マスター": "Tokyo Area Master" };
+const lineEn = l => LINE_EN[l] || l;
+const opEn = o => OPS_EN[o] || o;
+// station name → romaji ("新宿" → "Shinjuku"); the part in （ ） is a line name
+const STN_EN = new Map();
+function stationEn(name) {
+  if (STN_EN.has(name)) return STN_EN.get(name);
+  const st = S.find(s => s.name === name), m = name.match(/（(.+)）$/);
+  const en = st && st.yomi ? cap(romaji(st.yomi)) + (m ? ` (${lineEn(m[1])})` : "") : name;
+  STN_EN.set(name, en);
+  return en;
+}
+const nmT = name => EN ? stationEn(name) : name;   // a station name for the screen
+
+const DICT = {
+  "ツギハ？": "Tsugiha?", "スタンプ帳": "Stamps", "メニュー": "Menu", "今日の駅": "Today", "ミニゲーム": "Mini games", "遊ぶものをえらぶ": "Choose what to play",
+  "毎日": "Daily", "難読駅スペシャル": "Tricky Readings", "読めそうで読めない駅名、毎日5問": "5 hard-to-read station names a day", "土日は全問正解でおやすみ券がもらえます": "Weekends: all 5 right earns a rest ticket",
+  "期間限定": "Limited", "決定": "Go", "駅名を入力（かなでもOK）": "Type a station name (romaji OK)", "駅名": "Station name", "これまでの推測": "Your guesses",
+  "ヒントを1つ開く": "Open a hint", "正解": "Correct", "おしい": "Close", "はずれ": "Miss", "方角": "Direction", "距離": "distance",
+  "画像でシェア": "Share image", "結果をコピー": "Copy result", "Xでポスト": "Post on X", "友だちと対戦": "Challenge a friend", "コピーしました": "Copied", "リンクをコピーしました": "Link copied",
+  "ボーナス問題": "Bonus quiz", "次の問題": "Next question", "地図で答え合わせ": "See it on the map", "駅ガイド・みんなのおすすめ": "Station guide",
+  "練習でもう1問": "Practice another", "次の練習問題": "Next practice", "今日の問題に戻る": "Back to today's puzzle", "路線をえらんで練習": "Practice by line",
+  "次の問題まで": "Next puzzle in", "明日も忘れないように、毎日のお知らせを設定しませんか？": "Want a daily reminder so you don't miss tomorrow?", "設定する": "Set up", "広告": "Ad",
+  "プレイ": "Played", "勝率": "Win %", "連続": "Streak", "最高連続": "Max streak", "正解までの回数": "Guesses to solve",
+  "毎日のお知らせ": "Daily reminder", "データの引き継ぎ": "Transfer data", "ご意見・不具合を送る": "Send feedback", "利用規約・投稿ルール・プライバシー": "Terms & privacy (Japanese)",
+  "閉じる": "Close", "はじめる": "Start", "ツギハ？の遊び方": "How to play", "遊び方": "How to play", "ルールとヒントの説明": "Rules and hints", "過去問": "Past puzzles", "見逃した日の問題": "Days you missed",
+  "好きな路線の駅だけで遊ぶ": "Only stations of one line", "ハイ＆ロー・仲間はずれ・難読駅": "High & low, odd one out, readings", "ツギハ？を応援する": "Support Tsugiha?", "広告なしの応援パック": "Ad-free supporter pack", "投げ銭・広告について": "Tips & ads", "応援ありがとうございます！": "Thank you for your support!",
+  "見た目": "Look", "明るさ・文字の大きさ・背景": "Theme, text size, background", "音と振動": "Sound & vibration", "効果音・振動・BGM": "Sounds, vibration, music", "カレンダーに通知を入れる": "Add to your calendar", "決まった時間にアプリから通知": "A notification at your time",
+  "別のスマホに記録を移す": "Move your record to another phone", "感想・ほしい機能・おかしな所": "Ideas, requests, bugs", "利用規約・プライバシー": "Terms & privacy", "投稿ルールも": "Japanese only",
+  "画面の明るさ": "Brightness", "自動": "Auto", "明るい": "Light", "暗い": "Dark", "「自動」はスマホの設定（ライト／ダーク）に合わせます。": "Auto follows your phone's light/dark setting.",
+  "文字の大きさ": "Text size", "ふつう": "Normal", "大きめ": "Large", "背景の路線図": "Route map background", "表示する": "Show", "表示しない": "Hide",
+  "電車の動きは、スマホの「視差効果を減らす」がオンのときは止まります。": "The little trains stop when your phone's Reduce Motion is on.",
+  "色のテーマ": "Color theme", "若葉": "Leaf", "夜の駅": "Night", "桜": "Sakura", "夕焼け": "Sunset", "スタンプの形": "Stamp shape", "おまかせ": "Mixed", "まる": "Round", "しかく": "Square", "八角": "Octagon",
+  "スタンプのインク": "Stamp ink", "朱": "Red", "藍": "Indigo", "緑": "Green", "紫": "Purple", "応援パック": "Supporter pack", "言語": "Language",
+  "効果音": "Sound effects", "振動": "Vibration", "試しに鳴らす": "Test", "正解・はずれ・スタンプのときに鳴ります。iPhoneはマナーモード中は鳴りません。": "Plays on hits, misses and stamps. iPhone stays quiet in silent mode.",
+  "正解やはずれのときに、iPhoneが軽く震えます。": "Your iPhone taps lightly on hits and misses.", "Androidのスマホで震えます。iPhoneはブラウザが振動に対応していないため、震えません。": "Works on Android. iPhone browsers can't vibrate.",
+  "ゆったりした音楽を流します。いらないときは、ここで切れます。音楽：「Morning Commute」（Sunoで制作）": "Relaxing background music. Turn it off here. Music: “Morning Commute” (made with Suno)",
+  "ゲームをえらぶ": "Choose a game", "ハイ＆ロー": "High & Low", "乗り降りが多いのはどっち？": "Which station is busier?", "仲間はずれ駅": "Odd One Out", "1駅だけ路線がちがう": "One station is on another line",
+  "難読駅": "Tricky Readings", "読み方を当てる5問・毎日": "Guess 5 readings a day", "路線えらび練習": "Line practice", "好きな路線の駅だけで": "Stations of one line", "何回でも": "Unlimited", "今日の5問に挑戦": "Play today's 5",
+  "ミニゲームの記録は、毎日の問題の成績やスタンプには入りません。": "Mini games don't affect your daily stats or stamps.",
+  "乗り降りハイ＆ロー": "High & Low", "1日の乗り降りが多いのはどっちの駅？": "Which station has more passengers a day?", "3つは同じ路線の駅です。仲間はずれの1駅はどれ？": "Three share a line. Which one is the odd one out?",
+  "もう一度": "Play again", "過去の難読駅で遊ぶ": "Past rounds", "過去の難読駅": "Past Tricky Readings", "未プレイ": "Not played", "つづき": "Continue", "動画で遊ぶ": "Watch a video", "応援パックを見る": "See supporter pack",
+  "えらんだ路線の駅から出題します。記録やスタンプには残りません。": "Puzzles come only from the line you pick. Nothing is recorded.", "路線名でさがす（例：山手、東急）": "Search lines (e.g. Yamanote)", "見つかりませんでした。": "Nothing found.",
+  "見逃した日の問題を遊べます。過去問の結果は、連続記録や勝率には入りません。正解するとスタンプはもらえます。": "Play days you missed. They don't count toward streaks or win rate, but you still get stamps.",
+  "駅スタンプ帳": "Stamp Book", "集めたスタンプ": "Collected stamps", "まだスタンプはありません。駅を当てると、ここにスタンプが集まります。": "No stamps yet. Solve a station to collect one.",
+  "ツギハ？は個人で作っています。応援していただけると、新しい駅や問題を作り続ける力になります。": "Tsugiha? is made by one person. Your support keeps new stations and puzzles coming.",
+  "応援パック（買い切り）": "Supporter pack (one-time)", "広告が出なくなります": "No more ads", "色のテーマ（夜の駅・桜・夕焼け）を選べます": "Color themes (Night, Sakura, Sunset)", "スタンプの形とインクの色を選べます": "Choose stamp shapes and ink colors", "難読駅スペシャルの過去の問題で遊べます": "Play past Tricky Readings rounds", "スタンプ帳に「応援団」のしるしが付きます": "A supporter mark in your stamp book",
+  "購入する": "Buy", "購入を復元": "Restore purchase", "投げ銭で応援": "Leave a tip", "駅弁をおごる": "Buy me a bento", "特急券をおごる": "Buy me an express ticket", "何回でも応援できます。特典はありませんが、スタンプ帳に応援した回数が出ます。": "Tip as often as you like. No perks, but your stamp book shows how many times.",
+  "広告について：広告は、遊び終わったあとの結果画面のいちばん下に1つだけ出します。遊んでいる途中や、問題の上には出しません。": "About ads: just one ad at the bottom of the result screen, never while you play.",
+  "首都圏の駅から毎日1駅。": "One station a day from the Tokyo area.", "看板を見る": "Read the sign", "駅名を入れる": "Type a station", "ひらがな・カタカナでもOK。": "Kanji, kana or romaji all work.", "マークで絞りこむ": "Narrow it down", "ヒントを使う": "Use hints", "もっと楽しむ": "More to enjoy",
+  "今日の問題": "Today", "練習": "Practice", "読み": "Reading", "乗降客数": "Passengers", "路線": "Lines", "鉄道会社": "Railway", "みんなのおすすめ": "Tips from players",
+  "今日の駅ガイド": "Station guide", "読み込み中…": "Loading…", "1. この端末のデータを書き出す": "1. Export this device's data", "2. 別の端末のデータを読み込む": "2. Import data from another device", "引き継ぎコードを作る": "Create a transfer code", "コピー": "Copy", "読み込む": "Import",
+  "お知らせの時間": "Reminder time", "この時間に毎日通知する": "Notify me daily at this time", "通知を止める": "Stop reminders", "iPhoneのカレンダーに追加": "Add to iPhone Calendar", "Googleカレンダーに追加（Android など）": "Add to Google Calendar (Android)",
+  "画像を保存": "Save image", "LINEやメモに送る": "Send to LINE or Notes", "結果の画像": "Result image", "応援ページを開く": "Open tip page", "称号：": "Title: ", "★ COMPLETE": "★ COMPLETE",
+  "推測した駅と正解の位置": "Your guesses and the answer on a map",
+  "・": "·", "点は周辺の駅。数字は推測した順番です。": "Dots are nearby stations. Numbers show your guess order.", "みんなのおすすめの投稿は準備中です。": "No player tips yet.", "投稿の確認": "Review posts", "アプリで遊べます": "Play in the app",
+  "スタンプ・連続記録・おやすみ券などは、この端末のブラウザの中だけに保存されています。引き継ぎコードを使うと、別のスマホやブラウザに移せます。": "Stamps, streaks and tickets are saved only in this browser. A transfer code moves them to another phone or browser.",
+  "コードは、自分のLINEやメモ帳、メールなどに保存してください。コードを知っている人は、あなたの記録を読み込めます。人に見せないでください。": "Keep the code in your notes or email. Anyone with it can load your record, so don't share it.",
+  "色のテーマ・スタンプの形と色は、アプリ版の応援パックで選べるようになります。": "Themes and stamp styles come with the supporter pack in the app.", "色のテーマ・スタンプの形と色は、応援パックで選べるようになります。": "Themes and stamp styles come with the supporter pack.", "すべてのスタンプを好きな色と形で押せます。": "Stamp every station in the color and shape you like.",
+  "好きな金額で応援できます。外部の応援サイトが開きます。": "Tip any amount on an outside tipping site.", "応援ページは準備中です。": "The tip page is coming soon.",
+  "スマホは画像を長押しして「写真に保存」や「共有」をえらべます。答えの駅名は画像に入っていないので、そのままシェアできます。": "Long-press the image to save or share it. The answer isn't in the picture, so it's spoiler-free.",
+  "スマホのカレンダーに「ツギハ？ 今日の駅」という毎日の予定を入れて、えらんだ時間に通知が届くようにします。": "Adds a daily “Tsugiha?” event to your calendar so you get a reminder at your chosen time.",
+  "iPhoneは、開いた画面で「すべてを追加」か「追加」を押します。": "On iPhone, tap “Add All” or “Add” on the screen that opens.",
+  "お知らせをやめたいときは、カレンダーの「ツギハ？ 今日の駅」を開いて「この予定以降をすべて削除」を押します。": "To stop, open the event in your calendar and delete all future events.",
+  "時間を変えたいときは、前の予定を削除してから、もう一度追加してください。": "To change the time, delete the old event and add it again.",
+  "えらんだ時間に、毎日アプリから通知が届きます。": "The app sends a notification every day at your time.",
+  "路線ごとに、出題される駅をすべて集めるとバッジがもらえます。あと少しの路線から並んでいます。": "Collect every puzzle station on a line to earn its badge. Closest lines come first.",
+  "見たい人だけどうぞ。最後まで見ると、連続記録のままつづけられます。": "Only if you want: watch to the end to keep your streak going.", "動画を見て1回だけつづける": "Watch a video to continue once", "1回だけつづける（応援パック）": "Continue once (supporter pack)",
+  "動画を1本見ると、その日の5問で遊べます（見たい人だけ）。応援パックなら動画なしで全部遊べます。": "Watch one video to play that day's 5 (only if you want). The supporter pack opens them all.", "遊びたい日をえらんでください。": "Pick a day.", "過去の難読駅は、アプリ版で遊べます。": "Past rounds are playable in the app.",
+  "今週の結果をコピー": "Copy this week", "おやすみ券": "Rest tickets", "曜日でむずかしさが変わる": "Weekday difficulty", "首都圏版 →": "Tokyo area →", "← 推測": "← Guess",
+};
+const PATTERNS = [
+  [/^(\d+)回目で正解！ (.+)駅でした$/, (m, n, s) => `Solved in ${n}! It was ${stationEn(s)}.`],
+  [/^残念… 正解は(.+)駅でした$/, (m, s) => `So close… it was ${stationEn(s)}.`],
+  [/^(\d+)文字・(\d+)回以内に当てよう$/, (m, a, b) => `${a} characters · solve in ${b} tries`],
+  [/^(鉄道会社|もう一方の隣の駅|路線の数|路線のひとつ)：(\d)回外すと公開$/, (m, l, n) => `${HINT_EN[l]}: unlocks after ${n} misses`],
+  [/^(鉄道会社|もう一方の隣の駅|路線の数|路線のひとつ)：(.+)$/, (m, l, v) => `${HINT_EN[l]}: ${l === "鉄道会社" ? v.split("・").map(opEn).join(" · ") : l === "もう一方の隣の駅" ? stationEn(v) : l === "路線の数" ? v.replace("路線", " lines") : lineEn(v)}`],
+  [/^No\.(\d+)$/, m => m],
+  [/^★ やさしめ$/, () => "★ Easy"], [/^★★ むずかしめ$/, () => "★★ Hard"],
+  [/^過去問 (\d+\/\d+)$/, (m, d) => `Past ${d}`], [/^練習・(.+)$/, (m, l) => `Practice · ${lineEn(l)}`],
+  [/^平均 ([\d.]+)回$/, (m, n) => `Average ${n}`], [/^(\d)回$/, (m, n) => `${n}`],
+  [/^おやすみ券 (\d+)枚$/, (m, n) => `Rest tickets: ${n}`],
+  [/^あと(\d+)日連続で正解すると1枚もらえます。1日休んでも、1枚で連続記録が続きます。$/, (m, n) => `${n} more days in a row earns one. A ticket keeps your streak if you miss a day.`],
+  [/^最大まで持っています。1日休んでも、1枚で連続記録が続きます。$/, () => "You have the most you can hold. A ticket keeps your streak if you miss a day."],
+  [/^「(.+)」は収録駅にありません。候補から選んでください。$/, (m, s) => `“${s}” isn't in the station list. Pick from the suggestions.`],
+  [/^(.+)はもう答えました。$/, (m, s) => `You already guessed ${stationEn(s)}.`],
+  [/^(.+)駅の隣の駅はどれ？$/, (m, s) => `Which station is next to ${stationEn(s)}?`],
+  [/^(.+)駅を通る路線はどれ？$/, (m, s) => `Which line runs through ${stationEn(s)}?`],
+  [/^正解 (\d+)$/, (m, n) => `Correct ${n}`], [/^ボーナス問題 (\d+) \/ (\d+)$/, (m, a, b) => `Bonus ${a} / ${b}`],
+  [/^難読駅スペシャル (\d+\/\d+)（.）$/, (m, d) => `Tricky Readings ${d}`],
+  [/^第(\d)問　この駅名の読みは？$/, (m, n) => `Q${n} · How is this read?`],
+  [/^5問中(\d)問正解！$/, (m, n) => `${n} of 5 correct!`],
+  [/^今日の結果 (\d) \/ 5（明日も新しい5問）$/, (m, n) => `Today: ${n} / 5 (5 new ones tomorrow)`],
+  [/^連続 (\d+)$/, (m, n) => `Streak ${n}`], [/^自己ベスト (\d+)連続$/, (m, n) => `Best ${n}`], [/^ベスト (\d+)連続$/, (m, n) => `Best ${n} in a row`],
+  [/^今日 (\d)\/5$/, (m, n) => `Today ${n}/5`], [/^つづき (\d)\/5$/, (m, n) => `Continue ${n}/5`],
+  [/^(\d+)駅$/, (m, n) => `${n} stations`], [/^\/ (\d+)駅$/, (m, n) => `/ ${n} stations`], [/^あと(\d+)駅$/, (m, n) => `${n} to go`],
+  [/^(\d+)年(\d+)月のスタンプ$/, (m, y, mo) => `${["January","February","March","April","May","June","July","August","September","October","November","December"][mo - 1]} ${y}`],
+  [/^(\d+)\/(\d+)（(.)）$/, (m, a, b) => `${a}/${b}`],
+  [/^No\.(\d+) (\d+\/\d+)（(.)）$/, m => m],
+  [/^首都圏 (\d+) 位 \/ (.+) 駅$/, (m, a, b) => `#${a} of ${b} in the Tokyo area`],
+  [/^(.+)（出題される(\d+)駅）はあと(\d+)駅でコンプリート$/, (m, l, a, b) => `${lineEn(l)}: ${b} more to complete (${a} in the game)`],
+  [/^(.+)の駅をすべて集めました！$/, (m, l) => `You collected every station on the ${lineEn(l)}!`],
+  [/^横幅 約([\d.]+)km$/, (m, n) => `About ${n} km across`],
+  [/^(.+)駅ガイド・みんなのおすすめ$/, (m, s) => `${stationEn(s)} station guide`], [/^(.+)駅ガイド$/, (m, s) => `${stationEn(s)} station guide`],
+  [/^(\d)回・(.+)$/, (m, n, s) => `${n} · ${stationEn(s)}`], [/^途中（(\d)回）$/, (m, n) => `In progress (${n})`],
+  [/^あと(\d+)駅で「(.+)」$/, (m, n, ti) => `${n} more for “${TITLE_EN[ti] || ti}”`], [/^路線バッジ (\d+) \/ (\d+)$/, (m, a, b) => `Line badges ${a} / ${b}`], [/^(\d+)\/(\d+)駅$/, (m, a, b) => `${a}/${b}`],
+  [/^(\d+)連続$/, (m, n) => `${n} in a row`], [/^(\d+)回$/, (m, n) => `${n}`],
+  [/^([ぁ-ゖー]+)$/, (m, k) => cap(romaji(k))],
+];
+const HINT_EN = { "鉄道会社": "Railway", "もう一方の隣の駅": "Other neighbor", "路線の数": "Number of lines", "路線のひとつ": "One of its lines" };
+const WEEK_EN = { "日": "Su", "月": "Mo", "火": "Tu", "水": "We", "木": "Th", "金": "Fr", "土": "Sa" };
+function trText(s) {
+  const k = s.trim(); if (!k || !/[぀-ヿ一-鿿]/.test(k)) return null;
+  let out = DICT[k];
+  if (out == null && S.length) { if (S.some(st => st.name === k)) out = stationEn(k); else if (LINE_EN[k]) out = LINE_EN[k]; else if (OPS_EN[k]) out = OPS_EN[k]; else if (TITLE_EN[k]) out = TITLE_EN[k]; else if (WEEK_EN[k]) out = WEEK_EN[k]; }
+  if (out == null) for (const [re, fn] of PATTERNS) { const m = k.match(re); if (m) { out = fn(...m); break; } }
+  if (out == null && k.includes("・") && S.length) { const parts = k.replace(/ ほか$/, "").split("・"); if (parts.every(p => LINE_EN[p] || OPS_EN[p])) out = parts.map(p => LINE_EN[p] || OPS_EN[p]).join(" · ") + (k.endsWith(" ほか") ? " +" : ""); }
+  return out == null ? null : s.replace(k, out);
+}
+function translateTree(root) {
+  if (!EN) return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && !n.parentElement.closest("script,style,textarea,.terms-body,.mg-art,#signName,.nan-sign .nm,.share-text,.stamp,.ms,.tip,.wiki") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+  for (const n of nodes) { const v = trText(n.nodeValue); if (v != null && v !== n.nodeValue) n.nodeValue = v; }
+  const els = root.querySelectorAll ? root.querySelectorAll("[placeholder],[aria-label],[title]") : [];
+  for (const el of els) for (const a of ["placeholder", "aria-label", "title"]) { const v = el.getAttribute(a); const tv = v && trText(v); if (tv && tv !== v) el.setAttribute(a, tv); }
+}
+if (EN) {
+  document.documentElement.lang = "en";
+  // How to play, written in English
+  $("howto").querySelector(".howto-in").innerHTML = `<h2 id="howtoTitle">How to play</h2>
+    <p class="ht-lead">One station a day from the Tokyo area. Find it in <b>6 tries</b>!</p>
+    <ol class="ht-steps">
+      <li><span class="ht-n">1</span><div><b>Read the sign</b><span>It shows how many <em>characters</em> the name has and its <em>neighbor stations</em>.</span></div></li>
+      <li><span class="ht-n">2</span><div><b>Type a station</b><span>Romaji works too: type “shinjuku” and pick from the list.</span></div></li>
+      <li><span class="ht-n">3</span><div><b>Follow the marks</b><span>Each guess shows the <em>distance</em> and <em>direction</em> to the answer. ○ correct · △ close (shares a line or within 5 km) · ✕ miss.</span></div></li>
+      <li><span class="ht-n">4</span><div><b>Use hints</b><span>Every miss unlocks a hint. Can't wait? Tap “Open a hint”.</span></div></li>
+    </ol>
+    <h3 class="ht-sub">More to enjoy</h3>
+    <div class="ht-cards">
+      <div class="ht-card"><span class="ht-ic" aria-hidden="true">${ico("star")}</span><div><b>Weekday difficulty</b><span>Mon–Thu ★ easy (both neighbors shown), Fri–Sun ★★ hard (one neighbor).</span></div></div>
+      <div class="ht-card"><span class="ht-ic" aria-hidden="true">${ico("ticket")}</span><div><b>Rest tickets</b><span>Solve 7 days in a row to earn one (max 2). It saves your streak when you miss a day.</span></div></div>
+      <div class="ht-card"><span class="ht-ic" aria-hidden="true">${ico("book")}</span><div><b>Tricky Readings</b><span>Guess how 5 hard station names are read. New every day.</span></div></div>
+      <div class="ht-card"><span class="ht-ic" aria-hidden="true">${ico("stamp")}</span><div><b>Stamp book</b><span>Each station you solve becomes a stamp. Complete a line for a badge.</span></div></div>
+    </div>
+    <div class="dlg-actions"><button class="btn" id="howtoClose" type="button">Start</button></div>`;
+  $("howtoClose").addEventListener("click", () => { $("howto").close ? $("howto").close() : $("howto").removeAttribute("open"); store.set("ekiate-seen-howto", true); $("guess").focus(); });
+  document.querySelector("footer") && (document.querySelector("footer").innerHTML = 'Prototype: <span id="count">about 1,400</span> Tokyo-area stations (no Shinkansen or cable cars). Station data: National Land Numerical Information (MLIT), processed. Readings from Wikidata (CC0). Terms and privacy policy are in Japanese.');
+  translateTree(document.body);
+  new MutationObserver(muts => { for (const m of muts) { if (m.type === "characterData") { const v = trText(m.target.nodeValue); if (v != null && v !== m.target.nodeValue) m.target.nodeValue = v; } else m.addedNodes.forEach(n => n.nodeType === 3 ? (() => { const v = trText(n.nodeValue); if (v != null && v !== n.nodeValue) n.nodeValue = v; })() : n.nodeType === 1 && translateTree(n)); } })
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+
 boot();
 initPosts();
 </script>

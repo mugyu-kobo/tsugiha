@@ -19,6 +19,15 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
       const post = m => { try { window.webkit.messageHandlers.\(handlerName).postMessage(m); } catch (e) {} };
       const define = (obj, name, fn) => { try { Object.defineProperty(obj, name, { value: fn, configurable: true, writable: true }); } catch (e) { obj[name] = fn; } };
       window.TSUGIHA_APP = { version: "1.0" };
+      window.__errs = [];
+      addEventListener("error", e => {
+        window.__errs.push(e.message + " @" + e.lineno + ":" + e.colno);
+        if (!window.TSUGIHA_DEBUG) return;
+        const box = document.createElement("pre");
+        box.style.cssText = "position:fixed;left:0;right:0;top:60px;z-index:99999;background:#c00;color:#fff;font:12px monospace;white-space:pre-wrap;padding:8px;margin:0";
+        box.textContent = window.__errs.join("\n");
+        (document.body || document.documentElement).appendChild(box);
+      });
       define(Navigator.prototype, "vibrate", function (p) { post({ type: "haptic", pattern: Array.isArray(p) ? p : [p] }); return true; });
       const toDataURL = f => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(f); });
       define(Navigator.prototype, "canShare", function () { return true; });
@@ -154,6 +163,19 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         DispatchQueue.main.async {
             self.webView?.evaluateJavaScript("window.__tsugihaEvent && window.__tsugihaEvent(\"\(name)\", \(text))")
         }
+    }
+
+    // MARK: screenshots (Debug only): `-shotjs "<script>"` runs a script once the page has loaded
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-shotjs"), i + 1 < args.count {
+            let js = args[i + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                webView.evaluateJavaScript(js) { result, error in NSLog("SHOTJS result=%@ error=%@", String(describing: result), String(describing: error)) }
+            }
+        }
+        #endif
     }
 
     // MARK: links

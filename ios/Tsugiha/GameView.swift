@@ -18,6 +18,9 @@ struct GameView: UIViewRepresentable {
         let content = config.userContentController
         content.add(context.coordinator, name: AppBridge.handlerName)
         content.addUserScript(WKUserScript(source: AppBridge.pageShim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #if DEBUG
+        content.addUserScript(WKUserScript(source: "window.TSUGIHA_DEBUG = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #endif
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
