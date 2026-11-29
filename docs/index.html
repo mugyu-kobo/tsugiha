@@ -660,6 +660,9 @@ dialog.howto { overflow-x: hidden; overscroll-behavior: contain; }
 .remind-times { display: flex; flex-wrap: wrap; gap: 6px; }
 .remind-times button { font: inherit; font-family: var(--font-mono); font-weight: 600; padding: 8px 12px; border-radius: 999px; border: 2px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; }
 .remind-times button[aria-pressed="true"] { border-color: var(--line); background: var(--line); color: var(--line-ink); }
+.remind-other { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 999px; border: 2px solid var(--rule); background: var(--bg); font-size: .85rem; font-weight: 700; }
+.remind-other.on { border-color: var(--line); }
+.remind-other input { font: inherit; font-family: var(--font-mono); font-weight: 600; border: 0; background: transparent; color: var(--ink); padding: 4px; }
 .remind-times button:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
 .remind-steps { margin: 0; padding-left: 1.3em; font-size: .85rem; line-height: 1.7; color: var(--muted); }
 .remind-links { display: flex; flex-direction: column; gap: 8px; }
@@ -2544,9 +2547,12 @@ const REMIND_TIMES = ["0700", "0800", "1200", "1800", "2100"];
 function renderRemind() {
   const pick = store.get("ekiate-reminder", null), hm = (pick && pick.time) || "0800";
   $("remindTimes").innerHTML = REMIND_TIMES.map(t => `<button type="button" data-t="${t}" aria-pressed="${t === hm}">${+t.slice(0, 2)}:${t.slice(2)}</button>`).join("");
-  $("remindTimes").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { store.set("ekiate-reminder", { time: b.dataset.t, added: false }); renderRemind(); }));
   // inside the iPhone app, use the app's own notifications instead of a calendar event
   const inApp = !!window.TSUGIHA_APP;
+  // the app can notify at any minute; the website's calendar files exist only for the preset times
+  if (inApp) $("remindTimes").insertAdjacentHTML("beforeend", `<label class="remind-other ${REMIND_TIMES.includes(hm) ? "" : "on"}">${t("ほかの時間", "Other time")}<input type="time" id="remindOther" value="${hm.slice(0, 2)}:${hm.slice(2)}"></label>`);
+  $("remindTimes").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { store.set("ekiate-reminder", { time: b.dataset.t, added: false }); renderRemind(); }));
+  $("remindOther")?.addEventListener("change", e => { const v = e.target.value.replace(":", ""); if (/^\d{4}$/.test(v)) { store.set("ekiate-reminder", { time: v, added: false }); renderRemind(); } });
   $("remindIcs").parentElement.hidden = $("remindSteps").hidden = inApp;
   $("remindApp").hidden = !inApp;
   if (inApp) $("remindLead").textContent = "えらんだ時間に、毎日アプリから通知が届きます。";
@@ -3200,7 +3206,7 @@ boot();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129122409").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129124829").catch(() => {}));
 </script>
 </body>
 </html>
