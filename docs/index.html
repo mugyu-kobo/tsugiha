@@ -295,6 +295,38 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .arch .st.lock { color: var(--near); font-weight: 700; }
 .arch button:disabled { opacity: .55; cursor: default; }
 .arch .st.win .ico { color: var(--hit); } .arch .st.lose .ico { color: var(--stamp); }
+/* stamp calendar */
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-head h3 { margin: 0; }
+.cal-head button { font: inherit; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; }
+.cal-head button:disabled { opacity: .35; cursor: default; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+.cal .wd { font-size: .7rem; color: var(--muted); padding-bottom: 2px; }
+.cal .wd:first-child { color: var(--stamp); } .cal .wd:nth-child(7) { color: var(--ink1); }
+.cal .d { position: relative; aspect-ratio: 1; border-radius: 6px; background: var(--bg); display: grid; place-items: center; font-family: var(--font-mono); font-size: .7rem; color: var(--muted); }
+.cal .d .n { position: absolute; top: 2px; left: 4px; font-size: .58rem; }
+.cal .d.today { outline: 2px solid var(--line); outline-offset: -2px; }
+.cal .d.empty { background: none; }
+.cal .ms { width: 74%; aspect-ratio: 1; border-radius: 50%; border: 2px solid currentColor; display: grid; place-items: center; font-family: var(--font-display); font-weight: 900; font-size: .78rem; transform: rotate(-8deg); }
+.cal .ms[data-ink="0"] { color: var(--ink0); } .cal .ms[data-ink="1"] { color: var(--ink1); } .cal .ms[data-ink="2"] { color: var(--ink2); } .cal .ms[data-ink="3"] { color: var(--ink3); } .cal .ms[data-ink="4"] { color: var(--ink4); }
+.cal .lost { color: var(--stamp); font-weight: 700; font-size: .9rem; }
+.cal .ev { position: absolute; right: 2px; bottom: 1px; font-size: .62rem; color: var(--near); }
+.cal-sum { font-size: .82rem; margin: 4px 0 0; }
+@media (prefers-reduced-motion: no-preference) { .cal .ms { animation: press .45s ease-out both; } }
+/* friend battle */
+.vs-banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; border: 2px dashed var(--line); background: var(--surface); }
+.vs-banner .vs-ic { width: 34px; height: 34px; border-radius: 50%; background: var(--line); color: var(--line-ink); display: grid; place-items: center; font-weight: 900; font-family: var(--font-mono); flex: none; }
+.vs-banner p { margin: 0; font-size: .88rem; line-height: 1.5; flex: 1; }
+.vs-card { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 12px; border-radius: 8px; background: var(--bg); text-align: center; }
+.vs-card b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 1.5rem; }
+.vs-card small { color: var(--muted); font-size: .75rem; }
+.vs-card .vs { font-family: var(--font-mono); font-weight: 700; color: var(--muted); }
+.vs-card .res { grid-column: 1 / -1; font-weight: 700; }
+.vs-card .res.win { color: var(--hit); } .vs-card .res.lose { color: var(--stamp); }
+/* seasonal event */
+.ev-banner { border-color: var(--ink1); }
+.ev-banner .sp-tag { background: var(--ink1); color: #fff; }
+.stamp.ev .tp { letter-spacing: .05em; }
 .skin-dot { display: inline-block; width: .8em; height: .8em; border-radius: 3px; vertical-align: -.05em; }
 .seg.wrap4 { flex-wrap: wrap; }
 .seg.wrap4 label { flex: 1 1 25%; }
@@ -674,6 +706,8 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
   </div>
   <div id="dailyView" role="tabpanel" aria-labelledby="tabDaily">
   <button class="special-banner" id="nanBanner" type="button" hidden><span class="sp-tag" id="nanTag">毎日</span><span class="sp-main"><b>難読駅スペシャル</b><small id="nanBannerSub">読めそうで読めない駅名、毎日5問</small></span><span aria-hidden="true">›</span></button>
+  <div class="vs-banner" id="vsBanner" hidden></div>
+  <button class="special-banner ev-banner" id="evBanner" type="button" hidden><span class="sp-tag">期間限定</span><span class="sp-main"><b id="evBannerTitle"></b><small id="evBannerSub"></small></span><span aria-hidden="true">›</span></button>
   <p class="q-text" id="qText" aria-live="polite"></p>
   <section class="sign" id="sign" aria-label="今日の駅">
     <div class="sign-main">
@@ -707,9 +741,11 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
         <button class="btn" id="imgShareBtn" type="button">画像でシェア</button>
         <button class="btn" id="shareBtn" type="button">結果をコピー</button>
         <a class="btn link" id="xShare" href="#" target="_blank" rel="noopener">Xでポスト</a>
+        <button class="ghost" id="vsBtn" type="button">友だちと対戦</button>
       </div>
     </div>
     <section class="bonus" id="bonus" aria-label="ボーナス問題"></section>
+    <div id="vsResult"></div>
     <div class="stats" id="stats"></div>
     <div id="distBox"></div>
     <div id="ticketBox"></div>
@@ -1032,7 +1068,7 @@ function bearingIdx(a, b) { const y = Math.sin(rad(b.lon-a.lon))*Math.cos(rad(b.
 function bearingDeg(a, b) { return (bearingIdxRaw(a, b) + 360) % 360; }
 function bearingIdxRaw(a, b) { const y = Math.sin(rad(b.lon-a.lon))*Math.cos(rad(b.lat)); const x = Math.cos(rad(a.lat))*Math.sin(rad(b.lat)) - Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lon-a.lon)); return Math.atan2(y, x) * 180 / Math.PI; }
 const baseName = t => t.name.replace(/（.*）$/, "");
-const curTier = () => mode !== "practice" ? tierOf(puzzleDay) : (target.rank <= TIERS.easy.to ? "easy" : "hard");
+const curTier = () => mode === "event" ? "easy" : mode !== "practice" ? tierOf(puzzleDay) : (target.rank <= TIERS.easy.to ? "easy" : "hard");
 // pick the two neighbours a station sign would show: same line, opposite directions, best-known first
 function neighborPair(t) {
   const c = [];
@@ -1071,6 +1107,7 @@ const targetFor = day => { const pool = POOLS[tierOf(day)]; return pool[tierInde
 const playHistory = () => store.get("ekiate-history", {});
 function saveHistory() {
   if (mode === "practice") return;
+  if (mode === "event") { const all = store.get("ekiate-event", {}); all[evKey(puzzleDay)] = { guesses: guesses.map(g => g.name), done, won: guesses.includes(target), hints: opened }; store.set("ekiate-event", all); return; }
   const h = playHistory();
   h[todayKey(puzzleDay)] = { guesses: guesses.map(g => g.name), done, won: guesses.includes(target), hints: opened };
   store.set("ekiate-history", h);
@@ -1239,7 +1276,7 @@ function submit(name, raw) {
   if (guesses.includes(st)) { $("msg").textContent = `${st.name}はもう答えました。`; return; }
   guesses.push(st);
   done = st === target || guesses.length >= MAX;
-  if (st === target) justStamped = addStamp(st);
+  if (st === target) { justStamped = addStamp(st); if (mode === "event") { const all = stamps(); all[st.name].ev = curEvent.ev.id; store.set("ekiate-stamps", all); } }
   $("guess").value = ""; $("sugg").hidden = true; $("msg").textContent = "";
   saveHistory();
   if (mode === "daily") {
@@ -1302,10 +1339,10 @@ function ticketHtml(s) {
 // ---- render ----
 function render(animateLast) {
   const n = puzzleNo(puzzleDay), won = guesses.includes(target);
-  $("puzzleNo").textContent = mode === "practice" ? "" : `No.${n}`;
+  $("puzzleNo").textContent = mode === "practice" ? "" : mode === "event" ? "期間限定" : `No.${n}`;
   $("modeTag").hidden = mode === "daily";
-  $("modeTag").textContent = mode === "archive" ? `過去問 ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()}` : practiceLine ? `練習・${practiceLine}` : "練習";
-  $("tierTag").hidden = mode === "practice";
+  $("modeTag").textContent = mode === "archive" ? `過去問 ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()}` : mode === "event" ? `${curEvent.ev.title} ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()}` : practiceLine ? `練習・${practiceLine}` : "練習";
+  $("tierTag").hidden = mode === "practice" || mode === "event";
   $("tierTag").textContent = TIERS[curTier()].label;
   const tier = curTier(), base = baseName(target), wrong = guesses.filter(g => g !== target).length;
   $("signName").textContent = done ? target.name : "？".repeat(base.length);
@@ -1321,7 +1358,7 @@ function render(animateLast) {
   const qL = nb && nb.left && showSide("left") ? nb.left.name : null, qR = nb && nb.right && showSide("right") ? nb.right.name : null;
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   $("qText").hidden = done;
-  $("qText").innerHTML = done ? "" : `<span class="q-chip">${mode === "practice" ? "練習" : mode === "archive" ? "過去問" : "今日の問題"}</span>`
+  $("qText").innerHTML = done ? "" : `<span class="q-chip">${mode === "practice" ? "練習" : mode === "archive" ? "過去問" : mode === "event" ? curEvent.ev.title : "今日の問題"}</span>`
     + (qL && qR ? `<b>${esc(qL)}</b>と<b>${esc(qR)}</b>のあいだにある` : qL || qR ? `<b>${esc(qL || qR)}</b>のとなりにある` : "")
     + `<b>${base.length}文字</b>の駅は？`;
 
@@ -1365,6 +1402,7 @@ function render(animateLast) {
   $("rows").dataset.ready = "1";
   if (done) renderResult(won);
   if (mode === "daily") sendAppStatus();
+  renderVsBanner(); updateEventBanner();
 }
 // the iPhone app's home-screen widget shows today's puzzle and the streak
 let lastDaily = null;
@@ -1409,13 +1447,105 @@ function openHint(i) {
 const earlyHints = () => opened.length;
 function shareString(won) {
   const stars = TIERS[curTier()].label.split(" ")[0];
-  const head = mode !== "practice" ? `ツギハ？ No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""} ${stars} ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}` : `ツギハ？ 練習 ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}`;
+  const head = mode === "event" ? `ツギハ？ ${curEvent.ev.title} ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()} ${won ? guesses.length : "X"}/${MAX}` : mode !== "practice" ? `ツギハ？ No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""} ${stars} ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}` : `ツギハ？ 練習 ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}`;
   const lines = guesses.map(g => { const r = evaluate(g); return "🟩".repeat(r.c) + "⬜".repeat(5 - r.c) + r.dir + (r.shared.length && !r.hit ? "🚃" : ""); });
   const got = stampCount();
   const bl = bonus && bonus.for === target.name && bonus.picks.length ? [`ボーナス ${bonus.qs.map((q, i) => i < bonus.picks.length ? (bonus.picks[i] === q.ans ? "✅" : "❌") : "⬜").join("")}`] : [];
   return [head, ...lines, ...bl, `📮 スタンプ ${got}/${ANSWERS().length}駅`, "", GAME_URL].join("\n");
 }
+// ---- 期間限定のイベント問題: one extra station a day from a themed list, with its own stamp ----
+const EVENTS = [
+  { id: "winter", title: "冬の灯り", sub: "イルミネーションの駅", from: "12-01", to: "12-25", ink: 1,
+    names: "東京 有楽町 日比谷 銀座 表参道 六本木 恵比寿 汐留 新宿 渋谷 品川 みなとみらい 桜木町 横浜 舞浜 海浜幕張 立川 町田 大宮 柏 千葉 船橋 押上 とうきょうスカイツリー 二子玉川 豊洲 東京テレポート 台場 自由が丘 吉祥寺 池袋 大手町 中目黒 京王よみうりランド 相模湖" },
+  { id: "newyear", title: "初詣", sub: "初詣・初日の出の駅", from: "12-29", to: "01-07", ink: 0,
+    names: "明治神宮前 原宿 川崎大師 高尾山口 鎌倉 北鎌倉 浅草 大宮 柴又 湯島 神田 亀戸 府中 高幡不動 伊勢原 寒川 池上 護国寺 水天宮前 九段下 赤坂見附 根津 王子 片瀬江ノ島 江ノ島 葛西臨海公園 大鳥居 穴守稲荷 御嶽 西新井 大師前 不動前 目黒 調布 長瀞 鷲宮 赤坂" },
+  { id: "sakura", title: "お花見", sub: "桜の名所の駅", from: "03-20", to: "04-10", ink: 3,
+    names: "上野 中目黒 飯田橋 九段下 目黒 井の頭公園 武蔵小金井 東小金井 新宿御苑前 浅草 王子 駒込 日ノ出町 桜木町 芝公園 国立 大宮公園 多摩川 等々力 光が丘 石神井公園 高尾 小田原 錦糸町 外苑前 青山一丁目 乃木坂 祖師ヶ谷大蔵 成城学園前 桜新町 千駄ヶ谷 代々木公園 飛鳥山 江戸川橋 神楽坂 竹橋 茗荷谷 弘明寺 三ツ沢上町 稲田堤 調布 京王多摩川 新井薬師前 中野 南大沢 長瀞 戸田公園" },
+];
+// the event running on day d (dates repeat every year; 初詣 crosses the new year)
+function eventOn(d = new Date()) {
+  d = dayStart(d);
+  for (const ev of EVENTS) {
+    const [fm, fd] = ev.from.split("-").map(Number), [tm, td] = ev.to.split("-").map(Number);
+    for (const y of [d.getFullYear() - 1, d.getFullYear()]) {
+      const start = new Date(y, fm - 1, fd), end = new Date(tm < fm ? y + 1 : y, tm - 1, td);
+      if (d >= start && d <= end) return { ev, start, end, id: `${ev.id}${y}` };
+    }
+  }
+  return null;
+}
+function eventTarget(e, d) {
+  const pool = e.ev.names.split(" ").map(n => S.find(s => baseName(s) === n)).filter(Boolean);
+  const order = shuffled(pool, hashStr(e.id)), i = Math.round((dayStart(d) - e.start) / 864e5);
+  const at = k => order[((k % order.length) + order.length) % order.length];
+  let t = at(i);
+  if (t === targetFor(dayStart(d))) t = at(i + 1);
+  return t;
+}
+let curEvent = null;
+const evKey = d => `${curEvent.id}:${todayKey(d)}`;
+function startEvent() {
+  const e = eventOn(); if (!e) return;
+  curEvent = e; mode = "event"; practiceLine = null; setView("daily");
+  puzzleDay = dayStart(new Date()); target = eventTarget(e, puzzleDay); bonus = null;
+  const rec = store.get("ekiate-event", {})[evKey(puzzleDay)];
+  guesses = rec ? rec.guesses.map(g => S.find(s => s.name === g)).filter(Boolean) : [];
+  opened = rec && rec.hints ? rec.hints.slice() : [];
+  done = guesses.includes(target) || guesses.length >= MAX;
+  render(); scrollTo(0, 0); track("event_start", { event: e.id });
+}
+function updateEventBanner() {
+  const e = eventOn(), b = $("evBanner");
+  if (!e || !S.length) { b.hidden = true; return; }
+  const fmt = d => `${d.getMonth() + 1}/${d.getDate()}`;
+  curEvent = curEvent && curEvent.id === e.id ? curEvent : e;
+  const rec = store.get("ekiate-event", {})[`${e.id}:${todayKey()}`];
+  $("evBannerTitle").textContent = `${e.ev.title}：${e.ev.sub}`;
+  $("evBannerSub").textContent = rec && rec.done ? (rec.won ? `今日はクリア！（${rec.guesses.length}回）明日も1駅出ます` : "今日は残念…明日も1駅出ます") : `${fmt(e.start)}〜${fmt(e.end)}・毎日1駅、限定スタンプがもらえます`;
+  b.hidden = mode === "event";
+}
+$("evBanner").addEventListener("click", startEvent);
+
+// ---- 友だちと対戦: the link carries only the puzzle number, the number of tries and hints, never the answer ----
+const vsGet = () => store.get("ekiate-vs", null);
+function readVsLink() {
+  const m = location.search.match(/[?&]vs=(\d+)\.(\d)\.(\d)/);
+  if (!m) return;
+  store.set("ekiate-vs", { no: +m[1], tries: +m[2], hints: +m[3], at: todayKey() });
+  try { history.replaceState(null, "", location.pathname); } catch {}
+  track("vs_open", { no: +m[1] });
+}
+readVsLink();
+const dayOfNo = no => { const d = new Date(EPOCH); d.setDate(d.getDate() + no - 1); return d; };
+function renderVsBanner() {
+  const v = vsGet(), b = $("vsBanner");
+  if (!v || !S.length) { b.hidden = true; return; }
+  const today = puzzleNo(dayStart(new Date())), rec = playHistory()[todayKey(dayOfNo(v.no))];
+  if (v.no > today || (rec && rec.done) || v.no < 1) { b.hidden = true; return; }
+  const friend = v.tries ? `${v.tries}回で正解` : "6回で当てられず";
+  b.innerHTML = `<span class="vs-ic">VS</span><p>友だちが <b>No.${v.no}</b> を <b>${friend}</b>${v.hints ? `（ヒント${v.hints}）` : ""}。あなたも挑戦！</p>${v.no !== today ? `<button class="btn" type="button" id="vsPlay">No.${v.no}で対戦</button>` : ""}`;
+  b.hidden = false;
+  $("vsPlay")?.addEventListener("click", () => { store.set("ekiate-archive-unlocked", [...store.get("ekiate-archive-unlocked", []), todayKey(dayOfNo(v.no))]); startArchive(todayKey(dayOfNo(v.no))); });
+}
+function renderVsResult(won) {
+  const v = vsGet(), box = $("vsResult");
+  if (!v || mode === "practice" || mode === "event" || v.no !== puzzleNo(puzzleDay)) { box.innerHTML = ""; return; }
+  const me = won ? guesses.length : 7, them = v.tries || 7;
+  const res = me < them ? ["win", "あなたの勝ち！"] : me > them ? ["lose", "友だちの勝ち…"] : ["", "引き分け！"];
+  box.innerHTML = `<div class="vs-card"><div><small>あなた</small><b>${won ? guesses.length + "回" : "✕"}</b></div><span class="vs">VS</span><div><small>友だち</small><b>${v.tries ? v.tries + "回" : "✕"}</b></div><p class="res ${res[0]}">${res[1]}</p></div>`;
+  if (!v.shown) { v.shown = true; store.set("ekiate-vs", v); track("vs_result", { result: res[0] || "draw" }); }
+}
+function vsLink(won) { return `${GAME_URL}?vs=${puzzleNo(puzzleDay)}.${won ? guesses.length : 0}.${Math.min(9, earlyHints())}`; }
+$("vsBtn").addEventListener("click", async () => {
+  const won = guesses.includes(target), url = vsLink(won);
+  const text = `ツギハ？ No.${puzzleNo(puzzleDay)} で対戦しよう！ ${won ? `わたしは${guesses.length}回で正解。` : "わたしは当てられなかった…"}あなたは何回で当てられる？`;
+  track("share", { method: "vs_link" });
+  try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch { return; }
+  try { await navigator.clipboard.writeText(text + "\n" + url); $("vsBtn").textContent = "リンクをコピーしました"; setTimeout(() => $("vsBtn").textContent = "友だちと対戦", 1800); } catch {}
+});
 function renderResult(won) {
+  $("vsBtn").hidden = mode === "practice" || mode === "event";
+  renderVsResult(won);
   const wk = mode === "daily" ? weekHtml() : null;
   $("weekBox").innerHTML = wk ? wk.html : "";
   $("weekCopy")?.addEventListener("click", e => { const b = e.currentTarget; try { navigator.clipboard.writeText(wk.text).then(() => { b.textContent = "コピーしました"; setTimeout(() => b.textContent = "今週の結果をコピー", 1800); }); } catch {} track("share", { method: "copy_week" }); });
@@ -1696,16 +1826,16 @@ function frameSvg(kind) {
 const stationByName = name => S.find(s => s.name === name);
 function stampHtml(name, day, cls = "") {
   const st = stationByName(name) || { name, lines: [], rank: 999 };
-  const h = hashStr(name), gold = /\bgold\b/.test(cls);
+  const h = hashStr(name), gold = /\bgold\b/.test(cls), evm = cls.match(/\bev-(\w+)/), ev = evm && EVENTS.find(e => e.id === evm[1]);
   const base = name.replace(/（.*）$/, ""), fs = Math.min(15, 62 / [...base].length);
-  const top = gold ? "★ 金スタンプ ★" : [...(st.lines[h % Math.max(1, st.lines.length)] || "")].slice(0, 8).join("");
+  const top = gold ? "★ 金スタンプ ★" : ev ? `★ ${ev.title} ★` : [...(st.lines[h % Math.max(1, st.lines.length)] || "")].slice(0, 8).join("");
   const svg = `<svg viewBox="0 0 100 100" role="img" aria-label="${escHtml(name)}駅のスタンプ${gold ? "（金）" : ""}"><g filter="url(#inkRough)" fill="currentColor">`
-    + frameSvg(frameFor(h))
+    + frameSvg(ev ? 2 : frameFor(h))
     + `<text class="tp" x="50" y="24" text-anchor="middle" font-size="6">${escHtml(top)}</text>`
     + `<rect x="28" y="24.5" width="44" height="40" mask="url(#m-${motifOf(st)})"/>`
     + `<text class="nm" x="50" y="${(71.5 + fs * .36).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}">${escHtml(base)}</text>`
     + `<text class="dt" x="50" y="86.5" text-anchor="middle" font-size="6.2">${escHtml(fmtDay(day))}</text></g></svg>`;
-  return `<div class="stamp ${cls}" data-ink="${inkFor(h)}" style="--rot:${(h >>> 8) % 15 - 9}deg">${svg}</div>`;
+  return `<div class="stamp ${cls}${ev ? " ev" : ""}" data-ink="${ev ? ev.ink : inkFor(h)}" style="--rot:${(h >>> 8) % 15 - 9}deg">${svg}</div>`;
 }
 // titles for the number of stations collected
 const TITLES = [[0, "はじめての乗客"], [5, "駅めぐりビギナー"], [15, "駅めぐり見習い"], [30, "駅員"], [60, "駅長"], [100, "鉄道博士"], [200, "路線マスター"], [300, "首都圏マスター"]];
@@ -1743,7 +1873,7 @@ function renderStampGet(won) {
     track("title_up", { title: t, stamps: cnt });
     if (!newLines.length) feel("fanfare", 1700);
   }
-  box.innerHTML = `<div class="stamp-get">${stampHtml(target.name, me ? me.last : todayKey(), "big" + (fresh ? " press" : "") + (me && me.gold ? " gold" : ""))}
+  box.innerHTML = `<div class="stamp-get">${stampHtml(target.name, me ? me.last : todayKey(), "big" + (fresh ? " press" : "") + (me && me.gold ? " gold" : me && me.ev ? " ev-" + me.ev : ""))}
     <p>${head}${newLines.length ? "" : complete.map(e => `<span class="goal done">${escHtml(e.line)}の駅をすべて集めました！</span>`).join("")}${next ? `<span class="goal">${escHtml(next.line)}（出題される${next.total}駅）はあと${next.total - next.have}駅でコンプリート</span>` : ""}</p></div>${reward}`;
   justStamped = null;
 }
@@ -1759,16 +1889,44 @@ function openBook() {
   let h = `<div class="book-map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="集めた駅の地図">${dots}</svg></div>`;
   const t = titleFor(names.length);
   h = `<p class="book-rank">称号：<b>${escHtml(t.name)}</b>${isSupporter() ? `<span class="sup-mark">${ico("heart")} 応援団</span>` : ""}${(store.get("ekiate-tips", 0) || 0) ? `<span class="sup-mark">${ico("bento")} 応援 ${store.get("ekiate-tips", 0)}回</span>` : ""}${t.next ? `<small>あと${t.next[0] - names.length}駅で「${escHtml(t.next[1])}」</small>` : ""}</p>` + h;
+  h += `<div id="calBox"></div>`;
   const lines = lineProgress().filter(e => e.total >= 3)
     .sort((a, b) => (b.have === b.total) - (a.have === a.total) || (a.total - a.have) - (b.total - b.have) || b.have - a.have);
   h += `<h3>路線バッジ ${lines.filter(e => e.have === e.total).length} / ${lines.length}</h3><p class="note">路線ごとに、出題される駅をすべて集めるとバッジがもらえます。あと少しの路線から並んでいます。</p>`
     + `<div class="badge-grid">${lines.map(e => badgeHtml(e)).join("")}</div>`;
   const list = names.sort((a, b) => (got[b].first || "").localeCompare(got[a].first || ""));
-  h += `<h3>集めたスタンプ</h3>` + (list.length ? `<div class="stamp-grid">${list.map(n => stampHtml(n, got[n].first, got[n].gold ? "gold" : "")).join("")}</div>` : `<p class="note">まだスタンプはありません。駅を当てると、ここにスタンプが集まります。</p>`);
+  h += `<h3>集めたスタンプ</h3>` + (list.length ? `<div class="stamp-grid">${list.map(n => stampHtml(n, got[n].first, got[n].gold ? "gold" : got[n].ev ? "ev-" + got[n].ev : "")).join("")}</div>` : `<p class="note">まだスタンプはありません。駅を当てると、ここにスタンプが集まります。</p>`);
   h += `<p class="note">スタンプは、この端末のブラウザの中だけに保存されます。機種変更の前や、しばらく遊ばないときは<button class="linkish" type="button" id="bookMove">引き継ぎコード</button>を保存しておきましょう。</p>`;
   $("bookBody").innerHTML = h;
+  calMonth = null; renderCal();
   $("bookMove").addEventListener("click", () => { closeDlg("bookDlg"); openMove(); });
   openDlg("bookDlg");
+}
+// a month of stamps: each day's puzzle that was solved gets a small stamp
+let calMonth = null;
+function renderCal() {
+  const today = dayStart(new Date());
+  if (!calMonth) calMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
+  const hist = playHistory(), evs = store.get("ekiate-event", {});
+  let cells = "日月火水木金土".split("").map(w => `<div class="wd">${w}</div>`).join("") + `<div class="d empty"></div>`.repeat(first.getDay());
+  let won = 0, played = 0;
+  for (let i = 1; i <= days; i++) {
+    const d = new Date(y, m, i), key = todayKey(d), rec = d >= EPOCH ? hist[key] : null;
+    const evDone = Object.keys(evs).some(k => k.endsWith(":" + key) && evs[k].won);
+    let inner = "";
+    if (rec && rec.done) {
+      played++;
+      if (rec.won) { won++; const t = targetFor(d); inner = `<span class="ms" data-ink="${hashStr(t.name) % 5}" title="${escHtml(t.name)}">${escHtml([...baseName(t)][0])}</span>`; }
+      else inner = `<span class="lost">✕</span>`;
+    }
+    cells += `<div class="d ${+d === +today ? "today" : ""}"><span class="n">${i}</span>${inner}${evDone ? `<span class="ev">★</span>` : ""}</div>`;
+  }
+  const minMonth = new Date(EPOCH.getFullYear(), EPOCH.getMonth(), 1), maxMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  $("calBox").innerHTML = `<div class="cal-head"><button type="button" id="calPrev" aria-label="前の月" ${+calMonth <= +minMonth ? "disabled" : ""}>‹</button><h3>${y}年${m + 1}月のスタンプ</h3><button type="button" id="calNext" aria-label="次の月" ${+calMonth >= +maxMonth ? "disabled" : ""}>›</button></div>
+    <div class="cal">${cells}</div><p class="cal-sum">${played ? `この月は <b>${won}日</b> 正解（${played}日プレイ）` : "この月はまだ記録がありません。"} ★は期間限定の問題をクリアした日です。</p>`;
+  $("calPrev").addEventListener("click", () => { calMonth = new Date(y, m - 1, 1); renderCal(); });
+  $("calNext").addEventListener("click", () => { calMonth = new Date(y, m + 1, 1); renderCal(); });
 }
 $("bookBtn").addEventListener("click", openBook);
 $("bookBtn").addEventListener("click", () => track("open_stamp_book"));
@@ -2220,7 +2378,7 @@ async function drawShareImage() {
   ctx.fillStyle = IMG.ink; ctx.textBaseline = "alphabetic";
   ctx.font = `900 84px ${FONT}`; ctx.fillText("ツギハ？", P, 150);
   ctx.fillStyle = IMG.muted; ctx.font = `700 36px ${FONT}`;
-  const sub = mode === "practice" ? "練習問題" : `No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""}　${TIERS[curTier()].label}`;
+  const sub = mode === "practice" ? "練習問題" : mode === "event" ? `期間限定「${curEvent.ev.title}」` : `No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""}　${TIERS[curTier()].label}`;
   ctx.fillText(sub, P, 208);
   // the station sign, with the name hidden
   rr(ctx, P, 250, W - 2 * P, 230, 24); ctx.fillStyle = IMG.plate; ctx.fill();
@@ -2705,7 +2863,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129094253").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129094826").catch(() => {}));
 </script>
 </body>
 </html>
