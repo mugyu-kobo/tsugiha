@@ -71,12 +71,12 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 :root[data-theme="dark"][data-skin="sakura"] { --line: #c9628a; --hit: #e07fa3; }
 :root[data-theme="dark"][data-skin="akane"] { --line: #cf6340; --hit: #e58260; }
 /* background: a faint route map with little trains, behind everything */
-.bg-map { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .2; }
+.bg-map { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .11; }
 .bg-map svg { width: 100%; height: 100%; display: block; }
 .bg-map .st { fill: var(--bg); stroke: var(--ink); stroke-width: 3; }
 :root[data-bgmap="off"] .bg-map { display: none; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bg-map { opacity: .24; } }
-:root[data-theme="dark"] .bg-map { opacity: .24; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bg-map { opacity: .13; } }
+:root[data-theme="dark"] .bg-map { opacity: .13; }
 .wrap {
   max-width: 520px; margin: 0 auto;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -89,7 +89,8 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .top-btn { font: inherit; font-size: .8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; white-space: nowrap; }
 .top-btn:hover { border-color: var(--line); }
 .top-btn:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
-.wrap > .meta { margin-top: -12px; display: flex; gap: 8px; align-items: center; }
+/* the puzzle number and mode now sit in the question line; this row stays only for scripts */
+.wrap > .meta { display: none; }
 /* header picture: landscape in faint ink, train in line colour */
 .hero { position: relative; aspect-ratio: 1100 / 255; margin: -8px 0 -10px; overflow: hidden; background: var(--bg); border-radius: 10px; }
 .hero-art { position: absolute; inset: 0; background: var(--muted); opacity: .5; -webkit-mask: url(assets/hero.png) center / 100% 100% no-repeat; mask: url(assets/hero.png) center / 100% 100% no-repeat; }
@@ -542,13 +543,23 @@ dialog.howto { overflow-x: hidden; overscroll-behavior: contain; }
 .sound-set span { display: flex; flex-direction: column; gap: 2px; }
 .sound-set small { font-size: .78rem; color: var(--muted); line-height: 1.5; }
 /* weekend reading quiz */
-.special-banner { font: inherit; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 8px; border: 2px solid var(--near); background: var(--surface); color: var(--ink); cursor: pointer; }
+.special-banner { font: inherit; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
 .special-banner:hover { background: var(--bg); }
 .special-banner:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
 .special-banner .sp-tag { flex: none; font-size: .7rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: var(--near); color: #1b232c; }
 .special-banner .sp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.special-banner b { font-family: var(--font-display); font-weight: 900; font-size: 1.05rem; }
-.special-banner small { font-size: .78rem; color: var(--muted); }
+.special-banner b { font-family: var(--font-display); font-weight: 900; font-size: .95rem; }
+.special-banner small { font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.banners { display: flex; flex-direction: column; gap: 8px; }
+.special-banner.soon { cursor: default; border-style: dashed; }
+.special-banner.soon > span:last-child { display: none; }
+.special-banner.soon:hover { background: var(--surface); }
+.q-top { margin-bottom: -8px; }
+.q-top:has(> [hidden]:only-child) { display: none; }
+.back-daily { font: inherit; font-size: .82rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.back-daily:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
+.q-text .q-chip.sub { background: transparent; color: var(--muted); border: 1px solid var(--rule); }
+.hint-note { flex-basis: 100%; text-align: center; font-size: .76rem; color: var(--muted); }
 .special-banner > span:last-child { font-size: 1.4rem; color: var(--muted); }
 .nan-sign { position: relative; background: var(--bg); border-radius: 8px; overflow: hidden; text-align: center; }
 .nan-sign .nm { font-family: var(--font-display); font-weight: 900; font-size: clamp(2rem, 10vw, 2.8rem); letter-spacing: .1em; padding: 18px 10px 6px; line-height: 1.2; }
@@ -729,9 +740,8 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <button type="button" role="tab" id="tabMini" aria-selected="false" aria-controls="miniView"><svg class="ico" aria-hidden="true"><use href="#i-game"/></svg>ミニゲーム</button>
   </div>
   <div id="dailyView" role="tabpanel" aria-labelledby="tabDaily">
-  <button class="special-banner" id="nanBanner" type="button" hidden><span class="sp-tag" id="nanTag">毎日</span><span class="sp-main"><b>難読駅スペシャル</b><small id="nanBannerSub">読めそうで読めない駅名、毎日5問</small></span><span aria-hidden="true">›</span></button>
   <div class="vs-banner" id="vsBanner" hidden></div>
-  <button class="special-banner ev-banner" id="evBanner" type="button" hidden><span class="sp-tag">期間限定</span><span class="sp-main"><b id="evBannerTitle"></b><small id="evBannerSub"></small></span><span aria-hidden="true">›</span></button>
+  <div class="q-top"><button class="back-daily" id="backDaily" type="button" hidden>← 今日の問題に戻る</button></div>
   <p class="q-text" id="qText" aria-live="polite"></p>
   <section class="sign" id="sign" aria-label="今日の駅">
     <div class="sign-main">
@@ -755,6 +765,10 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
   <div class="msg" id="msg" role="status"></div>
 
   <section class="rows" id="rows" aria-label="これまでの推測"></section>
+  <div class="banners">
+    <button class="special-banner ev-banner" id="evBanner" type="button" hidden><span class="sp-tag">期間限定</span><span class="sp-main"><b id="evBannerTitle"></b><small id="evBannerSub"></small></span><span aria-hidden="true">›</span></button>
+    <button class="special-banner" id="nanBanner" type="button" hidden><span class="sp-tag" id="nanTag">毎日</span><span class="sp-main"><b>難読駅スペシャル</b><small id="nanBannerSub">読めそうで読めない駅名、毎日5問</small></span><span aria-hidden="true">›</span></button>
+  </div>
 
   <section class="result" id="result" hidden>
     <h2 id="resultTitle"></h2>
@@ -828,7 +842,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <button class="linkish" id="remindBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-alarm"/></svg>毎日のお知らせ</button>
     <button class="linkish" id="moveBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg>データの引き継ぎ</button>
     <button class="linkish" id="feedbackBtn2" type="button"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg>ご意見・不具合を送る</button>
-    <button class="linkish" id="termsBtn" type="button">利用規約・投稿ルール・プライバシー</button>
+    <button class="linkish" id="termsBtn" type="button">利用規約・プライバシー</button>
   </div>
   <dialog class="howto" id="archDlg" aria-labelledby="archTitle">
     <div class="howto-in">
@@ -853,7 +867,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
         <button type="button" data-go="remindBtn"><svg class="ico" aria-hidden="true"><use href="#i-alarm"/></svg><b>毎日のお知らせ</b><small id="remindSmall">カレンダーに通知を入れる</small></button>
         <button type="button" data-go="moveBtn"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg><b>データの引き継ぎ</b><small>別のスマホに記録を移す</small></button>
         <button type="button" id="feedbackBtn"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><b>ご意見・不具合を送る</b><small>感想・ほしい機能・おかしな所</small></button>
-        <button type="button" data-go="termsBtn"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg><b>利用規約・プライバシー</b><small>投稿ルールも</small></button>
+        <button type="button" data-go="termsBtn"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg><b>利用規約・プライバシー</b><small>広告・購入・データの扱い</small></button>
       </div>
       <div class="dlg-actions"><button class="btn" type="button" id="menuClose">閉じる</button></div>
     </div>
@@ -1027,12 +1041,12 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
   </dialog>
   <dialog class="howto" id="termsDlg" aria-labelledby="termsTitle">
     <div class="howto-in">
-      <h2 id="termsTitle">利用規約・投稿ルール・プライバシー</h2>
+      <h2 id="termsTitle">利用規約・プライバシー</h2>
       <div class="terms-body" id="termsBody">読み込み中…</div>
       <div class="dlg-actions"><button class="btn" type="button" id="termsClose">閉じる</button></div>
     </div>
   </dialog>
-  <footer>プロトタイプ版：首都圏の<span id="count">約1,400</span>駅を収録（新幹線・ケーブルカーを除く）。路線名は一部を通称に置きかえ、JR山手線は運行区間の駅に付けています。<br>
+  <footer>首都圏の<span id="count">約1,400</span>駅を収録（新幹線・ケーブルカーを除く）。路線名は一部を通称に置きかえ、JR山手線は運行区間の駅に付けています。<br>
   出典：「国土数値情報（鉄道データ）」（国土交通省）（https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html）、「国土数値情報（駅別乗降客数データ）」（国土交通省）（https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-S12-2024.html）を加工して作成（2026年11月28日取得）。読みがなはWikidata（CC0）を利用し、一部を補っています。</footer>
 </div>
 
@@ -1383,7 +1397,9 @@ function render(animateLast) {
   const qL = nb && nb.left && showSide("left") ? nb.left.name : null, qR = nb && nb.right && showSide("right") ? nb.right.name : null;
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   $("qText").hidden = done;
-  $("qText").innerHTML = done ? "" : `<span class="q-chip">${mode === "practice" ? "練習" : mode === "archive" ? "過去問" : mode === "event" ? curEvent.ev.title : "今日の問題"}</span>`
+  $("backDaily").hidden = mode === "daily";
+  const chip = mode === "daily" ? `No.${n}` : $("modeTag").textContent;
+  $("qText").innerHTML = done ? "" : `<span class="q-chip">${escHtml(chip)}</span>` + (mode === "daily" || mode === "archive" ? `<span class="q-chip sub">${escHtml(TIERS[curTier()].label)}</span>` : "")
     + (EN ? `Which <b>${base.length}-character</b> station is ${qL && qR ? `between <b>${esc(stationEn(qL))}</b> and <b>${esc(stationEn(qR))}</b>` : qL || qR ? `next to <b>${esc(stationEn(qL || qR))}</b>` : "it"}?`
       : (qL && qR ? `<b>${esc(qL)}</b>と<b>${esc(qR)}</b>のあいだにある` : qL || qR ? `<b>${esc(qL || qR)}</b>のとなりにある` : "") + `<b>${base.length}文字</b>の駅は？`);
 
@@ -1396,10 +1412,12 @@ function render(animateLast) {
   const isOn = i => done || wrong >= hints[i].at || opened.includes(i);
   const nextLocked = hints.findIndex((h, i) => !isOn(i));
   const seen = $("hints").dataset.seen || "", key = (i) => `${target.name}-${i}`;
+  const locked = hints.filter((h, i) => !isOn(i)).length;
   $("hints").innerHTML = hints.map((h, i) => {
-    const on = isOn(i), early = opened.includes(i) && wrong < h.at, fresh = on && seen && !seen.split(",").includes(key(i));
-    return `<span class="hint ${on ? "on" : ""} ${fresh ? "fresh" : ""}">${early ? ico("bulb") : ""}${h.label}：${on ? escHtml(h.val) : `${h.at}回外すと公開`}</span>`;
-  }).join("") + (nextLocked >= 0 ? `<button class="hint-open" type="button" id="hintOpen">${ico("bulb")}ヒントを1つ開く</button>` : "");
+    if (!isOn(i)) return "";
+    const early = opened.includes(i) && wrong < h.at, fresh = seen && !seen.split(",").includes(key(i));
+    return `<span class="hint on ${fresh ? "fresh" : ""}">${early ? ico("bulb") : ""}${h.label}：${escHtml(h.val)}</span>`;
+  }).join("") + (locked ? `<span class="hint-note">${t(`外すたびにヒントが1つずつ開きます（あと${locked}つ）`, `A hint opens each time you miss (${locked} left)`)}</span><button class="hint-open" type="button" id="hintOpen">${ico("bulb")}ヒントを1つ開く</button>` : "");
   $("hints").dataset.seen = "x," + hints.map((h, i) => isOn(i) ? key(i) : "").join(",");   // a hint pops only when it first opens
   $("hintOpen")?.addEventListener("click", () => openHint(nextLocked));
 
@@ -1545,8 +1563,8 @@ function updateEventBanner() {
     const s = eventSoon();
     if (!s) { b.hidden = true; return; }
     b.classList.add("soon");
-    $("evBannerTitle").textContent = t(`もうすぐ「${s.ev.title}」`, `Coming soon: ${s.ev.title}`);
-    $("evBannerSub").textContent = t(`${s.start.getMonth() + 1}/${s.start.getDate()}から（あと${s.days}日）・${s.ev.sub}が毎日1駅、限定スタンプも`, `From ${s.start.getMonth() + 1}/${s.start.getDate()} · a themed station every day with a limited stamp`);
+    $("evBannerTitle").textContent = t(`あと${s.days}日で「${s.ev.title}」`, `${s.ev.title} in ${s.days} day${s.days > 1 ? "s" : ""}`);
+    $("evBannerSub").textContent = t(`${s.start.getMonth() + 1}/${s.start.getDate()}から・限定スタンプあり`, `From ${s.start.getMonth() + 1}/${s.start.getDate()} · a themed station every day with a limited stamp`);
     b.hidden = false; return;
   }
   if (!e || !S.length) { b.hidden = true; return; }
@@ -1557,7 +1575,7 @@ function updateEventBanner() {
   $("evBannerSub").textContent = rec && rec.done ? (rec.won ? `今日はクリア！（${rec.guesses.length}回）明日も1駅出ます` : "今日は残念…明日も1駅出ます") : `${fmt(e.start)}〜${fmt(e.end)}・毎日1駅、限定スタンプがもらえます`;
   b.hidden = mode === "event";
 }
-$("evBanner").addEventListener("click", () => { if ($("evBanner").classList.contains("soon")) { $("evBannerSub").animate?.([{ transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "none" }], 250); return; } startEvent(); });
+$("evBanner").addEventListener("click", () => { if (!$("evBanner").classList.contains("soon")) startEvent(); });
 
 // ---- 友だちと対戦: the link carries only the puzzle number, the number of tries and hints, never the answer ----
 const vsGet = () => store.get("ekiate-vs", null);
@@ -1698,6 +1716,7 @@ $("shareBtn").addEventListener("click", () => {
 });
 $("practiceBtn").addEventListener("click", startPractice);
 $("dailyBtn").addEventListener("click", startDaily);
+$("backDaily").addEventListener("click", startDaily);
 
 // ---- station guide: facts from the data for every station, plus hand-written picks ----
 // Picks are samples to check before release. Write them in your own words; never copy text or photos from other sites.
@@ -2301,8 +2320,8 @@ function renderMini() {
     $("miniTitle").textContent = "ミニゲーム";
     const n = nanState(), nanScore = n.picks.filter((p, i) => p === n.qs[i].ans).length;
     box.innerHTML = `<div class="mg-grid">
-      <button type="button" class="mg-card" data-g="hl"><div class="pic">${MG_ART.hl}</div><b>ハイ＆ロー</b><span>乗り降りが多いのはどっち？</span><small>ベスト ${b.hl}連続</small></button>
-      <button type="button" class="mg-card" data-g="odd"><div class="pic">${MG_ART.odd}</div><b>${MINI.odd.title}</b><span>1駅だけ路線がちがう</span><small>ベスト ${b.odd}連続</small></button>
+      <button type="button" class="mg-card" data-g="hl"><div class="pic">${MG_ART.hl}</div><b>ハイ＆ロー</b><span>乗り降りが多いのは？</span><small>${b.hl ? `ベスト ${b.hl}連続` : "まだ記録なし"}</small></button>
+      <button type="button" class="mg-card" data-g="odd"><div class="pic">${MG_ART.odd}</div><b>${MINI.odd.title}</b><span>1駅だけ路線がちがう</span><small>${b.odd ? `ベスト ${b.odd}連続` : "まだ記録なし"}</small></button>
       <button type="button" class="mg-card" id="nanCard"><div class="pic">${MG_ART.nan}</div><b>難読駅</b><span>読み方を当てる5問・毎日</span><small>${n.picks.length === 5 ? `今日 ${nanScore}/5` : n.picks.length ? `つづき ${n.picks.length}/5` : "今日の5問に挑戦"}</small></button>
       <button type="button" class="mg-card" id="lineCard"><div class="pic">${MG_ART.line}</div><b>路線えらび練習</b><span>好きな路線の駅だけで</span><small>何回でも</small></button>
     </div>
@@ -3016,14 +3035,14 @@ const DICT = {
   "ヒントを1つ開く": "Open a hint", "正解": "Correct", "おしい": "Close", "はずれ": "Miss", "方角": "Direction", "距離": "distance",
   "画像でシェア": "Share image", "結果をコピー": "Copy result", "Xでポスト": "Post on X", "友だちと対戦": "Challenge a friend", "コピーしました": "Copied", "リンクをコピーしました": "Link copied",
   "ボーナス問題": "Bonus quiz", "次の問題": "Next question", "地図で答え合わせ": "See it on the map", "駅ガイド・みんなのおすすめ": "Station guide",
-  "練習でもう1問": "Practice another", "次の練習問題": "Next practice", "今日の問題に戻る": "Back to today's puzzle", "路線をえらんで練習": "Practice by line",
+  "練習でもう1問": "Practice another", "次の練習問題": "Next practice", "今日の問題に戻る": "Back to today's puzzle", "← 今日の問題に戻る": "← Back to today's puzzle", "路線をえらんで練習": "Practice by line",
   "次の問題まで": "Next puzzle in", "明日も忘れないように、毎日のお知らせを設定しませんか？": "Want a daily reminder so you don't miss tomorrow?", "設定する": "Set up", "広告": "Ad",
   "プレイ": "Played", "勝率": "Win %", "連続": "Streak", "最高連続": "Max streak", "正解までの回数": "Guesses to solve",
   "毎日のお知らせ": "Daily reminder", "データの引き継ぎ": "Transfer data", "ご意見・不具合を送る": "Send feedback", "利用規約・投稿ルール・プライバシー": "Terms & privacy (Japanese)",
   "閉じる": "Close", "はじめる": "Start", "ツギハ？の遊び方": "How to play", "遊び方": "How to play", "ルールとヒントの説明": "Rules and hints", "過去問": "Past puzzles", "見逃した日の問題": "Days you missed",
   "好きな路線の駅だけで遊ぶ": "Only stations of one line", "ハイ＆ロー・仲間はずれ・難読駅": "High & low, odd one out, readings", "ツギハ？を応援する": "Support Tsugiha?", "広告なしの応援パック": "Ad-free supporter pack", "投げ銭・広告について": "Tips & ads", "応援ありがとうございます！": "Thank you for your support!",
   "見た目": "Look", "明るさ・文字の大きさ・背景": "Theme, text size, background", "音と振動": "Sound & vibration", "効果音・振動・BGM": "Sounds, vibration, music", "カレンダーに通知を入れる": "Add to your calendar", "決まった時間にアプリから通知": "A notification at your time",
-  "別のスマホに記録を移す": "Move your record to another phone", "感想・ほしい機能・おかしな所": "Ideas, requests, bugs", "利用規約・プライバシー": "Terms & privacy", "投稿ルールも": "Japanese only",
+  "別のスマホに記録を移す": "Move your record to another phone", "感想・ほしい機能・おかしな所": "Ideas, requests, bugs", "利用規約・プライバシー": "Terms & privacy", "広告・購入・データの扱い": "Ads, purchases, data (Japanese)",
   "画面の明るさ": "Brightness", "自動": "Auto", "明るい": "Light", "暗い": "Dark", "「自動」はスマホの設定（ライト／ダーク）に合わせます。": "Auto follows your phone's light/dark setting.",
   "文字の大きさ": "Text size", "ふつう": "Normal", "大きめ": "Large", "背景の路線図": "Route map background", "表示する": "Show", "表示しない": "Hide",
   "電車の動きは、スマホの「視差効果を減らす」がオンのときは止まります。": "The little trains stop when your phone's Reduce Motion is on.",
@@ -3032,7 +3051,7 @@ const DICT = {
   "効果音": "Sound effects", "振動": "Vibration", "試しに鳴らす": "Test", "正解・はずれ・スタンプのときに鳴ります。iPhoneはマナーモード中は鳴りません。": "Plays on hits, misses and stamps. iPhone stays quiet in silent mode.",
   "正解やはずれのときに、iPhoneが軽く震えます。": "Your iPhone taps lightly on hits and misses.", "Androidのスマホで震えます。iPhoneはブラウザが振動に対応していないため、震えません。": "Works on Android. iPhone browsers can't vibrate.",
   "ゆったりした音楽を流します。マナーモード中は鳴りません。音楽：「Morning Commute」（Sunoで制作）": "Relaxing background music. Quiet in silent mode. Music: “Morning Commute” (made with Suno)",
-  "ゲームをえらぶ": "Choose a game", "ハイ＆ロー": "High & Low", "乗り降りが多いのはどっち？": "Which station is busier?", "仲間はずれ駅": "Odd One Out", "1駅だけ路線がちがう": "One station is on another line",
+  "ゲームをえらぶ": "Choose a game", "ハイ＆ロー": "High & Low", "乗り降りが多いのは？": "Which station is busier?", "まだ記録なし": "No record yet", "仲間はずれ駅": "Odd One Out", "1駅だけ路線がちがう": "One station is on another line",
   "難読駅": "Tricky Readings", "読み方を当てる5問・毎日": "Guess 5 readings a day", "路線えらび練習": "Line practice", "好きな路線の駅だけで": "Stations of one line", "何回でも": "Unlimited", "今日の5問に挑戦": "Play today's 5",
   "ミニゲームの記録は、毎日の問題の成績やスタンプには入りません。": "Mini games don't affect your daily stats or stamps.",
   "乗り降りハイ＆ロー": "High & Low", "1日の乗り降りが多いのはどっちの駅？": "Which station has more passengers a day?", "3つは同じ路線の駅です。仲間はずれの1駅はどれ？": "Three share a line. Which one is the odd one out?",
@@ -3181,7 +3200,7 @@ boot();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129110650").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129121624").catch(() => {}));
 </script>
 </body>
 </html>
