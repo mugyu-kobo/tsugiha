@@ -2552,7 +2552,18 @@ function renderRemind() {
   // the app can notify at any minute; the website's calendar files exist only for the preset times
   if (inApp) $("remindTimes").insertAdjacentHTML("beforeend", `<label class="remind-other ${REMIND_TIMES.includes(hm) ? "" : "on"}">${t("ほかの時間", "Other time")}<input type="time" id="remindOther" value="${hm.slice(0, 2)}:${hm.slice(2)}"></label>`);
   $("remindTimes").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { store.set("ekiate-reminder", { time: b.dataset.t, added: false }); renderRemind(); }));
-  $("remindOther")?.addEventListener("change", e => { const v = e.target.value.replace(":", ""); if (/^\d{4}$/.test(v)) { store.set("ekiate-reminder", { time: v, added: false }); renderRemind(); } });
+  // save the picked time without redrawing (redrawing would close the iPhone time wheel before it is saved)
+  const other = $("remindOther");
+  const takeOther = () => {
+    const v = other.value.replace(":", "");
+    if (!/^\d{4}$/.test(v)) return;
+    store.set("ekiate-reminder", { time: v, added: false });
+    $("remindTimes").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === v)));
+    other.parentElement.classList.toggle("on", !REMIND_TIMES.includes(v));
+    $("remindAppMsg").textContent = `${+v.slice(0, 2)}:${v.slice(2)} をえらびました。下のボタンで通知を設定してください。`;
+  };
+  other?.addEventListener("input", takeOther);
+  other?.addEventListener("change", takeOther);
   $("remindIcs").parentElement.hidden = $("remindSteps").hidden = inApp;
   $("remindApp").hidden = !inApp;
   if (inApp) $("remindLead").textContent = "えらんだ時間に、毎日アプリから通知が届きます。";
@@ -2572,6 +2583,8 @@ $("remindGcal").addEventListener("click", markAdded);
 $("remindBtn").addEventListener("click", openRemind);
 async function appRemind(on) {
   if (!window.tsugihaApp) return;
+  const v = $("remindOther")?.value.replace(":", "");   // the time wheel's value wins if it's still open
+  if (v && /^\d{4}$/.test(v) && !REMIND_TIMES.includes(v)) store.set("ekiate-reminder", { time: v, added: false });
   const hm = (store.get("ekiate-reminder", null) || {}).time || "0800";
   const r = await window.tsugihaApp.remind(hm, on);
   $("remindAppMsg").textContent = !r.ok ? "通知が許可されていません。iPhoneの「設定」→「通知」→「ツギハ？」で許可してください。"
@@ -3206,7 +3219,7 @@ boot();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129124829").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129125853").catch(() => {}));
 </script>
 </body>
 </html>
