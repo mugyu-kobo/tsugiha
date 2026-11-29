@@ -41,7 +41,8 @@ struct GameView: UIViewRepresentable {
             webView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
         ])
-        context.coordinator.ads = AdBanner(in: container)
+        context.coordinator.nativeAd.webView = webView
+        context.coordinator.nativeAd.onHeight = { [weak coordinator = context.coordinator] h in coordinator?.send("nativeHeight", ["h": h]) }
         return container
     }
 

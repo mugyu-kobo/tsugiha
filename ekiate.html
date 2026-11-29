@@ -282,7 +282,11 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .ad-label { font-size: .68rem; color: var(--muted); letter-spacing: .1em; }
 .ad-fill { min-height: 100px; display: grid; place-items: center; border-radius: 6px; background: var(--bg); color: var(--muted); font-size: .8rem; }
 .ad-fill:has(ins) { background: none; display: block; }
-body.app-ad { padding-bottom: 58px; }
+/* in the app, the box is an empty space the app fills with a native ad card */
+.ad-box.native { border-top: none; padding-top: 0; }
+.ad-box.native .ad-label { display: none; }
+.ad-box.native .ad-fill { min-height: 0; height: 0; background: none; }
+.reward-btn .ico { margin-right: 4px; }
 /* support */
 .sup-sec { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--rule); }
 .sup-sec h3 { margin: 0; font-size: 1rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
@@ -1865,13 +1869,22 @@ function pickNan(k) {
   ($("nanNext") || $("nanCopy"))?.focus();
 }
 function renderNanPast() {
-  const box = $("nanBody"), sup = isSupporter(), done = store.get("ekiate-nandoku-past", {});
+  const box = $("nanBody"), sup = isSupporter(), done = store.get("ekiate-nandoku-past", {}), unlocked = store.get("ekiate-nandoku-unlocked", []);
+  const can = key => sup || unlocked.includes(key) || done[key];
   $("nanTitle").textContent = "過去の難読駅";
-  let h = sup ? `<p class="note">遊びたい日をえらんでください。</p>` : `<p class="note">過去の難読駅は、${IN_APP ? "応援パック" : "アプリ版の応援パック"}で遊べるようになります。</p>`;
-  h += `<div class="nan-past">${nanPastDays().map(d => { const key = todayKey(d), p = done[key]; return `<button type="button" data-day="${key}" ${sup ? "" : "disabled"}><b>${d.getMonth() + 1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）</b><small>${p && p.length === 5 ? `${p.filter((x, i) => x === makeNandoku(d)[i].ans).length}/5` : p && p.length ? "つづき" : "未プレイ"}</small></button>`; }).join("")}</div>`;
+  let h = sup ? `<p class="note">遊びたい日をえらんでください。</p>`
+    : IN_APP ? `<p class="note">動画を1本見ると、その日の5問で遊べます（見たい人だけ）。応援パックなら動画なしで全部遊べます。</p>`
+    : `<p class="note">過去の難読駅は、アプリ版で遊べます。</p>`;
+  h += `<div class="nan-past">${nanPastDays().map(d => { const key = todayKey(d), p = done[key]; return `<button type="button" data-day="${key}" ${can(key) || IN_APP ? "" : "disabled"}><b>${d.getMonth() + 1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）</b><small>${p && p.length === 5 ? `${p.filter((x, i) => x === makeNandoku(d)[i].ans).length}/5` : p && p.length ? "つづき" : can(key) ? "未プレイ" : "動画で遊ぶ"}</small></button>`; }).join("")}</div><p class="note" id="nanPastMsg"></p>`;
   h += `<div class="actions"><button class="ghost" type="button" id="nanToday">今日の問題に戻る</button>${!sup && IN_APP ? `<button class="btn" type="button" id="nanToSup">応援パックを見る</button>` : ""}</div>`;
   box.innerHTML = h;
-  box.querySelectorAll("[data-day]").forEach(b => b.addEventListener("click", () => { const [y, m, dd] = b.dataset.day.split("-").map(Number); nanDay = new Date(y, m - 1, dd); nanPast = null; nanState(nanDay).view = null; renderNan(); track("nandoku_past"); }));
+  box.querySelectorAll("[data-day]").forEach(b => b.addEventListener("click", async () => {
+    const key = b.dataset.day, play = () => { const [y, m, dd] = key.split("-").map(Number); nanDay = new Date(y, m - 1, dd); nanPast = null; nanState(nanDay).view = null; renderNan(); track("nandoku_past"); };
+    if (can(key)) return play();
+    box.querySelectorAll("[data-day]").forEach(x => x.disabled = true); $("nanPastMsg").textContent = "動画を読み込んでいます…";
+    if (await appReward("nandoku")) { store.set("ekiate-nandoku-unlocked", [...unlocked, key].slice(-60)); play(); }
+    else { $("nanPastMsg").textContent = "動画を最後まで見られなかったため、遊べませんでした。"; box.querySelectorAll("[data-day]").forEach(x => x.disabled = false); }
+  }));
   $("nanToday").addEventListener("click", () => { nanDay = null; nanState().view = null; renderNan(); });
   $("nanToSup")?.addEventListener("click", () => { closeDlg("nanDlg"); $("supBtn").click(); });
 }
@@ -1956,6 +1969,7 @@ function renderMini() {
     const best = mini.streak > mini.startBest;
     h += `<div class="mini-over"><p><b>${mini.streak}連続</b>で終了！${best ? " 自己ベスト更新です。" : ""}</p>
       <div class="share-text">${escHtml(miniShareText())}</div>
+      ${IN_APP && !mini.continued ? `<div class="actions"><button class="btn reward-btn" type="button" id="miniCont">${isSupporter() ? "1回だけつづける（応援パック）" : ico("game") + "動画を見て1回だけつづける"}</button></div><p class="note" id="miniContMsg">${isSupporter() ? "" : "見たい人だけどうぞ。最後まで見ると、連続記録のままつづけられます。"}</p>` : ""}
       <div class="actions"><button class="btn" type="button" id="miniCopy">結果をコピー</button><a class="btn link" id="miniX" href="https://x.com/intent/post?text=${encodeURIComponent(miniShareText())}" target="_blank" rel="noopener">Xでポスト</a><button class="ghost" type="button" id="miniAgain">もう一度</button></div></div>`;
   }
   box.innerHTML = h;
@@ -1965,6 +1979,13 @@ function renderMini() {
     renderMini(); box.querySelector(".mini-opt")?.focus();
   });
   $("miniAgain")?.addEventListener("click", () => startMini(mini.g));
+  $("miniCont")?.addEventListener("click", async e => {
+    const goOn = () => { mini.continued = true; mini.q = mini.g === "hl" ? hlQuestion() : oddQuestion(); mini.picked = null; renderMini(); box.querySelector(".mini-opt")?.focus(); };
+    if (isSupporter()) return goOn();
+    e.currentTarget.disabled = true; $("miniContMsg").textContent = "動画を読み込んでいます…";
+    if (await appReward("mini")) goOn();
+    else { $("miniContMsg").textContent = "動画を最後まで見られなかったため、つづけられませんでした。"; $("miniCont").disabled = false; }
+  });
   $("miniCopy")?.addEventListener("click", e => {
     const btn = e.currentTarget;
     try { navigator.clipboard.writeText(miniShareText()).then(() => { btn.textContent = "コピーしました"; setTimeout(() => btn.textContent = "結果をコピー", 1800); }); } catch {}
@@ -2274,6 +2295,8 @@ const appCall = (action, extra) => { try { window.tsugihaApp.store({ action, ...
 // replies from the app: supporter status, the product's price, the result of a purchase
 window.__tsugihaEvent = (name, d) => {
   d = d || {};
+  if (name === "nativeHeight") { $("adFill").style.height = (d.h || 0) + "px"; nativeSync(); }
+  if (name === "reward") { const w = rewardWait; rewardWait = null; if (d.ok) track("reward_ad_done", { kind: d.kind }); if (w) w(!!d.ok); }
   if (name === "supporter") {
     const was = isSupporter();
     if (d.on) store.set("ekiate-supporter", { since: (store.get("ekiate-supporter", null) || {}).since || todayKey() }); else localStorage.removeItem("ekiate-supporter");
@@ -2333,9 +2356,10 @@ let appAdShown = false;
 function updateAds() {
   const done = !$("result").hidden, sup = isSupporter();
   if (IN_APP) {
-    const show = done && !sup && !document.querySelector("dialog[open]");
-    if (document.body.classList.contains("app-ad") !== (done && !sup)) document.body.classList.toggle("app-ad", done && !sup);
-    if (show !== appAdShown) { appAdShown = show; try { window.tsugihaApp.ad(show); } catch {} }
+    const box = $("adBox"), want = done && !sup;
+    if (!box.classList.contains("native")) box.classList.add("native");
+    if (box.hidden === want) box.hidden = !want;
+    nativeSync();
     return;
   }
   const preview = /[?&]adpreview\b/.test(location.search), real = !!(MONEY.adsense_client && MONEY.adsense_slot);
@@ -2356,6 +2380,27 @@ function updateAds() {
   (window.adsbygoogle = window.adsbygoogle || []).push({});
 }
 new MutationObserver(() => updateAds()).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open", "hidden"] });
+// the app draws the native ad card over the empty box; tell it where the box is whenever the page moves
+let nativeLast = "", nativeQueued = false;
+function nativeSync() {
+  if (!IN_APP || nativeQueued) return;
+  nativeQueued = true;
+  requestAnimationFrame(() => {
+    nativeQueued = false;
+    const box = $("adBox"), fill = $("adFill"), r = fill.getBoundingClientRect(), css = getComputedStyle(document.documentElement);
+    const show = !box.hidden && !document.querySelector("dialog[open]") && r.width > 0;
+    const colors = Object.fromEntries(["surface", "ink", "muted", "line", "rule"].map(k => [k, css.getPropertyValue("--" + k).trim()]));
+    const msg = { show, x: Math.round(r.left + scrollX), y: Math.round(r.top + scrollY), w: Math.round(r.width), colors };
+    const key = JSON.stringify(msg);
+    if (key === nativeLast) return;
+    nativeLast = key;
+    try { window.tsugihaApp.native(msg); } catch {}
+  });
+}
+if (IN_APP) { try { new ResizeObserver(nativeSync).observe(document.body); } catch {} addEventListener("resize", nativeSync); }
+// "watch a video to …": only when the player taps it; the promise says whether the video was watched to the end
+let rewardWait = null;
+function appReward(kind) { return new Promise(ok => { rewardWait = ok; try { window.tsugihaApp.reward(kind); } catch { ok(false); } track("reward_ad_start", { kind }); }); }
 updateSupport();
 if (IN_APP) { appCall("status"); $("remindSmall").textContent = "決まった時間にアプリから通知"; }
 

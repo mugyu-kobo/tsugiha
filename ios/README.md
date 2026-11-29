@@ -39,8 +39,10 @@ python3 tools/build_site.py && python3 tools/sync_ios.py
 - **応援パック**（買い切り）：広告が消える・スタンプのインク色を選べる・スタンプ帳に「応援団」。`Tsugiha/SupportStore.swift`
   - 商品ID：`com.mugyukobo.tsugiha.supporter`（種類：非消耗型）。App Store Connect でこの ID の商品を作ると、本番で買えるようになります
   - Xcode の ▶︎ で動かすと、`Tsugiha.storekit`（テスト用の店）で購入を試せます。お金はかかりません
-- **広告**：遊び終わった結果画面のときだけ、画面の下にバナーを1つ出します（ダイアログを開いている間は隠す）。`Tsugiha/AdBanner.swift`
-  - Debug ビルドは Google のテスト用広告、Release ビルド（App Store）は本番の「結果画面バナー」
+- **広告**（`Tsugiha/Ads.swift`）。Debug ビルドは Google のテスト用広告、Release ビルド（App Store）は本番の広告
+  - ネイティブ広告：結果画面のいちばん下に、ゲームのカードと同じ見た目で1つ。ページが空けた場所に重ねて表示し、ページと一緒にスクロールします。ダイアログを開いている間は隠します
+  - ご褒美動画：見たい人だけ。ミニゲームを1回つづける／過去の難読駅を1日分あそぶ
+  - 最初の広告の前に、iOS のトラッキング許可を一度だけ確認します
 - アプリの中では投げ銭リンクは出しません（App Store のルールで、アプリ内の寄付・投げ銭はアプリ内課金にする必要があるため）
 
 ## Web版の広告と投げ銭

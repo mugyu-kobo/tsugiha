@@ -83,7 +83,7 @@
 - 送信を止めたいとき：Google アナリティクス オプトアウト アドオン（https://tools.google.com/dlpage/gaoptout）を使うか、ブラウザの設定で Cookie を無効にしてください
 
 ### 広告
-遊び終わったあとの結果画面に、広告を1つ表示することがあります。公開サイトでは Google LLC の「Google AdSense」、iPhoneアプリでは「Google AdMob」を使います。広告を出すために、Cookie や端末の広告用の識別子などの情報が Google に送られ、興味に合わせた広告に使われることがあります。
+遊び終わったあとの結果画面に、広告を1つ表示することがあります。iPhoneアプリでは、ご自身で選んだときだけ動画広告を表示し、見終わるとミニゲームの続きなどで遊べます。公開サイトでは Google LLC の「Google AdSense」、iPhoneアプリでは「Google AdMob」を使います。広告を出すために、Cookie や端末の広告用の識別子などの情報が Google に送られ、興味に合わせた広告に使われることがあります。
 - 送り先：Google LLC
 - Google による広告でのデータの扱い：https://policies.google.com/technologies/ads
 - 興味に合わせた広告を止めたいとき：Google の広告設定（https://adssettings.google.com/）で変更できます。iPhoneでは「設定」→「プライバシーとセキュリティ」→「トラッキング」でも制限できます

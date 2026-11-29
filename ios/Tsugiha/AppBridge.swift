@@ -8,8 +8,9 @@ import WidgetKit
 final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     static let handlerName = "tsugiha"
     weak var webView: WKWebView?
-    /// The bottom banner on the result screen (AdMob).
-    var ads: AdBanner?
+    /// The native ad card at the bottom of the result, and "watch a video to …" rewards (AdMob).
+    let nativeAd = NativeAdSlot()
+    let rewarded = RewardedVideo()
     private lazy var store = SupportStore { [weak self] on in self?.send("supporter", ["on": on]) }
 
     /// Runs before the page's own script. The page checks window.TSUGIHA_APP to offer app-only options.
@@ -28,7 +29,8 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
       });
       window.tsugihaApp = {
         remind: (time, on) => new Promise(ok => { window.__tsugihaRemindDone = ok; post({ type: "remind", time, on }); }),
-        ad: show => post({ type: "ad", show: !!show }),
+        native: d => post({ type: "native", ...d }),
+        reward: kind => post({ type: "reward", kind }),
         store: d => post({ type: "store", ...d }),
         status: d => post({ type: "status", json: JSON.stringify(d) }),
       };
@@ -43,7 +45,13 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         case "haptic": haptic(body["pattern"] as? [Double] ?? [])
         case "share": share(text: body["text"] as? String ?? "", url: body["url"] as? String ?? "", files: body["files"] as? [String] ?? [])
         case "remind": remind(time: body["time"] as? String ?? "0800", on: body["on"] as? Bool ?? true)
-        case "ad": ads?.setVisible(body["show"] as? Bool ?? false)
+        case "native":
+            if let colors = body["colors"] as? [String: String] { nativeAd.setColors(colors) }
+            nativeAd.update(show: body["show"] as? Bool ?? false, x: body["x"] as? CGFloat ?? 0, y: body["y"] as? CGFloat ?? 0, width: body["w"] as? CGFloat ?? 0)
+        case "reward":
+            let kind = body["kind"] as? String ?? ""
+            guard let root = topViewController() else { return send("reward", ["ok": false, "kind": kind, "reason": "noview"]) }
+            rewarded.show(from: root) { ok, reason in self.send("reward", ["ok": ok, "kind": kind, "reason": reason]) }
         case "status": saveStatus(body["json"] as? String ?? "")
         case "store": storeAction(body["action"] as? String ?? "", kind: body["kind"] as? String ?? "")
         default: break
