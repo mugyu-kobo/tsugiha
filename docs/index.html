@@ -829,7 +829,6 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <button class="linkish" id="moveBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg>データの引き継ぎ</button>
     <button class="linkish" id="feedbackBtn2" type="button"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg>ご意見・不具合を送る</button>
     <button class="linkish" id="termsBtn" type="button">利用規約・投稿ルール・プライバシー</button>
-    <button class="linkish" id="adminBtn" type="button" hidden>投稿の確認</button>
   </div>
   <dialog class="howto" id="archDlg" aria-labelledby="archTitle">
     <div class="howto-in">
@@ -863,6 +862,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <div class="howto-in">
       <h2 id="moveTitle">データの引き継ぎ</h2>
       <p class="note">スタンプ・連続記録・おやすみ券などは、この端末のブラウザの中だけに保存されています。引き継ぎコードを使うと、別のスマホやブラウザに移せます。</p>
+      <p class="note sup-thanks" id="moveCloud" hidden>アプリの記録は、iCloudにも自動で保存されます。同じApple IDの新しいiPhoneでは、アプリを入れるだけで戻ります。</p>
       <section class="move-sec">
         <h3>1. この端末のデータを書き出す</h3>
         <button class="btn" type="button" id="moveMake">引き継ぎコードを作る</button>
@@ -1025,46 +1025,11 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <div class="dlg-actions"><button class="btn" type="button" id="bookClose">閉じる</button></div>
     </div>
   </dialog>
-  <dialog class="howto" id="tipDlg" aria-labelledby="tipTitle">
-    <form class="howto-in form" id="tipForm" novalidate>
-      <h2 id="tipTitle">おすすめを教える</h2>
-      <p class="note"><b id="tipStation"></b>駅の近くで、あなたが知っているおすすめを教えてください。運営者が確認してから掲載します。</p>
-      <label for="tipKind">種類
-        <select id="tipKind"></select>
-      </label>
-      <label for="tipName">スポット・お店・駅弁の名前
-        <input id="tipName" type="text" maxlength="30" placeholder="例：〇〇商店街">
-      </label>
-      <label for="tipText">紹介文 <span class="sub">自分の言葉で書いてください。ほかのサイトの文章のコピーは掲載できません。</span>
-        <textarea id="tipText" maxlength="120" placeholder="例：駅を出てすぐの古い商店街。コロッケの食べ歩きが楽しいです。"></textarea>
-        <span class="count" id="tipCount">0 / 120</span>
-      </label>
-      <label for="tipNick">ニックネーム <span class="sub">掲載するときに表示します。空欄なら表示しません。本名は書かないでください。</span>
-        <input id="tipNick" type="text" maxlength="20" placeholder="例：赤羽在住">
-      </label>
-      <label class="agree" for="tipAgree"><input id="tipAgree" type="checkbox"> <span><button class="linkish" type="button" id="tipTermsLink">利用規約と投稿ルール</button>に同意します（投稿をツギハ？で使うことの許可を含みます）</span></label>
-      <p class="err" id="tipErr" role="alert"></p>
-      <div class="dlg-actions">
-        <button class="ghost" type="button" id="tipCancel">やめる</button>
-        <button class="btn" type="submit" id="tipSend">送る</button>
-      </div>
-    </form>
-  </dialog>
-
   <dialog class="howto" id="termsDlg" aria-labelledby="termsTitle">
     <div class="howto-in">
       <h2 id="termsTitle">利用規約・投稿ルール・プライバシー</h2>
       <div class="terms-body" id="termsBody">読み込み中…</div>
       <div class="dlg-actions"><button class="btn" type="button" id="termsClose">閉じる</button></div>
-    </div>
-  </dialog>
-
-  <dialog class="howto" id="adminDlg" aria-labelledby="adminTitle">
-    <div class="howto-in">
-      <h2 id="adminTitle">投稿の確認</h2>
-      <p class="note">承認すると、その駅のガイドに掲載されます。報告が届いた投稿は、掲載をやめることができます。</p>
-      <div class="queue" id="queue"></div>
-      <div class="dlg-actions"><button class="btn" type="button" id="adminClose">閉じる</button></div>
     </div>
   </dialog>
   <footer>プロトタイプ版：首都圏の<span id="count">約1,400</span>駅を収録（新幹線・ケーブルカーを除く）。路線名は一部を通称に置きかえ、JR山手線は運行区間の駅に付けています。<br>
@@ -1073,7 +1038,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
 
 <script>
 // language: the player's choice, else English when the phone is not set to Japanese
-const LANG = (() => { try { const v = JSON.parse(localStorage.getItem("ekiate-view") || "{}").lang; if (v) return v; } catch {} return /^ja\b/i.test(navigator.language || "ja") ? "ja" : "en"; })();
+const LANG = (() => { const q = location.search.match(/[?&]lang=(ja|en)\b/); if (q) return q[1]; try { const v = JSON.parse(localStorage.getItem("ekiate-view") || "{}").lang; if (v) return v; } catch {} return /^ja\b/i.test(navigator.language || "ja") ? "ja" : "en"; })();
 const EN = LANG === "en";
 // "now" as a Japan-time clock: every player gets the same puzzle day and switches at 0:00 in Japan
 const nowJ = () => new Date(Date.now() + (new Date(Date.now()).getTimezoneOffset() + 540) * 60000);
@@ -1133,6 +1098,9 @@ function neighborPair(t) {
 function closeness(km) { return Math.max(0, Math.min(4, Math.round(4 * (1 - km / 40)))); } // 0..4 of 5 squares, 5 = hit
 
 // ---- analytics: counts plays and taps on the public site (Google Analytics); does nothing where no tag is loaded ----
+let errSent = 0;
+addEventListener("error", e => { if (errSent++ < 5) try { window.gtag?.("event", "js_error", { message: String(e.message).slice(0, 100), where: `${e.lineno}:${e.colno}`, app: !!window.TSUGIHA_APP }); } catch {} });
+addEventListener("unhandledrejection", e => { if (errSent++ < 5) try { window.gtag?.("event", "js_error", { message: String(e.reason && e.reason.message || e.reason).slice(0, 100), where: "promise", app: !!window.TSUGIHA_APP }); } catch {} });
 const track = (name, params = {}) => { try { if (typeof window.gtag === "function") window.gtag("event", name, params); } catch {} };
 
 // ---- storage (safe) ----
@@ -1154,6 +1122,7 @@ function saveHistory() {
   const h = playHistory();
   h[todayKey(puzzleDay)] = { guesses: guesses.map(g => g.name), done, won: guesses.includes(target), hints: opened };
   store.set("ekiate-history", h);
+  cloudBackup();
 }
 function startArchive(key) {
   mode = "archive"; practiceLine = null; setView("daily");
@@ -1369,6 +1338,7 @@ function recordStats(won) {
   } else s.streak = 0;
   s.note = note;
   store.set("ekiate-stats", s);
+  cloudBackup();
 }
 // how many guesses the daily wins took, plus misses, as horizontal bars; today's row is highlighted
 function distHtml(s, wonToday) {
@@ -1753,9 +1723,8 @@ function renderGuide() {
   h += pick
     ? `<div class="pick"><span class="kind">おすすめ・${pick.kind}</span><b>${pick.name}</b><p>${pick.text}</p><small>${GUIDE_DATE}の情報です。お出かけ前に最新の情報を確認してください。</small></div>`
     : `<p class="pick-empty">この駅のおすすめはまだ準備中です。</p>`;
-  h += `<div id="wikiBox"></div><div class="tips" id="tipsBox"></div>`;
+  h += `<div id="wikiBox"></div>`;
   $("guide").innerHTML = h;
-  renderTips();
   if ($("guideFold").open) loadWiki();
 }
 // photo and first lines of the station's Japanese Wikipedia article (CC BY-SA), fetched only when the guide is opened
@@ -1776,129 +1745,10 @@ async function loadWiki() {
 }
 $("guideFold").addEventListener("toggle", () => { if ($("guideFold").open) loadWiki(); });
 
-// ---- みんなのおすすめ: posts go to each viewer's own folder, the owner approves them into "approved" ----
-const KINDS = ["ご当地グルメ", "駅弁", "まち歩き", "名所", "カフェ・甘味", "その他"];
+// ---- small helpers ----
 const escHtml = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-let onClaude = false, db = null, myId = null, isAdmin = false, tipsUnsub = null, tipsFor = null, approved = [], postsReady = false;
 function closeDlg(id) { const d = $(id); d.close ? d.close() : d.removeAttribute("open"); }
 function openDlg(id) { const d = $(id); if (d.showModal) { try { d.showModal(); return; } catch {} } d.setAttribute("open", ""); }
-
-async function initPosts() {
-  try {
-    if (window.claude?.use) {
-      onClaude = true;
-      const [d, u] = await Promise.all([claude.use("db"), claude.use("user")]);
-      if (d && u) { myId = await u.id(); db = myId ? d : null; isAdmin = db ? await u.canEdit() : false; }
-    }
-  } catch { db = null; }
-  postsReady = true;
-  $("adminBtn").hidden = !isAdmin;
-  if (!$("result").hidden) renderTips();
-}
-
-function watchTips(station) {
-  if (!db || tipsFor === station) return;
-  if (tipsUnsub) tipsUnsub();
-  tipsFor = station; approved = [];
-  const timer = setTimeout(() => { if (tipsFor === station) renderTipsList(true); }, 10000);
-  tipsUnsub = db.collection("approved").where("station", "==", station).limit(20).onSnapshot(snap => {
-    clearTimeout(timer);
-    approved = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.approvedAt || 0) - (a.approvedAt || 0));
-    renderTipsList();
-  }, () => { clearTimeout(timer); renderTipsList(true); });
-}
-
-function renderTips() {
-  const box = $("tipsBox"); if (!box) return;
-  if (!postsReady) { box.innerHTML = ""; return; }
-  if (!db) { box.innerHTML = ""; return; }   // posting isn't running here: show nothing rather than "coming soon"
-  box.innerHTML = `<h4>みんなのおすすめ</h4><div id="tipsList" class="tips"><p class="note">読み込み中…</p></div>
-    <div class="actions"><button class="ghost" type="button" id="tipOpen">この駅のおすすめを教える</button></div>`;
-  $("tipOpen").addEventListener("click", openTipForm);
-  tipsFor = null; watchTips(target.name);
-}
-function renderTipsList(failed) {
-  const el = $("tipsList"); if (!el) return;
-  if (failed) { el.innerHTML = `<p class="note">投稿を読み込めませんでした。時間をおいて開き直してください。</p>`; return; }
-  if (!approved.length) { el.innerHTML = `<p class="note">まだ投稿はありません。最初のおすすめを教えてください。</p>`; return; }
-  el.innerHTML = approved.slice(0, 5).map(t => `<div class="tip"><span class="kind" style="font-size:.7rem;font-weight:700;color:var(--line)">${escHtml(t.kind)}</span><b>${escHtml(t.name)}</b><p>${escHtml(t.text)}</p>
-    <span class="by">${t.nick ? `<span>${escHtml(t.nick)}さん</span>` : ""}<button class="linkish" type="button" data-report="${escHtml(t.id)}">問題を報告</button></span></div>`).join("");
-  el.querySelectorAll("[data-report]").forEach(b => b.addEventListener("click", () => reportTip(b.dataset.report, b)));
-}
-
-// one doc per viewer under tips/<id>: { items: [...] }. Only that viewer and the owner can see it.
-async function appendMine(item) {
-  const ref = db.doc("tips/" + myId);
-  const cur = await ref.get();
-  const items = (cur.exists && Array.isArray(cur.data().items)) ? cur.data().items : [];
-  if (items.length >= 50) throw { code: "too_many" };
-  await ref.set({ items: items.concat([item]), updatedAt: Date.now() });
-}
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-
-function openTipForm() {
-  $("tipStation").textContent = target.name;
-  $("tipKind").innerHTML = KINDS.map(k => `<option>${k}</option>`).join("");
-  ["tipName", "tipText"].forEach(id => $(id).value = "");
-  $("tipAgree").checked = false; $("tipErr").textContent = ""; $("tipCount").textContent = "0 / 120";
-  $("tipSend").disabled = false; $("tipSend").textContent = "送る";
-  openDlg("tipDlg"); $("tipName").focus();
-}
-$("tipText").addEventListener("input", () => $("tipCount").textContent = `${$("tipText").value.length} / 120`);
-$("tipCancel").addEventListener("click", () => closeDlg("tipDlg"));
-$("tipForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const name = $("tipName").value.trim(), text = $("tipText").value.trim(), nick = $("tipNick").value.trim();
-  if (!name) { $("tipErr").textContent = "スポットの名前を入れてください。"; return; }
-  if (text.length < 10) { $("tipErr").textContent = "紹介文は10文字以上で書いてください。"; return; }
-  if (!$("tipAgree").checked) { $("tipErr").textContent = "送るには、利用規約と投稿ルールへの同意が必要です。"; return; }
-  $("tipSend").disabled = true; $("tipSend").textContent = "送っています…";
-  try {
-    await appendMine({ id: newId(), type: "tip", station: target.name, kind: $("tipKind").value, name, text, nick, at: Date.now() });
-    closeDlg("tipDlg");
-    $("tipsList")?.insertAdjacentHTML("afterbegin", `<p class="note" style="color:var(--line)">送りました。運営者が確認してから掲載します。</p>`);
-  } catch (err) {
-    $("tipErr").textContent = err?.code === "too_many" ? "送れる件数の上限に達しました。" : "送れませんでした。このページを開いている権限では投稿できないか、通信に失敗しました。";
-    $("tipSend").disabled = false; $("tipSend").textContent = "送る";
-  }
-});
-async function reportTip(id, btn) {
-  btn.disabled = true;
-  try { await appendMine({ id: newId(), type: "report", tipId: id, station: target.name, at: Date.now() }); btn.textContent = "報告しました"; }
-  catch { btn.textContent = "報告できませんでした"; }
-}
-
-// ---- owner / editor: review queue ----
-async function loadQueue() {
-  const q = $("queue"); q.innerHTML = `<p class="note">読み込み中…</p>`;
-  try {
-    const [tipsSnap, modSnap, apprSnap] = await Promise.all([db.collection("tips").get(), db.doc("mod/state").get(), db.collection("approved").get()]);
-    const done = new Set(modSnap.exists ? (modSnap.data().done || []) : []);
-    const live = new Map(apprSnap.docs.map(d => [d.id, d.data()]));
-    const all = [];
-    tipsSnap.docs.forEach(d => (d.data().items || []).forEach(it => all.push({ ...it, from: d.id })));
-    const pending = all.filter(it => it.type === "tip" && !done.has(it.id));
-    const reports = all.filter(it => it.type === "report" && !done.has(it.id) && live.has(it.tipId));
-    if (!pending.length && !reports.length) { q.innerHTML = `<p class="note">確認待ちの投稿はありません。</p>`; return; }
-    q.innerHTML = reports.map(r => { const t = live.get(r.tipId); return `<div class="qitem report"><span class="meta2">報告あり・${escHtml(r.station)}駅</span><b>${escHtml(t.name)}</b><p>${escHtml(t.text)}</p>
-        <div class="dlg-actions"><button class="ghost" type="button" data-keep="${escHtml(r.id)}">問題なし</button><button class="btn" type="button" data-remove="${escHtml(r.id)}" data-tip="${escHtml(r.tipId)}">掲載をやめる</button></div></div>`; }).join("")
-      + pending.sort((a, b) => a.at - b.at).map(t => `<div class="qitem"><span class="meta2">${escHtml(t.station)}駅・${escHtml(t.kind)}・${new Date(t.at).toLocaleString("ja-JP")}${t.nick ? "・" + escHtml(t.nick) : ""}</span><b>${escHtml(t.name)}</b><p>${escHtml(t.text)}</p>
-        <div class="dlg-actions"><button class="ghost" type="button" data-reject="${escHtml(t.id)}">載せない</button><button class="btn" type="button" data-approve="${escHtml(t.id)}">承認して掲載</button></div></div>`).join("");
-    const byId = new Map(all.map(it => [it.id, it]));
-    const markDone = async id => { const ref = db.doc("mod/state"), cur = await ref.get(); const list = cur.exists ? (cur.data().done || []) : []; await ref.set({ done: list.concat([id]) }); };
-    const act = async (btn, fn) => { btn.closest(".qitem").querySelectorAll("button").forEach(b => b.disabled = true); try { await fn(); btn.closest(".qitem").remove(); if (!q.querySelector(".qitem")) q.innerHTML = `<p class="note">確認待ちの投稿はありません。</p>`; } catch { btn.textContent = "失敗しました"; } };
-    q.querySelectorAll("[data-approve]").forEach(b => b.addEventListener("click", () => act(b, async () => {
-      const t = byId.get(b.dataset.approve);
-      await db.doc("approved/" + t.id).set({ station: t.station, kind: t.kind, name: t.name, text: t.text, nick: t.nick || "", approvedAt: Date.now() });
-      await markDone(t.id);
-    })));
-    q.querySelectorAll("[data-reject]").forEach(b => b.addEventListener("click", () => act(b, () => markDone(b.dataset.reject))));
-    q.querySelectorAll("[data-keep]").forEach(b => b.addEventListener("click", () => act(b, () => markDone(b.dataset.keep))));
-    q.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => act(b, async () => { await db.doc("approved/" + b.dataset.tip).delete(); await markDone(b.dataset.remove); })));
-  } catch { q.innerHTML = `<p class="note">読み込めませんでした。時間をおいて開き直してください。</p>`; }
-}
-$("adminBtn").addEventListener("click", () => { openDlg("adminDlg"); loadQueue(); });
-$("adminClose").addEventListener("click", () => closeDlg("adminDlg"));
 
 // ---- terms: rendered from terms.md (a small subset of Markdown) ----
 let termsLoaded = false;
@@ -1923,7 +1773,6 @@ async function openTerms() {
   } catch { $("termsBody").textContent = "読み込めませんでした。ページを再読み込みしてください。"; }
 }
 $("termsBtn").addEventListener("click", openTerms);
-$("tipTermsLink").addEventListener("click", openTerms);
 $("termsClose").addEventListener("click", () => closeDlg("termsDlg"));
 
 // ---- stamp book: every solved station gets a stamp, kept on this device only ----
@@ -1934,6 +1783,7 @@ function addStamp(st) {
   const all = stamps(), had = all[st.name];
   all[st.name] = { first: had ? had.first : todayKey(), last: todayKey(), count: (had ? had.count : 0) + 1 };
   store.set("ekiate-stamps", all);
+  cloudBackup();
   return { name: st.name, isNew: !had };
 }
 // stations that can be answers, grouped by line, for "あと◯駅" progress
@@ -2730,6 +2580,23 @@ const MOVE_SKIP = ["ekiate-sound"];   // sound settings stay per device
 const b64u = bytes => { let t = ""; bytes.forEach(b => t += String.fromCharCode(b)); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const unb64u = t => { const bin = atob(t.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(bin, c => c.charCodeAt(0)); };
 async function pipeBytes(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+let backupTimer = 0;
+function cloudBackup() {
+  if (!window.TSUGIHA_APP || !window.tsugihaApp?.backup) return;
+  clearTimeout(backupTimer);
+  backupTimer = setTimeout(() => { try { window.tsugihaApp.backup(JSON.stringify({ v: 1, at: todayKey(), d: collectData() })); } catch {} }, 1500);
+}
+// on a new iPhone (nothing saved yet), the app hands back the iCloud copy once
+function cloudRestore(json) {
+  try {
+    const has = localStorage.getItem("ekiate-history") || localStorage.getItem("ekiate-stamps");
+    if (has || store.get("ekiate-cloud-restored", 0)) return;
+    const pack = JSON.parse(json); if (!pack || !pack.d) return;
+    for (const [k, v] of Object.entries(pack.d)) if (k.startsWith("ekiate-")) localStorage.setItem(k, v);
+    store.set("ekiate-cloud-restored", 1); track("cloud_restore");
+    location.reload();
+  } catch {}
+}
 function collectData() {
   const out = {};
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("ekiate-") && !MOVE_SKIP.includes(k)) out[k] = localStorage.getItem(k); }
@@ -2855,6 +2722,7 @@ const appCall = (action, extra) => { try { window.tsugihaApp.store({ action, ...
 // replies from the app: supporter status, the product's price, the result of a purchase
 window.__tsugihaEvent = (name, d) => {
   d = d || {};
+  if (name === "cloud" && d.json) cloudRestore(d.json);
   if (name === "nativeHeight") { $("adFill").style.height = (d.h || 0) + "px"; nativeSync(); }
   if (name === "reward") { const w = rewardWait; rewardWait = null; if (d.ok) track("reward_ad_done", { kind: d.kind }); if (w) w(!!d.ok); }
   if (name === "supporter") {
@@ -2963,7 +2831,7 @@ if (IN_APP) { try { new ResizeObserver(nativeSync).observe(document.body); } cat
 let rewardWait = null;
 function appReward(kind) { return new Promise(ok => { rewardWait = ok; try { window.tsugihaApp.reward(kind); } catch { ok(false); } track("reward_ad_start", { kind }); }); }
 updateSupport();
-if (IN_APP) { appCall("status"); $("remindSmall").textContent = "決まった時間にアプリから通知"; }
+if (IN_APP) { $("moveCloud").hidden = false; cloudBackup(); appCall("status"); $("remindSmall").textContent = "決まった時間にアプリから通知"; }
 
 // ---- 路線をえらんで練習 ----
 function renderLines() {
@@ -3183,6 +3051,7 @@ const DICT = {
   "画像を保存": "Save image", "LINEやメモに送る": "Send to LINE or Notes", "結果の画像": "Result image", "応援ページを開く": "Open tip page", "称号：": "Title: ", "★ COMPLETE": "★ COMPLETE",
   "推測した駅と正解の位置": "Your guesses and the answer on a map",
   "・": "·", "点は周辺の駅。数字は推測した順番です。": "Dots are nearby stations. Numbers show your guess order.", "みんなのおすすめの投稿は準備中です。": "No player tips yet.", "投稿の確認": "Review posts", "アプリで遊べます": "Play in the app",
+  "アプリの記録は、iCloudにも自動で保存されます。同じApple IDの新しいiPhoneでは、アプリを入れるだけで戻ります。": "In the app, your record is also saved to iCloud automatically, and comes back on a new iPhone with the same Apple ID.",
   "スタンプ・連続記録・おやすみ券などは、この端末のブラウザの中だけに保存されています。引き継ぎコードを使うと、別のスマホやブラウザに移せます。": "Stamps, streaks and tickets are saved only in this browser. A transfer code moves them to another phone or browser.",
   "コードは、自分のLINEやメモ帳、メールなどに保存してください。コードを知っている人は、あなたの記録を読み込めます。人に見せないでください。": "Keep the code in your notes or email. Anyone with it can load your record, so don't share it.",
   "色のテーマ・スタンプの形と色は、アプリ版の応援パックで選べるようになります。": "Themes and stamp styles come with the supporter pack in the app.", "色のテーマ・スタンプの形と色は、応援パックで選べるようになります。": "Themes and stamp styles come with the supporter pack.", "すべてのスタンプを好きな色と形で押せます。": "Stamp every station in the color and shape you like.",
@@ -3281,12 +3150,38 @@ if (EN) {
     .observe(document.body, { childList: true, subtree: true, characterData: true });
 }
 
+// ---- self-test: tools/check.py loads the page with ?selftest and reads the JSON it writes ----
+async function selfTest() {
+  const errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  addEventListener("error", e => errs.push(`${e.message} @${e.lineno}`));
+  const step = async (name, fn) => { try { await fn(); await wait(60); } catch (e) { errs.push(`${name}: ${e.message}`); } };
+  for (let i = 0; i < 100 && !S.length; i++) await wait(100);
+  document.querySelectorAll("dialog[open]").forEach(d => d.close());
+  await step("daily wrong", () => { submit(S.find(s => s !== target).name); });
+  await step("daily solve", () => { submit(target.name); });
+  await step("bonus", () => document.querySelector("#bonus .opt")?.click());
+  await step("share", () => { $("shareMain").click(); closeDlg("shareDlg"); shareString(true); });
+  await step("folds", () => { $("statsFold").open = true; $("guideFold").open = true; document.querySelector(".fold").open = true; });
+  await step("practice", () => { startPractice(); submit(target.name); });
+  await step("line practice", () => { openLines(); $("lineList").querySelector("button").click(); submit(target.name); });
+  await step("archive", () => { openArchive(); closeDlg("archDlg"); startArchive(todayKey(new Date(nowJ().getTime() - 864e5))); submit(target.name); });
+  await step("event", () => { const o = eventOn; eventOn = () => o(new Date(2026, 11, 5)); startEvent(); submit(target.name); eventOn = o; });
+  await step("mini", () => { setView("mini"); startMini("hl"); pickMini(mini.q.ans); startMini("odd"); pickMini(mini.q.ans === 0 ? 1 : 0); setView("daily"); });
+  await step("nandoku", () => { openNan(); const n = nanState(); n.view = n.picks.length; if (n.picks.length < 5) pickNan(n.qs[n.picks.length].ans); renderNanPast(); closeDlg("nanDlg"); });
+  await step("book", () => { openBook(); $("calPrev")?.click(); closeDlg("bookDlg"); });
+  await step("dialogs", () => { for (const id of ["viewBtn", "soundBtn", "remindBtn", "moveBtn", "supBtn", "termsBtn"]) { $(id).click(); document.querySelectorAll("dialog[open]").forEach(d => d.close()); } showHowto(); closeDlg("howto"); });
+  await step("battle", () => { store.set("ekiate-vs", { no: puzzleNo(), tries: 3, hints: 0 }); startDaily(); renderVsBanner(); });
+  await wait(300);
+  const out = document.createElement("pre"); out.id = "selftest";
+  out.textContent = JSON.stringify({ ok: !errs.length, errs, app: !!window.TSUGIHA_APP, en: EN, stations: S.length });
+  document.body.append(out);
+}
+if (/[?&]selftest(&|$)/.test(location.search)) addEventListener("load", () => setTimeout(selfTest, 500));
 boot();
-initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129104954").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129110137").catch(() => {}));
 </script>
 </body>
 </html>

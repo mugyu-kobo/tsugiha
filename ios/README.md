@@ -21,8 +21,9 @@ Webのツギハ？をアプリの中に入れて、iPhoneならではの機能�
 
 ## ゲームを直したあとの手順
 ```bash
-python3 tools/build_site.py && python3 tools/sync_ios.py
+python3 tools/build_site.py && python3 tools/check.py && python3 tools/sync_ios.py
 ```
+`tools/check.py` は、Web版・英語・アプリの3通りで全画面を自動で動かし、エラーがあれば NG を出します（Google Chrome が必要）。
 そのあと Xcode でビルドし直します。
 
 ## 自分の iPhone で動かす

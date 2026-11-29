@@ -39,6 +39,7 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
       window.tsugihaApp = {
         remind: (time, on) => new Promise(ok => { window.__tsugihaRemindDone = ok; post({ type: "remind", time, on }); }),
         native: d => post({ type: "native", ...d }),
+        backup: json => post({ type: "backup", json }),
         reward: kind => post({ type: "reward", kind }),
         store: d => post({ type: "store", ...d }),
         status: d => post({ type: "status", json: JSON.stringify(d) }),
@@ -62,6 +63,12 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
             guard let root = topViewController() else { return send("reward", ["ok": false, "kind": kind, "reason": "noview"]) }
             rewarded.show(from: root) { ok, reason in self.send("reward", ["ok": ok, "kind": kind, "reason": reason]) }
         case "status": saveStatus(body["json"] as? String ?? "")
+        case "backup":
+            // the player's record in their own iCloud (key-value store); comes back on a new iPhone
+            if let json = body["json"] as? String, json.utf8.count < 900_000 {
+                NSUbiquitousKeyValueStore.default.set(json, forKey: "data")
+                NSUbiquitousKeyValueStore.default.synchronize()
+            }
         case "store": storeAction(body["action"] as? String ?? "", kind: body["kind"] as? String ?? "")
         default: break
         }
@@ -167,6 +174,8 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
 
     // MARK: screenshots (Debug only): `-shotjs "<script>"` runs a script once the page has loaded
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        NSUbiquitousKeyValueStore.default.synchronize()
+        if let json = NSUbiquitousKeyValueStore.default.string(forKey: "data") { send("cloud", ["json": json]) }
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-shotjs"), i + 1 < args.count {
