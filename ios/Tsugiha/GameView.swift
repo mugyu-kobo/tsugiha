@@ -12,6 +12,7 @@ struct GameView: UIViewRepresentable {
         config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: BundleSchemeHandler.scheme)
         config.applicationNameForUserAgent = "TsugihaApp/1.0"
         config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []   // the BGM can start without a tap
         config.websiteDataStore = .default()
 
         let content = config.userContentController

@@ -131,7 +131,11 @@ h1 { font-family: var(--font-display); font-weight: 900; font-size: 1.6rem; marg
 .hint-open:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
 
 /* input */
-.guess-box { position: relative; display: flex; gap: 8px; }
+.guess-box { position: relative; display: flex; gap: 8px; scroll-margin-top: 12px; }
+.q-text { margin: 0 0 -6px; font-size: 1.02rem; line-height: 1.7; }
+.q-text b { font-weight: 900; }
+.q-text .q-chip { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--line-ink); margin-right: 6px; display: inline-block; vertical-align: .12em; }
+.sugg { max-height: var(--sugg-max, 60vh); overflow-y: auto !important; }
 .guess-box input {
   flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 12px 14px;
   border: 2px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink);
@@ -348,7 +352,10 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .form .count { font-weight: 400; font-size: .75rem; color: var(--muted); align-self: flex-end; font-family: var(--font-mono); }
 .form .err { color: var(--near); font-size: .85rem; min-height: 1.2em; margin: 0; }
 .dlg-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.terms-body { font-size: .88rem; line-height: 1.75; max-height: 60vh; overflow: auto; padding-right: 4px; }
+.terms-body { font-size: .88rem; line-height: 1.75; overflow-wrap: anywhere; word-break: normal; }
+.terms-body * { max-width: 100%; }
+.terms-body table { display: block; overflow-x: auto; }
+dialog.howto { overflow-x: hidden; overscroll-behavior: contain; }
 .terms-body h3 { font-size: 1rem; margin: 1.2em 0 .3em; }
 .terms-body h4 { font-size: .9rem; margin: 1em 0 .2em; }
 .terms-body p, .terms-body ul, .terms-body ol { margin: .3em 0; }
@@ -495,6 +502,62 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .nan-dots i { width: 22px; height: 22px; border-radius: 50%; border: 2px dashed var(--rule); box-sizing: border-box; }
 /* mini games */
 .mini-menu { display: flex; flex-direction: column; gap: 10px; }
+/* tabs: today's puzzle / mini games */
+.mode-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--rule); margin-top: -6px; }
+.mode-tabs button { font: inherit; font-weight: 700; font-size: .92rem; position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 6px; border: none; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; transition: color .25s; }
+.mode-tabs button[aria-selected="true"] { color: var(--line-ink); }
+.mode-tabs .pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--line); transition: transform .3s cubic-bezier(.3, .9, .3, 1.15); }
+.mode-tabs[data-v="mini"] .pill { transform: translateX(100%); }
+.mode-tabs button:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
+#dailyView { display: contents; }
+#dailyView[hidden], #miniView[hidden] { display: none; }
+#miniView { display: flex; flex-direction: column; gap: 14px; }
+.mg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.mg-head h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 1.35rem; }
+.mg-head small { color: var(--muted); font-size: .8rem; }
+.mg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mg-card { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 0 0 12px; border-radius: 10px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; overflow: hidden; transition: transform .15s, border-color .15s; }
+.mg-card:hover { border-color: var(--line); }
+.mg-card:active { transform: scale(.97); }
+.mg-card:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
+.mg-card .pic { background: var(--bg); border-bottom: 1px solid var(--rule); padding: 6px 4px 2px; }
+.mg-card b { font-family: var(--font-display); font-weight: 900; font-size: 1rem; padding: 4px 12px 0; }
+.mg-card span { font-size: .78rem; line-height: 1.5; color: var(--muted); padding: 0 12px; }
+.mg-card small { font-family: var(--font-mono); font-size: .72rem; color: var(--hit); padding: 0 12px; font-weight: 600; }
+.mg-art { display: block; width: 100%; height: auto; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mg-art .s { fill: var(--surface); }
+.mg-art .t, .mg-art .k, .mg-art .r, .mg-art .q, .mg-art .sn { stroke: none; fill: var(--ink); text-anchor: middle; font-family: var(--font-display); font-weight: 900; }
+.mg-art .t { font-size: 11px; } .mg-art .k { font-size: 21px; } .mg-art .r { font-size: 9px; fill: var(--hit); letter-spacing: .1em; } .mg-art .q { font-size: 14px; fill: var(--stamp); } .mg-art .sn { font-size: 9px; fill: var(--muted); }
+.mg-art .ln, .mg-art .pole { stroke: var(--muted); }
+.mg-art .b1 { fill: var(--line); stroke: none; } .mg-art .b2 { fill: var(--near); stroke: none; opacity: .85; }
+.mg-art .arr path { stroke-width: 2.4; } .mg-art .up path { stroke: var(--hit); } .mg-art .dn path { stroke: var(--stamp); }
+.mg-art .band { fill: var(--line); stroke: none; } .mg-art .band2 { fill: var(--stamp); stroke: none; }
+.mg-art .lens { stroke: var(--near); stroke-width: 2.2; }
+.mg-art .route { stroke: var(--line); stroke-width: 5; }
+.mg-art .stn circle { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.mg-art .mtrain rect { fill: var(--line); stroke: none; } .mg-art .mtrain path { stroke: var(--surface); stroke-width: 3; }
+.mg-play { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--rule); }
+.mg-note { font-size: .78rem; color: var(--muted); margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .view-in { animation: view-in .35s ease-out both; }
+  @keyframes view-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .mg-grid .mg-card { animation: view-in .4s ease-out both; }
+  .mg-grid .mg-card:nth-child(2) { animation-delay: .06s; } .mg-grid .mg-card:nth-child(3) { animation-delay: .12s; } .mg-grid .mg-card:nth-child(4) { animation-delay: .18s; }
+  .mg-art .up { animation: bob 1.6s ease-in-out infinite; } .mg-art .dn { animation: bob 1.6s ease-in-out infinite reverse; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  .mg-art .bars-a rect, .mg-art .bars-b rect { transform-box: fill-box; transform-origin: bottom; animation: grow 2.4s ease-in-out infinite; }
+  .mg-art .bars-b rect { animation-delay: .6s; }
+  @keyframes grow { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.75); } }
+  .mg-art .odd { transform-box: fill-box; transform-origin: 50% 100%; animation: wiggle 2.2s ease-in-out infinite; }
+  @keyframes wiggle { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-7deg); } 80% { transform: rotate(6deg); } 90% { transform: rotate(-3deg); } }
+  .mg-art .ruby { animation: ruby 3s ease-in-out infinite; }
+  @keyframes ruby { 0%, 30% { opacity: 0; } 45%, 85% { opacity: 1; } 100% { opacity: 0; } }
+  .mg-art .lens { animation: lens 3s ease-in-out infinite; }
+  @keyframes lens { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-60px, -8px); } }
+  .mg-art .mtrain { animation: mtrain 4.5s ease-in-out infinite; }
+  @keyframes mtrain { 0% { transform: translateX(22px); } 25% { transform: translateX(58px); } 50% { transform: translateX(94px); } 75% { transform: translateX(130px); } 100% { transform: translateX(22px); } }
+}
+.mg-art .mtrain { transform: translateX(58px); }
 .mini-card { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 8px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; }
 .mini-card:hover { border-color: var(--line); }
 .mini-card:disabled { cursor: default; opacity: .6; border-style: dashed; }
@@ -602,9 +665,15 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
   <!-- header picture (drawn with Google Gemini); a little train runs along the track now and then -->
   <div class="hero" id="hero" aria-hidden="true"><div class="hero-art"></div><div class="hero-train"><i class="b"></i><i class="l"></i></div></div>
   <div class="meta"><span id="puzzleNo">No.—</span> <span id="tierTag" class="tier" hidden></span> <span id="modeTag" class="mode-tag" hidden>練習</span></div>
-  <button class="special-banner" id="nanBanner" type="button" hidden><span class="sp-tag" id="nanTag">毎日</span><span class="sp-main"><b>難読駅スペシャル</b><small id="nanBannerSub">読めそうで読めない駅名、毎日5問</small></span><span aria-hidden="true">›</span></button>
 
-  <section class="sign" aria-label="今日の駅">
+  <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="遊ぶものをえらぶ" data-v="daily"><i class="pill" aria-hidden="true"></i>
+    <button type="button" role="tab" id="tabDaily" aria-selected="true" aria-controls="dailyView"><svg class="ico" aria-hidden="true"><use href="#i-train"/></svg>今日の駅</button>
+    <button type="button" role="tab" id="tabMini" aria-selected="false" aria-controls="miniView"><svg class="ico" aria-hidden="true"><use href="#i-game"/></svg>ミニゲーム</button>
+  </div>
+  <div id="dailyView" role="tabpanel" aria-labelledby="tabDaily">
+  <button class="special-banner" id="nanBanner" type="button" hidden><span class="sp-tag" id="nanTag">毎日</span><span class="sp-main"><b>難読駅スペシャル</b><small id="nanBannerSub">読めそうで読めない駅名、毎日5問</small></span><span aria-hidden="true">›</span></button>
+  <p class="q-text" id="qText" aria-live="polite"></p>
+  <section class="sign" id="sign" aria-label="今日の駅">
     <div class="sign-main">
       <div class="sign-name" id="signName">？？？</div>
       <div class="sign-yomi" id="signYomi">6回以内に今日の駅を当てよう</div>
@@ -653,6 +722,11 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <div class="next" id="next"></div>
     <div class="remind-nudge" id="remindNudge" hidden><span><svg class="ico" aria-hidden="true"><use href="#i-alarm"/></svg>明日も忘れないように、毎日のお知らせを設定しませんか？</span><button class="ghost" type="button" id="remindBtn2">設定する</button></div>
     <div class="ad-box" id="adBox" hidden><span class="ad-label">広告</span><div class="ad-fill" id="adFill"></div></div>
+  </section>
+  </div>
+  <section id="miniView" role="tabpanel" aria-labelledby="tabMini" hidden>
+    <div class="mg-head"><h2 id="miniTitle">ミニゲーム</h2><button class="ghost" type="button" id="miniBack" hidden>ゲームをえらぶ</button></div>
+    <div id="miniBody" style="display:flex;flex-direction:column;gap:12px"></div>
   </section>
 
   <dialog class="howto" id="howto" aria-labelledby="howtoTitle">
@@ -753,7 +827,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <div class="sound-set">
         <label><input type="checkbox" id="setSfx"> <span><b>効果音</b><small>正解・はずれ・スタンプのときに鳴ります。iPhoneはマナーモード中は鳴りません。</small></span></label>
         <label><input type="checkbox" id="setVib"> <span><b>振動</b><small id="vibNote">Androidのスマホで震えます。iPhoneはブラウザが振動に対応していないため、震えません。</small></span></label>
-        <label id="setBgmRow" hidden><input type="checkbox" id="setBgm"> <span><b>BGM</b><small>ゆったりした音楽を流します。最初は切ってあります。音楽：「Morning Commute」（Sunoで制作）</small></span></label>
+        <label id="setBgmRow" hidden><input type="checkbox" id="setBgm"> <span><b>BGM</b><small>ゆったりした音楽を流します。いらないときは、ここで切れます。音楽：「Morning Commute」（Sunoで制作）</small></span></label>
       </div>
       <div class="dlg-actions"><button class="ghost" type="button" id="soundTest">試しに鳴らす</button><button class="btn" type="button" id="soundClose">閉じる</button></div>
     </div>
@@ -835,13 +909,6 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <h2 id="nanTitle">難読駅スペシャル</h2>
       <div id="nanBody" style="display:flex;flex-direction:column;gap:12px"></div>
       <div class="dlg-actions"><button class="btn" type="button" id="nanClose">閉じる</button></div>
-    </div>
-  </dialog>
-  <dialog class="howto" id="miniDlg" aria-labelledby="miniTitle">
-    <div class="howto-in">
-      <h2 id="miniTitle">ミニゲーム</h2>
-      <div id="miniBody" style="display:flex;flex-direction:column;gap:12px"></div>
-      <div class="dlg-actions"><button class="ghost" type="button" id="miniBack" hidden>ゲームをえらぶ</button><button class="btn" type="button" id="miniClose">閉じる</button></div>
     </div>
   </dialog>
   <dialog class="howto" id="imgDlg" aria-labelledby="imgTitle">
@@ -1006,7 +1073,7 @@ function saveHistory() {
   store.set("ekiate-history", h);
 }
 function startArchive(key) {
-  mode = "archive"; practiceLine = null;
+  mode = "archive"; practiceLine = null; setView("daily");
   const [y, m, d] = key.split("-").map(Number);
   puzzleDay = new Date(y, m - 1, d);
   target = targetFor(puzzleDay); bonus = null;
@@ -1017,7 +1084,7 @@ function startArchive(key) {
   render(); scrollTo(0, 0); if (!done) $("guess").focus();
 }
 function startDaily() {
-  mode = "daily"; practiceLine = null;
+  mode = "daily"; practiceLine = null; if (typeof setView === "function" && $("modeTabs")) setView("daily");
   const today = dayStart(new Date());
   puzzleDay = today;
   target = targetFor(today);
@@ -1030,7 +1097,7 @@ function startDaily() {
 }
 // practiceLine (declared with the state above): practise with the stations of one line
 function startPractice(line) {
-  mode = "practice";
+  mode = "practice"; setView("daily");
   if (typeof line === "string") practiceLine = line;   // 練習でもう1問 keeps the chosen line
   const all = practiceLine ? S.filter(s => s.lines.includes(practiceLine)) : POOLS.easy.concat(POOLS.hard);
   let t; do { t = all[Math.floor(Math.random() * all.length)]; } while (t === target && all.length > 1);
@@ -1038,7 +1105,9 @@ function startPractice(line) {
 }
 
 // ---- sound and vibration: short sounds made in the browser (no files), settings kept on this device ----
-const SOUND_DEFAULT = { sfx: true, vib: true, bgm: false };
+const SOUND_DEFAULT = { sfx: true, vib: true, bgm: true };
+// 2026-11-29: BGM became on by default; turn it on once for players who never chose it themselves
+try { if (!localStorage.getItem("ekiate-bgm-v2")) { const s = JSON.parse(localStorage.getItem("ekiate-sound") || "{}"); s.bgm = true; localStorage.setItem("ekiate-sound", JSON.stringify(s)); localStorage.setItem("ekiate-bgm-v2", "1"); } } catch {}
 const soundSet = () => ({ ...SOUND_DEFAULT, ...store.get("ekiate-sound", {}) });
 let actx = null;
 function audio() {
@@ -1119,7 +1188,20 @@ function showSugg() {
   box.innerHTML = list.map((s, i) => `<button type="button" data-n="${s.name}" class="${i===active?"active":""}">${s.name}<small>${s.lines.slice(0, 2).join("・")}${s.lines.length > 2 ? " ほか" : ""}</small></button>`).join("");
   box.hidden = false;
 }
-$("guess").addEventListener("input", () => { active = 0; showSugg(); $("msg").textContent = ""; });
+$("guess").addEventListener("input", () => { active = 0; showSugg(); $("msg").textContent = ""; keepGuessVisible(); });
+// On a phone the keyboard covers the lower half: move the input to the top of what is visible,
+// and let the suggestion list use the space between the input and the keyboard.
+function keepGuessVisible() {
+  const g = $("guess"); if (document.activeElement !== g || done) return;
+  const vv = window.visualViewport, top = vv ? vv.offsetTop : 0, height = vv ? vv.height : innerHeight;
+  if (!vv || height > innerHeight * .85) return;   // only while an on-screen keyboard is up
+  const r = g.getBoundingClientRect(), want = top + 10;
+  if (r.top - want > 8 || r.top < want - 8) scrollBy({ top: r.top - want, behavior: "smooth" });
+  const below = height - (want - top) - r.height - 14;
+  document.documentElement.style.setProperty("--sugg-max", Math.max(120, below) + "px");
+}
+$("guess").addEventListener("focus", () => { setTimeout(keepGuessVisible, 320); setTimeout(keepGuessVisible, 700); });
+window.visualViewport?.addEventListener("resize", () => keepGuessVisible());
 $("guess").addEventListener("keydown", e => {
   const n = $("sugg").querySelectorAll("button").length;
   if (e.key === "ArrowDown" && n) { e.preventDefault(); active = (active + 1) % n; showSugg(); }
@@ -1224,7 +1306,7 @@ function render(animateLast) {
   $("tierTag").textContent = TIERS[curTier()].label;
   const tier = curTier(), base = baseName(target), wrong = guesses.filter(g => g !== target).length;
   $("signName").textContent = done ? target.name : "？".repeat(base.length);
-  $("signYomi").textContent = done ? (target.yomi || target.lines.join("・")) : `${base.length}文字の駅・${MAX}回以内に当てよう`;
+  $("signYomi").textContent = done ? (target.yomi || target.lines.join("・")) : `${base.length}文字・${MAX}回以内に当てよう`;
   // neighbours on the sign band: easy shows both from the start, hard shows the better-known one and the other after 4 misses
   const nb = neighborPair(target);
   const famous = nb && nb.right && nb.right.rank < nb.left.rank ? "right" : "left";
@@ -1232,6 +1314,13 @@ function render(animateLast) {
   $("bandL").textContent = nb && nb.left ? `← ${showSide("left") ? nb.left.name : "？？？"}` : "←";
   $("bandR").textContent = nb && nb.right ? `${showSide("right") ? nb.right.name : "？？？"} →` : "→";
   $("bandC").textContent = `${guesses.length} / ${MAX}`;
+  // the question in words, so a new player knows what to find
+  const qL = nb && nb.left && showSide("left") ? nb.left.name : null, qR = nb && nb.right && showSide("right") ? nb.right.name : null;
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  $("qText").hidden = done;
+  $("qText").innerHTML = done ? "" : `<span class="q-chip">${mode === "practice" ? "練習" : mode === "archive" ? "過去問" : "今日の問題"}</span>`
+    + (qL && qR ? `<b>${esc(qL)}</b>と<b>${esc(qR)}</b>のあいだにある` : qL || qR ? `<b>${esc(qL || qR)}</b>のとなりにある` : "")
+    + `<b>${base.length}文字</b>の駅は？`;
 
   const hidden = nb && nb.left && nb.right && tier === "hard" ? nb[famous === "left" ? "right" : "left"] : null;
   const hints = [
@@ -1960,17 +2049,51 @@ function startMini(g) {
   $("miniBody").querySelector(".mini-opt")?.focus();
 }
 function miniShareText() { return `ツギハ？ ${MINI[mini.g].title} 🔥${mini.streak}連続\n${GAME_URL}`; }
+const MG_ART = {hl: `<svg viewBox="0 0 160 90" aria-hidden="true" class="mg-art">
+  <rect x="12" y="10" width="56" height="20" rx="4" class="s"/><text x="40" y="24.5" class="t">上野</text>
+  <rect x="92" y="10" width="56" height="20" rx="4" class="s"/><text x="120" y="24.5" class="t">？？</text>
+  <path d="M8 80h144" class="ln"/>
+  <g class="bars-a"><rect x="22" y="52" width="10" height="28" class="b1"/><rect x="36" y="44" width="10" height="36" class="b1"/><rect x="50" y="58" width="10" height="22" class="b1"/></g>
+  <g class="bars-b"><rect x="102" y="60" width="10" height="20" class="b2"/><rect x="116" y="50" width="10" height="30" class="b2"/><rect x="130" y="64" width="10" height="16" class="b2"/></g>
+  <g class="arr up"><path d="M80 52V34M73 41l7-7 7 7"/></g><g class="arr dn"><path d="M80 58v18M73 69l7 7 7-7"/></g>
+</svg>`,odd: `<svg viewBox="0 0 160 90" aria-hidden="true" class="mg-art">
+  <path d="M8 74h144" class="ln"/>
+  <g><rect x="10" y="30" width="30" height="20" rx="3" class="s"/><rect x="10" y="44" width="30" height="6" class="band"/></g>
+  <g><rect x="46" y="30" width="30" height="20" rx="3" class="s"/><rect x="46" y="44" width="30" height="6" class="band"/></g>
+  <g class="odd"><rect x="84" y="30" width="30" height="20" rx="3" class="s"/><rect x="84" y="44" width="30" height="6" class="band2"/><text x="99" y="22" class="q">？</text></g>
+  <g><rect x="120" y="30" width="30" height="20" rx="3" class="s"/><rect x="120" y="44" width="30" height="6" class="band"/></g>
+  <path d="M25 50v24M61 50v24M99 50v24M135 50v24" class="pole"/>
+</svg>`,nan: `<svg viewBox="0 0 160 90" aria-hidden="true" class="mg-art">
+  <g class="ruby"><text x="80" y="20" class="r">こ　ま</text></g>
+  <rect x="34" y="26" width="92" height="40" rx="5" class="s"/>
+  <text x="80" y="54" class="k">高麗</text>
+  <rect x="34" y="58" width="92" height="8" class="band"/>
+  <g class="lens"><circle cx="128" cy="66" r="11"/><path d="M136 74l10 10"/></g>
+</svg>`,line: `<svg viewBox="0 0 160 90" aria-hidden="true" class="mg-art">
+  <path d="M10 60h140" class="route"/>
+  <g class="stn"><circle cx="22" cy="60" r="5"/><circle cx="58" cy="60" r="5"/><circle cx="94" cy="60" r="5"/><circle cx="130" cy="60" r="5"/></g>
+  <g class="mtrain"><rect x="-16" y="40" width="32" height="13" rx="4"/><path d="M-10 44h5M-2 44h5M6 44h5"/></g>
+  <text x="22" y="82" class="sn">A</text><text x="58" y="82" class="sn">B</text><text x="94" y="82" class="sn">C</text><text x="130" y="82" class="sn">D</text>
+</svg>`};
 function renderMini() {
   const box = $("miniBody");
+  box.classList.remove("view-in"); void box.offsetWidth; box.classList.add("view-in");
+  box.classList.toggle("mg-play", !!mini);
   $("miniBack").hidden = !mini;
   if (!mini) {
     const b = miniBest();
     $("miniTitle").textContent = "ミニゲーム";
-    box.innerHTML = `<div class="mini-menu">${Object.entries(MINI).map(([k, g]) => `<button type="button" class="mini-card" data-g="${k}"><b>${g.title}</b><span>${g.menu}</span><small>外れるまで続きます・自己ベスト ${b[k]}連続</small></button>`).join("")}
-      <button type="button" class="mini-card" id="nanCard"><b>難読駅スペシャル（毎日）</b><span>読めそうで読めない駅名の読み方を当てる5問。毎日新しい問題が出ます。</span><small>${isWeekend(new Date()) ? "土日は全問正解でおやすみ券" : "今日の5問に挑戦"}</small></button></div>
-      <p class="note">ミニゲームの記録は、毎日の問題の成績やスタンプには入りません。</p>`;
-    box.querySelectorAll(".mini-card[data-g]").forEach(c => c.addEventListener("click", () => startMini(c.dataset.g)));
-    $("nanCard")?.addEventListener("click", () => { closeDlg("miniDlg"); openNan(); });
+    const n = nanState(), nanScore = n.picks.filter((p, i) => p === n.qs[i].ans).length;
+    box.innerHTML = `<div class="mg-grid">
+      <button type="button" class="mg-card" data-g="hl"><div class="pic">${MG_ART.hl}</div><b>ハイ＆ロー</b><span>乗り降りが多いのはどっち？</span><small>ベスト ${b.hl}連続</small></button>
+      <button type="button" class="mg-card" data-g="odd"><div class="pic">${MG_ART.odd}</div><b>${MINI.odd.title}</b><span>1駅だけ路線がちがう</span><small>ベスト ${b.odd}連続</small></button>
+      <button type="button" class="mg-card" id="nanCard"><div class="pic">${MG_ART.nan}</div><b>難読駅</b><span>読み方を当てる5問・毎日</span><small>${n.picks.length === 5 ? `今日 ${nanScore}/5` : n.picks.length ? `つづき ${n.picks.length}/5` : "今日の5問に挑戦"}</small></button>
+      <button type="button" class="mg-card" id="lineCard"><div class="pic">${MG_ART.line}</div><b>路線えらび練習</b><span>好きな路線の駅だけで</span><small>何回でも</small></button>
+    </div>
+    <p class="mg-note">ミニゲームの記録は、毎日の問題の成績やスタンプには入りません。</p>`;
+    box.querySelectorAll(".mg-card[data-g]").forEach(c => c.addEventListener("click", () => startMini(c.dataset.g)));
+    $("nanCard")?.addEventListener("click", openNan);
+    $("lineCard")?.addEventListener("click", openLines);
     return;
   }
   const g = MINI[mini.g], q = mini.q, answered = mini.picked != null, over = answered && mini.picked !== q.ans;
@@ -2025,10 +2148,22 @@ function pickMini(k) {
   renderMini();
   ($("miniNext") || $("miniAgain"))?.focus();
 }
-$("miniBtn").addEventListener("click", () => track("open_mini_games"));
-$("miniBtn").addEventListener("click", () => { mini = null; renderMini(); openDlg("miniDlg"); });
+$("miniBtn").addEventListener("click", () => { mini = null; setView("mini"); });
 $("miniBack").addEventListener("click", () => { mini = null; renderMini(); });
-$("miniClose").addEventListener("click", () => closeDlg("miniDlg"));
+// ---- tabs: today's puzzle / mini games ----
+function setView(v) {
+  const isMini = v === "mini";
+  if ($("miniView").hidden === !isMini && $("modeTabs").dataset.v === v) return;
+  $("modeTabs").dataset.v = v;
+  $("tabDaily").setAttribute("aria-selected", String(!isMini)); $("tabMini").setAttribute("aria-selected", String(isMini));
+  $("dailyView").hidden = isMini; $("miniView").hidden = !isMini;
+  document.querySelector(".wrap > .meta").style.visibility = isMini ? "hidden" : "";
+  if (isMini) { if (!mini) renderMini(); track("open_mini_games"); }
+  else { const r = $("result"); if (!r.hidden) { r.classList.remove("arrive"); } }
+  (isMini ? $("miniView") : $("sign")).classList?.add?.("view-in");
+}
+$("tabDaily").addEventListener("click", () => setView("daily"));
+$("tabMini").addEventListener("click", () => setView("mini"));
 
 // ---- share as an image: the result drawn on a canvas, never showing the answer's name ----
 // The image is made as soon as the result shows, so the share sheet can open straight from the tap.
@@ -2545,7 +2680,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129090923").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129093458").catch(() => {}));
 </script>
 </body>
 </html>
