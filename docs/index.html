@@ -327,6 +327,12 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .ev-banner { border-color: var(--ink1); }
 .ev-banner .sp-tag { background: var(--ink1); color: #fff; }
 .stamp.ev .tp { letter-spacing: .05em; }
+.nan-origin { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--bg); font-size: .85rem; line-height: 1.65; }
+.nan-origin b { display: block; font-size: .78rem; color: var(--hit); margin-bottom: 2px; }
+.nan-origin small { display: block; margin-top: 4px; font-size: .7rem; color: var(--muted); }
+.nan-origin small a { color: inherit; }
+.ev-banner.soon { border-style: dashed; cursor: default; }
+.vs-card .actions { grid-column: 1 / -1; justify-content: center; }
 .skin-dot { display: inline-block; width: .8em; height: .8em; border-radius: 3px; vertical-align: -.05em; }
 .seg.wrap4 { flex-wrap: wrap; }
 .seg.wrap4 label { flex: 1 1 25%; }
@@ -1489,6 +1495,18 @@ function eventOn(d = new Date()) {
   }
   return null;
 }
+// the next event if it starts within 3 days (for a "coming soon" banner)
+function eventSoon(d = new Date()) {
+  d = dayStart(d);
+  for (const ev of EVENTS) {
+    const [fm, fd] = ev.from.split("-").map(Number);
+    for (const y of [d.getFullYear(), d.getFullYear() + 1]) {
+      const start = new Date(y, fm - 1, fd), days = Math.round((start - d) / 864e5);
+      if (days >= 1 && days <= 3) return { ev, start, days };
+    }
+  }
+  return null;
+}
 function eventTarget(e, d) {
   const pool = e.ev.names.split(" ").map(n => S.find(s => baseName(s) === n)).filter(Boolean);
   const order = shuffled(pool, hashStr(e.id)), i = Math.round((dayStart(d) - e.start) / 864e5);
@@ -1511,6 +1529,15 @@ function startEvent() {
 }
 function updateEventBanner() {
   const e = eventOn(), b = $("evBanner");
+  b.classList.remove("soon");
+  if (!e && S.length) {
+    const s = eventSoon();
+    if (!s) { b.hidden = true; return; }
+    b.classList.add("soon");
+    $("evBannerTitle").textContent = t(`もうすぐ「${s.ev.title}」`, `Coming soon: ${s.ev.title}`);
+    $("evBannerSub").textContent = t(`${s.start.getMonth() + 1}/${s.start.getDate()}から（あと${s.days}日）・${s.ev.sub}が毎日1駅、限定スタンプも`, `From ${s.start.getMonth() + 1}/${s.start.getDate()} · a themed station every day with a limited stamp`);
+    b.hidden = false; return;
+  }
   if (!e || !S.length) { b.hidden = true; return; }
   const fmt = d => `${d.getMonth() + 1}/${d.getDate()}`;
   curEvent = curEvent && curEvent.id === e.id ? curEvent : e;
@@ -1519,7 +1546,7 @@ function updateEventBanner() {
   $("evBannerSub").textContent = rec && rec.done ? (rec.won ? `今日はクリア！（${rec.guesses.length}回）明日も1駅出ます` : "今日は残念…明日も1駅出ます") : `${fmt(e.start)}〜${fmt(e.end)}・毎日1駅、限定スタンプがもらえます`;
   b.hidden = mode === "event";
 }
-$("evBanner").addEventListener("click", startEvent);
+$("evBanner").addEventListener("click", () => { if ($("evBanner").classList.contains("soon")) { $("evBannerSub").animate?.([{ transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "none" }], 250); return; } startEvent(); });
 
 // ---- 友だちと対戦: the link carries only the puzzle number, the number of tries and hints, never the answer ----
 const vsGet = () => store.get("ekiate-vs", null);
@@ -1548,7 +1575,8 @@ function renderVsResult(won) {
   if (!v || mode === "practice" || mode === "event" || v.no !== puzzleNo(puzzleDay)) { box.innerHTML = ""; return; }
   const me = won ? guesses.length : 7, them = v.tries || 7;
   const res = me < them ? ["win", t("あなたの勝ち！", "You win!")] : me > them ? ["lose", t("友だちの勝ち…", "Your friend wins…")] : ["", t("引き分け！", "It's a tie!")];
-  box.innerHTML = `<div class="vs-card"><div><small>${t("あなた", "You")}</small><b>${won ? guesses.length : "✕"}</b></div><span class="vs">VS</span><div><small>${t("友だち", "Friend")}</small><b>${v.tries || "✕"}</b></div><p class="res ${res[0]}">${res[1]}</p></div>`;
+  box.innerHTML = `<div class="vs-card"><div><small>${t("あなた", "You")}</small><b>${won ? guesses.length : "✕"}</b></div><span class="vs">VS</span><div><small>${t("友だち", "Friend")}</small><b>${v.tries || "✕"}</b></div><p class="res ${res[0]}">${res[1]}</p><div class="actions"><button class="ghost" type="button" id="vsImg">${t("対戦結果を画像でシェア", "Share as image")}</button></div></div>`;
+  $("vsImg").addEventListener("click", () => shareVsImage(won ? guesses.length : 0, v.tries, res));
   if (!v.shown) { v.shown = true; store.set("ekiate-vs", v); track("vs_result", { result: res[0] || "draw" }); }
 }
 function vsLink(won) { return `${GAME_URL}?vs=${puzzleNo(puzzleDay)}.${won ? guesses.length : 0}.${Math.min(9, earlyHints())}`; }
@@ -2149,6 +2177,7 @@ function renderNan() {
     return `<button type="button" class="mini-opt ${answered ? (right ? "right" : mine ? "wrong" : "dim") : ""}" data-k="${k}" ${answered ? "disabled" : ""}><b style="font-size:1rem">${escHtml(o)}</b>${mark}</button>`;
   }).join("")}</div>`;
   if (answered) h += `<p class="mini-why" role="status">${EN ? `${n.picks[i] === q.ans ? "Correct!" : "Not quite…"} ${escHtml(q.st.name.replace(/（.*）$/, ""))} is read “${escHtml(cap(romaji(q.st.yomi)))}”.` : `${n.picks[i] === q.ans ? "正解！" : "残念…"} ${escHtml(q.st.name.replace(/（.*）$/, ""))}は「${escHtml(q.st.yomi)}」と読みます。`}</p>`;
+  if (answered) h += `<p class="nan-origin" id="nanOrigin" hidden></p>`;
   if (answered && i < 4) h += `<div class="actions"><button class="btn" type="button" id="nanNext">次の問題</button></div>`;
   if (done && i === 4) {
     h += `<div class="mini-over"><p><b>5問中${score}問正解！</b>${score === 5 ? " 全問正解の難読マスターです。" + (n.ticket ? "ごほうびに、おやすみ券を1枚もらいました。" : "") : ""}</p>
@@ -2159,6 +2188,7 @@ function renderNan() {
   h += `<div class="actions">${n.past ? `<button class="ghost" type="button" id="nanToday">今日の問題に戻る</button>` : ""}<button class="ghost" type="button" id="nanPastBtn">過去の難読駅で遊ぶ</button></div>`;
   box.innerHTML = h;
   box.querySelectorAll(".mini-opt:not(:disabled)").forEach(b => b.addEventListener("click", () => pickNan(+b.dataset.k)));
+  if (answered) loadOrigin(q.st);
   $("nanNext")?.addEventListener("click", () => { n.view = i + 1; renderNan(); box.querySelector(".mini-opt")?.focus(); });
   $("nanToday")?.addEventListener("click", () => { nanDay = null; nanState().view = null; renderNan(); });
   $("nanPastBtn")?.addEventListener("click", renderNanPast);
@@ -2180,6 +2210,41 @@ function pickNan(k) {
   }
   renderNan(); updateNanBanner(); sendAppStatus();
   ($("nanNext") || $("nanCopy"))?.focus();
+}
+// the 駅名の由来 section of the station's Japanese Wikipedia article, read when the answer is shown (CC BY-SA, credited)
+const originCache = {};
+async function loadOrigin(st) {
+  const box = $("nanOrigin"); if (!box || !st.wiki) return;
+  const api = "https://ja.wikipedia.org/w/api.php?format=json&origin=*&redirects=1&action=parse&page=" + encodeURIComponent(st.wiki);
+  try {
+    let text = originCache[st.wiki];
+    if (text === undefined) {
+      const secs = (await fetch(api + "&prop=sections").then(r => r.json())).parse?.sections || [];
+      const sec = secs.find(s => /駅名|由来|名称/.test(s.line));
+      text = "";
+      if (sec) {
+        const html = (await fetch(api + "&prop=text&disabletoc=1&section=" + sec.index).then(r => r.json())).parse?.text?.["*"] || "";
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        doc.querySelectorAll("sup, .mw-editsection, style, table, .reference").forEach(x => x.remove());
+        text = [...doc.querySelectorAll("p, li")].map(p => p.textContent.trim()).filter(Boolean).join(" ").replace(/\s+/g, " ");
+        if (text.length > 150) text = text.slice(0, 150) + "…";
+      }
+      if (!text) {   // no such section: a sentence from the article that says where the name comes from
+        const q = "https://ja.wikipedia.org/w/api.php?format=json&origin=*&redirects=1&action=query&prop=extracts&explaintext=1&titles=" + encodeURIComponent(st.wiki);
+        const pages = (await fetch(q).then(r => r.json())).query?.pages || {};
+        const all = Object.values(pages)[0]?.extract || "";
+        const s = all.split(/(?<=。)|\n/).map(x => x.trim()).find(x => /駅名/.test(x) && /由来|名付け|にちな|ちなんで|から採|から取/.test(x) && !/[=＝]/.test(x) && x.length > 15 && x.length < 200);
+        if (s) text = s.length > 150 ? s.slice(0, 150) + "…" : s;
+      }
+      originCache[st.wiki] = text;
+    }
+    if (!$("nanOrigin")) return;
+    const page = "https://ja.wikipedia.org/wiki/" + encodeURIComponent(st.wiki);
+    box.innerHTML = text
+      ? `<b>${t("駅名の由来", "Where the name comes from (Japanese)")}</b>${escHtml(text)}<small>${t("出典", "Source")}：<a href="${page}" target="_blank" rel="noopener">Wikipedia「${escHtml(st.wiki.replace(/_/g, " "))}」</a>（CC BY-SA）</small>`
+      : `<small><a href="${page}" target="_blank" rel="noopener">${t("この駅のことをWikipediaで読む", "Read about this station on Wikipedia (Japanese)")}</a></small>`;
+    box.hidden = false;
+  } catch {}
 }
 function renderNanPast() {
   const box = $("nanBody"), sup = isSupporter(), done = store.get("ekiate-nandoku-past", {}), unlocked = store.get("ekiate-nandoku-unlocked", []);
@@ -2468,6 +2533,37 @@ async function shareImage() {
   openDlg("imgDlg");
 }
 $("imgShareBtn").addEventListener("click", shareImage);
+// 友だちと対戦 as a square picture: both scores and who won, no station name
+async function shareVsImage(mine, theirs, res) {
+  track("share", { method: "vs_image" });
+  try { await document.fonts?.ready; } catch {}
+  const S2 = 1080, c = document.createElement("canvas"); c.width = c.height = S2;
+  const x = c.getContext("2d");
+  x.fillStyle = IMG.bg; x.fillRect(0, 0, S2, S2);
+  x.fillStyle = IMG.plate; x.beginPath(); x.roundRect(70, 70, S2 - 140, S2 - 140, 36); x.fill();
+  x.fillStyle = IMG.line; x.fillRect(70, 250, S2 - 140, 90);
+  x.textAlign = "center"; x.fillStyle = IMG.ink;
+  x.font = `900 64px ${FONT}`; x.fillText(t("ツギハ？", "Tsugiha?"), S2 / 2, 175);
+  x.fillStyle = "#fff"; x.font = `700 46px ${FONT}`; x.fillText(t(`No.${puzzleNo(puzzleDay)} で対戦`, `Challenge · No.${puzzleNo(puzzleDay)}`), S2 / 2, 312);
+  const col = (cx, label, n, win) => {
+    x.fillStyle = IMG.muted; x.font = `700 44px ${FONT}`; x.fillText(label, cx, 470);
+    x.fillStyle = win ? IMG.line : IMG.ink; x.font = `900 200px ${FONT}`; x.fillText(n ? String(n) : "✕", cx, 690);
+    x.fillStyle = IMG.muted; x.font = `700 40px ${FONT}`; x.fillText(n ? t("回", "tries") : t("ならず", "missed"), cx, 760);
+  };
+  col(320, t("あなた", "You"), mine, res[0] === "win"); col(S2 - 320, t("友だち", "Friend"), theirs, res[0] === "lose");
+  x.fillStyle = IMG.muted; x.font = `700 56px ${FONT}`; x.fillText("VS", S2 / 2, 620);
+  x.fillStyle = res[0] === "win" ? IMG.line : res[0] === "lose" ? IMG.miss : IMG.near; x.font = `900 70px ${FONT}`; x.fillText(res[1], S2 / 2, 880);
+  x.fillStyle = IMG.muted; x.font = `500 30px ${FONT}`; x.fillText(GAME_URL.replace(/^https:\/\//, ""), S2 / 2, 965);
+  const blob = await new Promise(ok => c.toBlob(ok, "image/png"));
+  if (!blob) return;
+  const file = new File([blob], "tsugiha-vs.png", { type: "image/png" }), text = t(`ツギハ？ No.${puzzleNo(puzzleDay)} 対戦結果：${res[1]}`, `Tsugiha? No.${puzzleNo(puzzleDay)}: ${res[1]}`);
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: text + "\n" + vsLink(mine > 0) }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  const url = URL.createObjectURL(blob);
+  $("imgPreview").src = url; $("imgSave").href = url;
+  openDlg("imgDlg");
+}
 $("imgClose").addEventListener("click", () => closeDlg("imgDlg"));
 
 // ---- daily reminder: a repeating calendar event with an alert (works without a server) ----
@@ -3074,7 +3170,7 @@ initPosts();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129102711").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129103312").catch(() => {}));
 </script>
 </body>
 </html>
