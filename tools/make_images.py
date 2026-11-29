@@ -82,28 +82,49 @@ def stamp(draw, cx, cy, rad, text="正解"):
     centered(draw, (cx - rad, cy - rad, cx + rad, cy + rad), text, font("W8", int(rad * .6)), STAMP)
 
 
-# ---------- icons: green, a station sign with the hidden name, a train below ----------
-def icon(size, with_train=True):
-    s = size / 512
-    im = Image.new("RGB", (size, size), LINE)
+# ---------- icons: a station name sign reading ツギハ？ (the ？ in amber), arrows to the hidden
+# neighbouring stations, and a train below; the same picture is the iPhone app icon ----------
+from PIL import ImageDraw as _D
+def station_icon(size=1024):
+    S = 4; W = size * S; k = W / 1024
+    im = Image.new("RGB", (W, W), LINE)
     d = ImageDraw.Draw(im)
-    top, bottom = (88, 330) if with_train else (120, 392)
-    plate = (int(56 * s), int(top * s), int(456 * s), int(bottom * s))
-    d.rounded_rectangle(plate, radius=int(28 * s), fill=SIGN)
-    band_h = int((bottom - top) * .19 * s)
-    band = (plate[0], plate[3] - band_h, plate[2], plate[3])
-    d.rounded_rectangle(band, radius=int(28 * s), fill=LINE)
-    d.rectangle((band[0], band[1], band[2], band[1] + int(28 * s)), fill=LINE)
-    centered(d, (plate[0], plate[1], plate[2], band[1]), "？？", font("W8", int(140 * s)), INK)
-    if with_train:
-        paste_train(im, (int(40 * s), int(372 * s)), int(432 * s), SIGN, LINE)
-        d.line((int(24 * s), int(470 * s), int(488 * s), int(470 * s)), fill=SIGN, width=max(1, int(8 * s)))
-    return im
+    for y in range(W):                       # soft light from the top
+        t = 1 - y / W
+        d.line((0, y, W, y), fill=tuple(int(c + (255 - c) * .10 * t) for c in LINE))
+    P = lambda *v: tuple(int(x * k) for x in v)
+    # sign posts
+    for x in (300, 724):
+        d.rectangle(P(x - 14, 560, x + 14, 708), fill=(20, 86, 64))
+    plate = P(92, 132, 932, 600)
+    d.rounded_rectangle(plate, radius=int(46 * k), fill=SIGN)
+    # name: ツギハ in ink, ？ in amber
+    f = font("W8", int(196 * k))
+    a, b = "ツギハ", "？"
+    wa = d.textlength(a, font=f); wb = d.textlength(b, font=f)
+    x0 = (W - (wa + wb)) / 2; l, t_, r, bt = d.textbbox((0, 0), a, font=f)
+    y0 = int(176 * k) + (int(250 * k) - (bt - t_)) / 2 - t_
+    d.text((x0, y0), a, font=f, fill=INK); d.text((x0 + wa, y0), b, font=f, fill=NEAR)
+    # the line's colour band with arrows to the neighbouring stations
+    band = P(92, 440, 932, 512)
+    d.rectangle(band, fill=LINE)
+    fa = font("W8", int(52 * k))
+    d.polygon([P(140, 476), P(190, 450), P(190, 502)], fill=SIGN)
+    d.polygon([P(884, 476), P(834, 450), P(834, 502)], fill=SIGN)
+    d.rounded_rectangle(P(458, 448, 566, 504), radius=int(14 * k), fill=SIGN)
+    centered(d, P(458, 448, 566, 504), "T01", font("W8", int(36 * k)), LINE)
+    fs = font("W6", int(46 * k))
+    centered(d, P(120, 518, 400, 590), "？？", fs, MUTED)
+    centered(d, P(624, 518, 904, 590), "？？", fs, MUTED)
+    paste_train(im, P(70, 742)[:2], int(884 * k), SIGN, LINE)
+    d.rectangle(P(40, 926, 984, 942), fill=SIGN)
+    return im.resize((size, size), Image.LANCZOS)
 
 
-for size, name in ((512, "icon-512.png"), (192, "icon-192.png"), (180, "apple-touch-icon.png")):
-    icon(size).save(os.path.join(OUT, name), optimize=True)
-icon(32, with_train=False).save(os.path.join(OUT, "favicon-32.png"), optimize=True)
+BIG = station_icon(1024)
+BIG.save(os.path.join(ROOT, "ios", "Tsugiha", "Assets.xcassets", "AppIcon.appiconset", "icon-1024.png"), optimize=True)
+for size, name in ((512, "icon-512.png"), (192, "icon-192.png"), (180, "apple-touch-icon.png"), (32, "favicon-32.png")):
+    BIG.resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name), optimize=True)
 
 
 # ---------- link preview (1200x630) and promo for X (1600x900) ----------
