@@ -1,9 +1,15 @@
+import AVFoundation
 import SwiftUI
 
 /// ツギハ？ for iPhone: the web game bundled inside the app (works offline),
 /// with iPhone vibration, the iPhone share sheet and daily notifications added natively.
 @main
 struct TsugihaApp: App {
+    init() {
+        // sounds and music follow the silent switch and mix with other apps' audio
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+    }
+
     var body: some Scene {
         WindowGroup {
             GameView()

@@ -311,6 +311,9 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .nan-origin small a { color: inherit; }
 .ev-banner.soon { border-style: dashed; cursor: default; }
 .vs-card .actions { grid-column: 1 / -1; justify-content: center; }
+.keep-tip { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 8px; border: 1px dashed var(--near); background: var(--surface); font-size: .85rem; line-height: 1.6; }
+.keep-tip p { margin: 0; flex: 1; }
+.keep-tip button { flex: none; }
 .skin-dot { display: inline-block; width: .8em; height: .8em; border-radius: 3px; vertical-align: -.05em; }
 .seg.wrap4 { flex-wrap: wrap; }
 .seg.wrap4 label { flex: 1 1 25%; }
@@ -742,6 +745,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <button class="ghost" id="dailyBtn" type="button" hidden>今日の問題に戻る</button>
     </div>
     <div class="next" id="next"></div>
+    <div class="keep-tip" id="keepTip" hidden><p id="keepTipText"></p><button class="ghost" type="button" id="keepTipClose">OK</button></div>
     <div class="remind-nudge" id="remindNudge" hidden><span><svg class="ico" aria-hidden="true"><use href="#i-alarm"/></svg>明日も忘れないように、毎日のお知らせを設定しませんか？</span><button class="ghost" type="button" id="remindBtn2">設定する</button></div>
     <div class="ad-box" id="adBox" hidden><span class="ad-label">広告</span><div class="ad-fill" id="adFill"></div></div>
   </section>
@@ -850,7 +854,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
       <div class="sound-set">
         <label><input type="checkbox" id="setSfx"> <span><b>効果音</b><small>正解・はずれ・スタンプのときに鳴ります。iPhoneはマナーモード中は鳴りません。</small></span></label>
         <label><input type="checkbox" id="setVib"> <span><b>振動</b><small id="vibNote">Androidのスマホで震えます。iPhoneはブラウザが振動に対応していないため、震えません。</small></span></label>
-        <label id="setBgmRow" hidden><input type="checkbox" id="setBgm"> <span><b>BGM</b><small>ゆったりした音楽を流します。いらないときは、ここで切れます。音楽：「Morning Commute」（Sunoで制作）</small></span></label>
+        <label id="setBgmRow" hidden><input type="checkbox" id="setBgm"> <span><b>BGM</b><small>ゆったりした音楽を流します。マナーモード中は鳴りません。音楽：「Morning Commute」（Sunoで制作）</small></span></label>
       </div>
       <div class="dlg-actions"><button class="ghost" type="button" id="soundTest">試しに鳴らす</button><button class="btn" type="button" id="soundClose">閉じる</button></div>
     </div>
@@ -1025,6 +1029,8 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
 // language: the player's choice, else English when the phone is not set to Japanese
 const LANG = (() => { try { const v = JSON.parse(localStorage.getItem("ekiate-view") || "{}").lang; if (v) return v; } catch {} return /^ja\b/i.test(navigator.language || "ja") ? "ja" : "en"; })();
 const EN = LANG === "en";
+// "now" as a Japan-time clock: every player gets the same puzzle day and switches at 0:00 in Japan
+const nowJ = () => new Date(Date.now() + (new Date(Date.now()).getTimezoneOffset() + 540) * 60000);
 const t = (ja, en) => EN ? en : ja;
 // Station data: built from 国土数値情報（鉄道データ） + readings from Wikidata, loaded from stations.json
 let S = [], LINES = [];
@@ -1049,8 +1055,8 @@ const POOLS = {};
 function shuffled(arr, seed) { const r = mulberry32(seed), a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 // how many earlier days (since EPOCH) had the same tier as d — so each tier walks its own list without repeats
 function tierIndex(d) { const t = tierOf(d); let n = 0; for (let x = new Date(EPOCH); x < d; x.setDate(x.getDate() + 1)) if (tierOf(x) === t) n++; return n; }
-function todayKey(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
-function puzzleNo(d = new Date()) { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((t - EPOCH) / 864e5) + 1; }
+function todayKey(d = nowJ()) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function puzzleNo(d = nowJ()) { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((t - EPOCH) / 864e5) + 1; }
 
 // ---- geometry ----
 const rad = x => x * Math.PI / 180;
@@ -1116,7 +1122,7 @@ function startArchive(key) {
 }
 function startDaily() {
   mode = "daily"; practiceLine = null; if (typeof setView === "function" && $("modeTabs")) setView("daily");
-  const today = dayStart(new Date());
+  const today = dayStart(nowJ());
   puzzleDay = today;
   target = targetFor(today);
   bonus = null;
@@ -1136,9 +1142,12 @@ function startPractice(line) {
 }
 
 // ---- sound and vibration: short sounds made in the browser (no files), settings kept on this device ----
-const SOUND_DEFAULT = { sfx: true, vib: true, bgm: true };
+// music starts on in the app; on the website it starts off (it would download 1.7 MB on every visit)
+const SOUND_DEFAULT = { sfx: true, vib: true, bgm: !!window.TSUGIHA_APP };
+// 2026-11-29 (v3): on the website, undo the earlier "music on for everyone" once
+try { if (!window.TSUGIHA_APP && localStorage.getItem("ekiate-bgm-v2") && !localStorage.getItem("ekiate-bgm-v3")) { const s = JSON.parse(localStorage.getItem("ekiate-sound") || "{}"); s.bgm = false; localStorage.setItem("ekiate-sound", JSON.stringify(s)); localStorage.setItem("ekiate-bgm-v3", "1"); } } catch {}
 // 2026-11-29: BGM became on by default; turn it on once for players who never chose it themselves
-try { if (!localStorage.getItem("ekiate-bgm-v2")) { const s = JSON.parse(localStorage.getItem("ekiate-sound") || "{}"); s.bgm = true; localStorage.setItem("ekiate-sound", JSON.stringify(s)); localStorage.setItem("ekiate-bgm-v2", "1"); } } catch {}
+try { if (window.TSUGIHA_APP && !localStorage.getItem("ekiate-bgm-v2")) { const s = JSON.parse(localStorage.getItem("ekiate-sound") || "{}"); s.bgm = true; localStorage.setItem("ekiate-sound", JSON.stringify(s)); localStorage.setItem("ekiate-bgm-v2", "1"); } } catch {}
 const soundSet = () => ({ ...SOUND_DEFAULT, ...store.get("ekiate-sound", {}) });
 let actx = null;
 function audio() {
@@ -1270,7 +1279,7 @@ function submit(name, raw) {
   if (guesses.includes(st)) { $("msg").textContent = `${st.name}はもう答えました。`; return; }
   guesses.push(st);
   done = st === target || guesses.length >= MAX;
-  if (st === target) { justStamped = addStamp(st); if (mode === "event") { const all = stamps(); all[st.name].ev = curEvent.ev.id; store.set("ekiate-stamps", all); } }
+  if (st === target && mode !== "practice") { justStamped = addStamp(st); if (mode === "event") { const all = stamps(); all[st.name].ev = curEvent.ev.id; store.set("ekiate-stamps", all); } }
   $("guess").value = ""; $("sugg").hidden = true; $("msg").textContent = "";
   saveHistory();
   if (mode === "daily") {
@@ -1290,6 +1299,12 @@ function submit(name, raw) {
 const TICKET_EVERY = 7, TICKET_MAX = 2;
 const keyToDate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
 const daysBetween = (a, b) => Math.round((keyToDate(b) - keyToDate(a)) / 864e5);
+// the streak as it stands today: missed days that tickets can't cover end it, even before the next play
+function liveStreak(s) {
+  if (!s || !s.streak || !s.last) return 0;
+  const missed = daysBetween(s.last, todayKey()) - 1;
+  return missed > 0 && (s.tickets || 0) < missed ? 0 : s.streak;
+}
 function recordStats(won) {
   const s = { tickets: 0, ...store.get("ekiate-stats", { played: 0, wins: 0, streak: 0, best: 0, dist: [0,0,0,0,0,0], last: null }) };
   const today = todayKey();
@@ -1405,12 +1420,13 @@ function sendAppStatus() {
   if (mode === "daily" && target) lastDaily = { no: puzzleNo(puzzleDay), len: baseName(target).length, tier: curTier(), tries: guesses.length, done, won: guesses.includes(target), name: done ? target.name : "" };
   if (!lastDaily) return;
   const s = store.get("ekiate-stats", { streak: 0 }), n = typeof nanState === "function" ? nanState() : null;
+  s.streak = liveStreak(s);
   const nanScore = n ? n.picks.filter((p, i) => p === n.qs[i].ans).length : 0;
   try { window.tsugihaApp.status({ day: todayKey(), ...lastDaily, streak: s.streak || 0, nanDone: !!(n && n.picks.length === 5), nanScore }); } catch {}
 }
 // this week (Monday to Sunday) from the play history
 function weekHtml() {
-  const hist = playHistory(), today = dayStart(new Date());
+  const hist = playHistory(), today = dayStart(nowJ());
   const mon = new Date(today); mon.setDate(today.getDate() - ((today.getDay() + 6) % 7));
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
   const recs = days.map(d => ({ d, r: hist[todayKey(d)], future: d > today, today: +d === +today }));
@@ -1462,7 +1478,7 @@ const EVENTS = [
     names: "上野 中目黒 飯田橋 九段下 目黒 井の頭公園 武蔵小金井 東小金井 新宿御苑前 浅草 王子 駒込 日ノ出町 桜木町 芝公園 国立 大宮公園 多摩川 等々力 光が丘 石神井公園 高尾 小田原 錦糸町 外苑前 青山一丁目 乃木坂 祖師ヶ谷大蔵 成城学園前 桜新町 千駄ヶ谷 代々木公園 飛鳥山 江戸川橋 神楽坂 竹橋 茗荷谷 弘明寺 三ツ沢上町 稲田堤 調布 京王多摩川 新井薬師前 中野 南大沢 長瀞 戸田公園" },
 ];
 // the event running on day d (dates repeat every year; 初詣 crosses the new year)
-function eventOn(d = new Date()) {
+function eventOn(d = nowJ()) {
   d = dayStart(d);
   for (const ev of EVENTS) {
     const [fm, fd] = ev.from.split("-").map(Number), [tm, td] = ev.to.split("-").map(Number);
@@ -1474,7 +1490,7 @@ function eventOn(d = new Date()) {
   return null;
 }
 // the next event if it starts within 3 days (for a "coming soon" banner)
-function eventSoon(d = new Date()) {
+function eventSoon(d = nowJ()) {
   d = dayStart(d);
   for (const ev of EVENTS) {
     const [fm, fd] = ev.from.split("-").map(Number);
@@ -1498,7 +1514,7 @@ const evKey = d => `${curEvent.id}:${todayKey(d)}`;
 function startEvent() {
   const e = eventOn(); if (!e) return;
   curEvent = e; mode = "event"; practiceLine = null; setView("daily");
-  puzzleDay = dayStart(new Date()); target = eventTarget(e, puzzleDay); bonus = null;
+  puzzleDay = dayStart(nowJ()); target = eventTarget(e, puzzleDay); bonus = null;
   const rec = store.get("ekiate-event", {})[evKey(puzzleDay)];
   guesses = rec ? rec.guesses.map(g => S.find(s => s.name === g)).filter(Boolean) : [];
   opened = rec && rec.hints ? rec.hints.slice() : [];
@@ -1531,7 +1547,7 @@ const vsGet = () => store.get("ekiate-vs", null);
 function readVsLink() {
   const m = location.search.match(/[?&]vs=(\d+)\.(\d)\.(\d)/);
   if (!m) return;
-  store.set("ekiate-vs", { no: +m[1], tries: +m[2], hints: +m[3], at: todayKey() });
+  store.set("ekiate-vs", { no: +m[1], tries: Math.min(6, +m[2]), hints: Math.min(3, +m[3]), at: todayKey() });
   try { history.replaceState(null, "", location.pathname); } catch {}
   track("vs_open", { no: +m[1] });
 }
@@ -1540,13 +1556,13 @@ const dayOfNo = no => { const d = new Date(EPOCH); d.setDate(d.getDate() + no - 
 function renderVsBanner() {
   const v = vsGet(), b = $("vsBanner");
   if (!v || !S.length) { b.hidden = true; return; }
-  const today = puzzleNo(dayStart(new Date())), rec = playHistory()[todayKey(dayOfNo(v.no))];
+  const today = puzzleNo(dayStart(nowJ())), rec = playHistory()[todayKey(dayOfNo(v.no))];
   if (v.no > today || (rec && rec.done) || v.no < 1) { b.hidden = true; return; }
   const friend = v.tries ? `${v.tries}回で正解` : "6回で当てられず";
   b.innerHTML = EN ? `<span class="vs-ic">VS</span><p>A friend solved <b>No.${v.no}</b> ${v.tries ? `in <b>${v.tries}</b>` : "— or tried"}${v.hints ? ` (${v.hints} hints)` : ""}. Your turn!</p>${v.no !== today ? `<button class="btn" type="button" id="vsPlay">Play No.${v.no}</button>` : ""}`
     : `<span class="vs-ic">VS</span><p>友だちが <b>No.${v.no}</b> を <b>${friend}</b>${v.hints ? `（ヒント${v.hints}）` : ""}。あなたも挑戦！</p>${v.no !== today ? `<button class="btn" type="button" id="vsPlay">No.${v.no}で対戦</button>` : ""}`;
   b.hidden = false;
-  $("vsPlay")?.addEventListener("click", () => { store.set("ekiate-archive-unlocked", [...store.get("ekiate-archive-unlocked", []), todayKey(dayOfNo(v.no))]); startArchive(todayKey(dayOfNo(v.no))); });
+  $("vsPlay")?.addEventListener("click", () => { const d = dayOfNo(v.no), key = todayKey(d); if (!archOpen(key, d)) { openArchive(); return; } startArchive(key); });
 }
 function renderVsResult(won) {
   const v = vsGet(), box = $("vsResult");
@@ -1565,7 +1581,19 @@ $("vsBtn").addEventListener("click", async () => {
   try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch { return; }
   try { await navigator.clipboard.writeText(text + "\n" + url); $("vsBtn").textContent = "リンクをコピーしました"; setTimeout(() => $("vsBtn").textContent = "友だちと対戦", 1800); } catch {}
 });
+// Safari can delete a website's saved data after about a week without a visit; a Home Screen icon keeps it
+try { navigator.storage?.persist?.(); } catch {}
+function renderKeepTip() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  const seen = store.get("ekiate-keeptip", 0);
+  const show = !IN_APP && ios && !standalone && mode === "daily" && (!seen || Date.now() - seen > 14 * 864e5);
+  $("keepTip").hidden = !show;
+  if (show) $("keepTipText").innerHTML = t("<b>記録を消えにくくするには</b><br>Safariでは、しばらく開かないとスタンプや連続記録が消えることがあります。共有ボタン →「ホーム画面に追加」で、アプリのように使えて記録も消えにくくなります。",
+    "<b>Keep your record safe</b><br>Safari may clear saved data if you don't visit for a while. Tap Share → “Add to Home Screen” to keep your stamps and streak.");
+}
+$("keepTipClose").addEventListener("click", () => { store.set("ekiate-keeptip", Date.now()); $("keepTip").hidden = true; });
 function renderResult(won) {
+  renderKeepTip();
   $("vsBtn").hidden = mode === "practice" || mode === "event";
   renderVsResult(won);
   const wk = mode === "daily" ? weekHtml() : null;
@@ -1594,7 +1622,7 @@ function renderResult(won) {
 function tick() {
   if (S.length && rolledOver()) return;
   if (mode !== "daily" || $("result").hidden) { $("next").textContent = ""; return; }
-  const now = new Date(), t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), d = Math.max(0, t - now);
+  const now = nowJ(), t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), d = Math.max(0, t - now);
   const p = x => String(x).padStart(2, "0");
   $("next").innerHTML = `次の問題まで <b>${p(Math.floor(d/36e5))}:${p(Math.floor(d/6e4)%60)}:${p(Math.floor(d/1e3)%60)}</b>`;
 }
@@ -1873,6 +1901,7 @@ function badgeHtml(e, big) {
 function renderStampGet(won) {
   const box = $("stampGet");
   if (!won) { box.innerHTML = ""; return; }
+  if (mode === "practice") { box.innerHTML = `<p class="note">${t("練習なので、スタンプや記録には残りません。", "Practice puzzles don't give stamps or records.")}</p>`; return; }
   const got = stamps(), me = got[target.name], n = Object.keys(got).length;
   const fresh = justStamped && justStamped.name === target.name;
   const prog = lineProgress().filter(e => target.lines.includes(e.line) && e.total >= 3);
@@ -1929,7 +1958,7 @@ function openBook() {
 // a month of stamps: each day's puzzle that was solved gets a small stamp
 let calMonth = null;
 function renderCal() {
-  const today = dayStart(new Date());
+  const today = dayStart(nowJ());
   if (!calMonth) calMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
   const hist = playHistory(), evs = store.get("ekiate-event", {});
@@ -2038,7 +2067,7 @@ function answerBonus(k) {
 
 // ---- past puzzles: every day from No.1 to yesterday ----
 function openArchive() {
-  const h = playHistory(), today = dayStart(new Date()), days = [];
+  const h = playHistory(), today = dayStart(nowJ()), days = [];
   for (let d = new Date(EPOCH); d < today; d.setDate(d.getDate() + 1)) days.push(new Date(d));
   days.reverse();
   const wd = "日月火水木金土";
@@ -2070,7 +2099,7 @@ function openArchive() {
 const ARCH_FREE_DAYS = 7;
 function archOpen(key, d) {
   if (isSupporter()) return true;
-  const age = Math.round((dayStart(new Date()) - dayStart(d)) / 864e5);
+  const age = Math.round((dayStart(nowJ()) - dayStart(d)) / 864e5);
   if (age <= ARCH_FREE_DAYS) return true;
   const rec = playHistory()[key];
   return !!(rec && rec.guesses && rec.guesses.length) || store.get("ekiate-archive-unlocked", []).includes(key);
@@ -2104,7 +2133,7 @@ function makeNandoku(day) {
 // a past round (応援パック): its own answers, no tickets
 let nanDay = null, nanPast = null;
 function nanPastDays() {
-  const out = [], today = dayStart(new Date());
+  const out = [], today = dayStart(nowJ());
   for (let i = 1; out.length < 21 && i < 120; i++) {
     const d = new Date(today); d.setDate(today.getDate() - i);
     if (d < EPOCH) break;
@@ -2118,7 +2147,7 @@ function nanState(day = null) {
     if (!nanPast || nanPast.key !== key) nanPast = { key, past: true, qs: makeNandoku(dayStart(day)), picks: (store.get("ekiate-nandoku-past", {})[key]) || [], view: null, flash: null };
     return nanPast;
   }
-  const today = dayStart(new Date()), key = todayKey(today);
+  const today = dayStart(nowJ()), key = todayKey(today);
   if (!nan || nan.key !== key) {
     const saved = store.get("ekiate-nandoku", null);
     nan = { key, qs: makeNandoku(today), picks: saved && saved.key === key ? saved.picks : [], view: null, flash: null };
@@ -2126,7 +2155,7 @@ function nanState(day = null) {
   return nan;
 }
 function nanShareText() {
-  const n = nanState(nanDay), d = dayStart(nanDay || new Date()), score = n.picks.filter((p, i) => p === n.qs[i].ans).length;
+  const n = nanState(nanDay), d = dayStart(nanDay || nowJ()), score = n.picks.filter((p, i) => p === n.qs[i].ans).length;
   return `ツギハ？ 難読駅スペシャル ${d.getMonth() + 1}/${d.getDate()}\n${n.qs.map((q, i) => n.picks[i] === q.ans ? "⭕" : "❌").join("")} ${score}/5\n${GAME_URL}`;
 }
 function updateNanBanner() {
@@ -2135,10 +2164,10 @@ function updateNanBanner() {
   if (!on) return;
   const n = nanState(), score = n.picks.filter((p, i) => p === n.qs[i].ans).length;
   $("nanBannerSub").textContent = n.picks.length === 5 ? `今日の結果 ${score} / 5（明日も新しい5問）`
-    : n.picks.length ? `つづきから（${n.picks.length} / 5問）` : isWeekend(new Date()) ? "土日は全問正解でおやすみ券がもらえます" : "読めそうで読めない駅名、毎日5問";
+    : n.picks.length ? `つづきから（${n.picks.length} / 5問）` : isWeekend(nowJ()) ? "土日は全問正解でおやすみ券がもらえます" : "読めそうで読めない駅名、毎日5問";
 }
 function renderNan() {
-  const n = nanState(nanDay), box = $("nanBody"), d = dayStart(nanDay || new Date());
+  const n = nanState(nanDay), box = $("nanBody"), d = dayStart(nanDay || nowJ());
   $("nanTitle").textContent = `難読駅スペシャル ${d.getMonth() + 1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）`;
   if (n.view == null) n.view = Math.min(n.picks.length, 4);
   const i = n.view, q = n.qs[i], answered = n.picks.length > i, done = n.picks.length === 5;
@@ -2181,7 +2210,7 @@ function pickNan(k) {
   if (n.picks.length === 5) {
     const score = n.picks.filter((p, j) => p === n.qs[j].ans).length;
     track("nandoku_complete", { score });
-    if (score === 5 && isWeekend(new Date())) {   // a perfect weekend round gives a rest-day ticket
+    if (score === 5 && isWeekend(nowJ())) {   // a perfect weekend round gives a rest-day ticket
       const s = store.get("ekiate-stats", { played: 0, wins: 0, streak: 0, best: 0, dist: [0,0,0,0,0,0], last: null, tickets: 0 });
       if ((s.tickets || 0) < TICKET_MAX) { s.tickets = (s.tickets || 0) + 1; store.set("ekiate-stats", s); n.ticket = true; }
     }
@@ -2475,7 +2504,7 @@ async function drawShareImage() {
       ctx.drawImage(t, -52, -78, 104, 104);
     } catch {}
     ctx.fillStyle = ink; ctx.textAlign = "center"; ctx.font = `900 34px ${FONT}`; ctx.fillText("正解", 0, 62);
-    ctx.font = `700 18px ${FONT}`; ctx.fillText(fmtDay(todayKey(puzzleDay || new Date())), 0, 86);
+    ctx.font = `700 18px ${FONT}`; ctx.fillText(fmtDay(todayKey(puzzleDay || nowJ())), 0, 86);
     ctx.restore(); ctx.textAlign = "left";
   }
   // footer: bonus, stamp count, address
@@ -2558,7 +2587,7 @@ function renderRemind() {
   $("remindApp").hidden = !inApp;
   if (inApp) $("remindLead").textContent = "えらんだ時間に、毎日アプリから通知が届きます。";
   $("remindIcs").href = `${SITE_URL}reminder/${hm}.ics`;
-  const d = new Date(), day = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const d = nowJ(), day = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
   const end = String(+hm + 5).padStart(4, "0");
   $("remindGcal").href = "https://calendar.google.com/calendar/render?action=TEMPLATE"
     + "&text=" + encodeURIComponent("ツギハ？ 今日の駅")
@@ -2589,6 +2618,8 @@ $("remindClose").addEventListener("click", () => closeDlg("remindDlg"));
 let bgmEl = null;
 function applyBgm() {
   const on = soundSet().bgm;
+  // "ambient": quiet when the iPhone is on silent, and other apps' music keeps playing
+  try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch {}
   if (on && !bgmEl) { bgmEl = new Audio("bgm/morning-commute.m4a"); bgmEl.loop = true; bgmEl.volume = .3; bgmEl.preload = "auto"; }
   if (!bgmEl) return;
   if (on && !document.hidden) bgmEl.play().catch(() => {}); else bgmEl.pause();
@@ -2631,7 +2662,7 @@ function mergeData(incoming) {
   const mine = parseOr(localStorage.getItem("ekiate-stamps"), {}), theirs = parseOr(d["ekiate-stamps"], {});
   for (const [n, a] of Object.entries(mine)) {
     const b = theirs[n];
-    theirs[n] = !b ? a : { first: [a.first, b.first].filter(Boolean).sort()[0], last: [a.last, b.last].filter(Boolean).sort().pop(), count: Math.max(a.count || 1, b.count || 1), gold: !!(a.gold || b.gold) };
+    theirs[n] = !b ? a : { first: [a.first, b.first].filter(Boolean).sort()[0], last: [a.last, b.last].filter(Boolean).sort().pop(), count: Math.max(a.count || 1, b.count || 1), gold: !!(a.gold || b.gold), ...((a.ev || b.ev) ? { ev: a.ev || b.ev } : {}) };
   }
   d["ekiate-stamps"] = JSON.stringify(theirs);
   const hMine = parseOr(localStorage.getItem("ekiate-history"), {}), hTheirs = parseOr(d["ekiate-history"], {});
@@ -2772,7 +2803,7 @@ $("supBtn").addEventListener("click", () => {
   $("supTip").hidden = IN_APP;
   $("supTipLink").hidden = !MONEY.tip_url;
   if (MONEY.tip_url) $("supTipLink").href = MONEY.tip_url;
-  $("supTipNote").textContent = MONEY.tip_url ? (MONEY.tip_note || "") : "応援ページは準備中です。";
+  $("supTipNote").textContent = MONEY.tip_url ? (MONEY.tip_note || "") : t("iPhoneアプリでは、広告なしの応援パックや投げ銭で応援できます（App Storeで公開予定）。", "In the iPhone app you can support with an ad-free pack or tips (coming to the App Store).");
   if (IN_APP) {
     $("supBuy").hidden = sup;
     supMsg(sup ? "応援パックは有効です。いつもありがとうございます！" : "", sup);
@@ -2815,14 +2846,15 @@ function updateAds() {
 }
 new MutationObserver(() => updateAds()).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open", "hidden"] });
 // the app draws the native ad card over the empty box; tell it where the box is whenever the page moves
-let nativeLast = "", nativeQueued = false;
+let nativeLast = "", nativeQueued = false, nativeSeen = false;
 function nativeSync() {
   if (!IN_APP || nativeQueued) return;
   nativeQueued = true;
   requestAnimationFrame(() => {
     nativeQueued = false;
     const box = $("adBox"), fill = $("adFill"), r = fill.getBoundingClientRect(), css = getComputedStyle(document.documentElement);
-    const show = !box.hidden && !document.querySelector("dialog[open]") && r.width > 0;
+    if (!box.hidden && r.width > 0 && r.top < innerHeight && r.bottom > 0) nativeSeen = true;   // scrolled into view once
+    const show = nativeSeen && !box.hidden && !document.querySelector("dialog[open]") && r.width > 0;
     const colors = Object.fromEntries(["surface", "ink", "muted", "line", "rule"].map(k => [k, css.getPropertyValue("--" + k).trim()]));
     const msg = { show, x: Math.round(r.left + scrollX), y: Math.round(r.top + scrollY), w: Math.round(r.width), colors };
     const key = JSON.stringify(msg);
@@ -2831,7 +2863,7 @@ function nativeSync() {
     try { window.tsugihaApp.native(msg); } catch {}
   });
 }
-if (IN_APP) { try { new ResizeObserver(nativeSync).observe(document.body); } catch {} addEventListener("resize", nativeSync); }
+if (IN_APP) { try { new ResizeObserver(nativeSync).observe(document.body); } catch {} addEventListener("resize", nativeSync); addEventListener("scroll", () => { if (!nativeSeen) nativeSync(); }, { passive: true }); }
 // "watch a video to …": only when the player taps it; the promise says whether the video was watched to the end
 let rewardWait = null;
 function appReward(kind) { return new Promise(ok => { rewardWait = ok; try { window.tsugihaApp.reward(kind); } catch { ok(false); } track("reward_ad_start", { kind }); }); }
@@ -2995,10 +3027,20 @@ const lineEn = l => LINE_EN[l] || l;
 const opEn = o => OPS_EN[o] || o;
 // station name → romaji ("新宿" → "Shinjuku"); the part in （ ） is a line name
 const STN_EN = new Map();
+const NAME_EN = { "モノレール浜松町": "Monorail Hamamatsucho", "東京テレポート": "Tokyo Teleport", "とうきょうスカイツリー": "Tokyo Skytree", "国際展示場": "Kokusai-Tenjijo", "お台場海浜公園": "Odaiba-kaihinkoen", "羽田空港第1・第2ターミナル": "Haneda Airport T1/T2", "羽田空港第3ターミナル": "Haneda Airport T3", "成田空港": "Narita Airport", "空港第2ビル": "Airport Terminal 2", "東京ビッグサイト": "Tokyo Big Sight", "ディズニーランド・ステーション": "Disneyland Station", "東京ディズニーシー・ステーション": "Tokyo DisneySea Station", "リゾートゲートウェイ・ステーション": "Resort Gateway Station", "ベイサイド・ステーション": "Bayside Station", "YRP野比": "YRP Nobi", "京急EXイン": "Keikyu EX Inn" };
+// endings written as a separate word in romaji (Inokashira-koen, Tokyo-daigaku-mae …)
+const SUFFIX_EN = [["三丁目", "さんちょうめ", "-sanchome"], ["一丁目", "いっちょうめ", "-itchome"], ["二丁目", "にちょうめ", "-nichome"], ["四丁目", "よんちょうめ", "-yonchome"], ["大学前", "だいがくまえ", "-daigakumae"], ["公園", "こうえん", "-koen"], ["大学", "だいがく", "-daigaku"], ["前", "まえ", "-mae"], ["中央", "ちゅうおう", "-chuo"]];
 function stationEn(name) {
   if (STN_EN.has(name)) return STN_EN.get(name);
   const st = S.find(s => s.name === name), m = name.match(/（(.+)）$/);
-  const en = st && st.yomi ? cap(romaji(st.yomi)) + (m ? ` (${lineEn(m[1])})` : "") : name;
+  const base = name.replace(/（.*）$/, "");
+  let en = NAME_EN[base];
+  if (!en && st && st.yomi) {
+    let y = st.yomi, tail = "";
+    for (const [k, kana, ro] of SUFFIX_EN) if (base.length > k.length && base.endsWith(k) && y.endsWith(kana)) { y = y.slice(0, -kana.length); tail = ro; break; }
+    en = cap(romaji(y)) + tail;
+  }
+  en = (en || name) + (m ? ` (${lineEn(m[1])})` : "");
   STN_EN.set(name, en);
   return en;
 }
@@ -3026,7 +3068,7 @@ const DICT = {
   "スタンプのインク": "Stamp ink", "朱": "Red", "藍": "Indigo", "緑": "Green", "紫": "Purple", "応援パック": "Supporter pack", "言語": "Language",
   "効果音": "Sound effects", "振動": "Vibration", "試しに鳴らす": "Test", "正解・はずれ・スタンプのときに鳴ります。iPhoneはマナーモード中は鳴りません。": "Plays on hits, misses and stamps. iPhone stays quiet in silent mode.",
   "正解やはずれのときに、iPhoneが軽く震えます。": "Your iPhone taps lightly on hits and misses.", "Androidのスマホで震えます。iPhoneはブラウザが振動に対応していないため、震えません。": "Works on Android. iPhone browsers can't vibrate.",
-  "ゆったりした音楽を流します。いらないときは、ここで切れます。音楽：「Morning Commute」（Sunoで制作）": "Relaxing background music. Turn it off here. Music: “Morning Commute” (made with Suno)",
+  "ゆったりした音楽を流します。マナーモード中は鳴りません。音楽：「Morning Commute」（Sunoで制作）": "Relaxing background music. Quiet in silent mode. Music: “Morning Commute” (made with Suno)",
   "ゲームをえらぶ": "Choose a game", "ハイ＆ロー": "High & Low", "乗り降りが多いのはどっち？": "Which station is busier?", "仲間はずれ駅": "Odd One Out", "1駅だけ路線がちがう": "One station is on another line",
   "難読駅": "Tricky Readings", "読み方を当てる5問・毎日": "Guess 5 readings a day", "路線えらび練習": "Line practice", "好きな路線の駅だけで": "Stations of one line", "何回でも": "Unlimited", "今日の5問に挑戦": "Play today's 5",
   "ミニゲームの記録は、毎日の問題の成績やスタンプには入りません。": "Mini games don't affect your daily stats or stamps.",
@@ -3059,7 +3101,7 @@ const DICT = {
   "路線ごとに、出題される駅をすべて集めるとバッジがもらえます。あと少しの路線から並んでいます。": "Collect every puzzle station on a line to earn its badge. Closest lines come first.",
   "見たい人だけどうぞ。最後まで見ると、連続記録のままつづけられます。": "Only if you want: watch to the end to keep your streak going.", "動画を見て1回だけつづける": "Watch a video to continue once", "1回だけつづける（応援パック）": "Continue once (supporter pack)",
   "動画を1本見ると、その日の5問で遊べます（見たい人だけ）。応援パックなら動画なしで全部遊べます。": "Watch one video to play that day's 5 (only if you want). The supporter pack opens them all.", "遊びたい日をえらんでください。": "Pick a day.", "過去の難読駅は、アプリ版で遊べます。": "Past rounds are playable in the app.",
-  "今週の結果をコピー": "Copy this week", "おやすみ券": "Rest tickets", "曜日でむずかしさが変わる": "Weekday difficulty", "首都圏版 →": "Tokyo area →", "← 推測": "← Guess",
+  "今週の結果をコピー": "Copy this week", "練習なので、スタンプや記録には残りません。": "Practice puzzles don't give stamps or records.", "おやすみ券": "Rest tickets", "曜日でむずかしさが変わる": "Weekday difficulty", "首都圏版 →": "Tokyo area →", "← 推測": "← Guess",
 };
 const PATTERNS = [
   [/^(\d+)回目で正解！ (.+)駅でした$/, (m, n, s) => `Solved in ${n}! It was ${stationEn(s)}.`],

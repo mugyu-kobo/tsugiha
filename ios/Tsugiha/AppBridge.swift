@@ -25,7 +25,7 @@ final class AppBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate, W
         if (!window.TSUGIHA_DEBUG) return;
         const box = document.createElement("pre");
         box.style.cssText = "position:fixed;left:0;right:0;top:60px;z-index:99999;background:#c00;color:#fff;font:12px monospace;white-space:pre-wrap;padding:8px;margin:0";
-        box.textContent = window.__errs.join("\n");
+        box.textContent = window.__errs.join(" | ");
         (document.body || document.documentElement).appendChild(box);
       });
       define(Navigator.prototype, "vibrate", function (p) { post({ type: "haptic", pattern: Array.isArray(p) ? p : [p] }); return true; });
