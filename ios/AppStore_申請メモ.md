@@ -31,8 +31,8 @@ App Store Connect に入力する内容の下書きです。そのまま貼り�
 | カテゴリ | ゲーム ＞ パズル（サブ：ワード） |
 | 価格 | 無料（アプリ内課金あり） |
 | 年齢制限 | 4+（すべて「なし」。ユーザーが投稿する機能はありません） |
-| サポートURL | https://toniruabe-source.github.io/tsugiha/ |
-| プライバシーポリシーURL | https://toniruabe-source.github.io/tsugiha/terms.md |
+| サポートURL | https://mugyu-kobo.github.io/tsugiha/ |
+| プライバシーポリシーURL | https://mugyu-kobo.github.io/tsugiha/terms.md |
 
 ## 説明文
 ```

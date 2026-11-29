@@ -13,14 +13,14 @@ TZNAME:JST
 END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
-UID:tsugiha-daily-0800@toniruabe-source.github.io
+UID:tsugiha-daily-0800@mugyu-kobo.github.io
 DTSTAMP:20261129T000000Z
 DTSTART;TZID=Asia/Tokyo:20261129T080000
 DURATION:PT5M
 RRULE:FREQ=DAILY
 SUMMARY:ツギハ？ 今日の駅
-DESCRIPTION:今日の問題が出ています。https://toniruabe-source.github.io/tsugiha/
-URL:https://toniruabe-source.github.io/tsugiha/
+DESCRIPTION:今日の問題が出ています。https://mugyu-kobo.github.io/tsugiha/
+URL:https://mugyu-kobo.github.io/tsugiha/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:ツギハ？ 今日の駅

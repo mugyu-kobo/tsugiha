@@ -14,8 +14,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="ツギハ？｜毎日1駅の駅名当てパズル">
 <meta property="og:description" content="毎日1駅、首都圏の駅を当てる駅名パズル。ヒントは駅名の文字数、隣の駅、距離と方角。スタンプ帳やボーナス問題も。結果は答えを伏せたままシェアできます。">
-<meta property="og:url" content="https://toniruabe-source.github.io/tsugiha/">
-<meta property="og:image" content="https://toniruabe-source.github.io/tsugiha/assets/og.png">
+<meta property="og:url" content="https://mugyu-kobo.github.io/tsugiha/">
+<meta property="og:image" content="https://mugyu-kobo.github.io/tsugiha/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZVQ9CS7HTR"></script>
@@ -1071,7 +1071,7 @@ const t = (ja, en) => EN ? en : ja;
 // Station data: built from 国土数値情報（鉄道データ） + readings from Wikidata, loaded from stations.json
 let S = [], LINES = [];
 // Where people come to play. Change this when the game moves to its own site.
-const GAME_URL = "https://toniruabe-source.github.io/tsugiha/";
+const GAME_URL = "https://mugyu-kobo.github.io/tsugiha/";
 // Difficulty: ridership rank ranges. Mon–Thu easy, Fri–Sun hard.
 const TIERS = {
   easy: { label: "★ やさしめ", from: 1, to: 120, seed: 20261101 },
@@ -2559,7 +2559,7 @@ $("imgClose").addEventListener("click", () => closeDlg("imgDlg"));
 
 // ---- daily reminder: a repeating calendar event with an alert (works without a server) ----
 // The calendar files live on the public site (built by tools/build_site.py), so the links are absolute.
-const SITE_URL = "https://toniruabe-source.github.io/tsugiha/";
+const SITE_URL = "https://mugyu-kobo.github.io/tsugiha/";
 const REMIND_TIMES = ["0700", "0800", "1200", "1800", "2100"];
 function renderRemind() {
   const pick = store.get("ekiate-reminder", null), hm = (pick && pick.time) || "0800";
@@ -3246,11 +3246,26 @@ async function selfTest() {
   document.body.append(out);
 }
 if (/[?&]selftest(&|$)/.test(location.search)) addEventListener("load", () => setTimeout(selfTest, 500));
-boot();
+// ---- moved here from the old address (toniruabe-source.github.io/tsugiha): the old page hands over the record in the #fragment ----
+// (a fragment never reaches any server; it is read here once and removed from the address bar)
+async function takeMovedRecord() {
+  const m = location.hash.match(/^#move=(TSUGIHA[01]\.[A-Za-z0-9_-]+)$/);
+  if (!m) return false;
+  history.replaceState(null, "", location.pathname + location.search);
+  try {
+    const obj = await readCode(m[1]);
+    const d = mergeData(obj.d);
+    for (const [k, v] of Object.entries(d)) if (k.startsWith("ekiate-") && typeof v === "string" && !MOVE_SKIP.includes(k)) localStorage.setItem(k, v);
+    track("moved_from_old_site");
+    return true;
+  } catch { return false; }
+}
+if (/^#move=/.test(location.hash)) takeMovedRecord().then(ok => { if (ok) location.reload(); else boot(); });
+else boot();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129131036").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261129132250").catch(() => {}));
 </script>
 </body>
 </html>

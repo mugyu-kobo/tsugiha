@@ -51,7 +51,7 @@
 名前、メールアドレス、電話番号、正確な位置情報など、個人を直接特定できる情報は集めません。
 
 ### 2. アクセス解析
-公開サイト（https://toniruabe-source.github.io/tsugiha/）とiPhoneアプリでは、利用状況と不具合の記録を知って本サービスを改善するため、Google LLC の「Google アナリティクス」を使っています。
+公開サイト（https://mugyu-kobo.github.io/tsugiha/）とiPhoneアプリでは、利用状況と不具合の記録を知って本サービスを改善するため、Google LLC の「Google アナリティクス」を使っています。
 - 送られる情報：上の「利用状況」と「不具合の記録」、Cookie などによる端末ごとの識別子
 - 送り先：Google LLC
 - Google によるデータの扱い：https://policies.google.com/technologies/partner-sites
@@ -95,6 +95,6 @@ iPhoneアプリの応援パックと投げ銭の支払いは、Apple が行い�
 
 ## お問い合わせ窓口
 - ご意見・不具合：本サービスの「ご意見・不具合を送る」（Google フォーム）
-- GitHubのお問い合わせページ：https://github.com/toniruabe-source/tsugiha/issues
+- GitHubのお問い合わせページ：https://github.com/mugyu-kobo/tsugiha/issues
 
 GitHubのお問い合わせページの内容は、誰でも読めます。公開したくない内容のときは、ご意見フォームから送るか、GitHubには詳しい内容を書かずに「非公開で連絡したい」とだけ書いてください。個別の連絡方法をご案内します。

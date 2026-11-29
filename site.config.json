@@ -1,5 +1,5 @@
 {
-  "url": "https://toniruabe-source.github.io/tsugiha/",
+  "url": "https://mugyu-kobo.github.io/tsugiha/",
   "title": "ツギハ？",
   "description": "毎日1駅、首都圏の駅を当てる駅名パズル。ヒントは駅名の文字数、隣の駅、距離と方角。スタンプ帳やボーナス問題も。結果は答えを伏せたままシェアできます。",
   "analytics_html": "<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-ZVQ9CS7HTR\"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\"js\",new Date());gtag(\"config\",\"G-ZVQ9CS7HTR\");</script>",
