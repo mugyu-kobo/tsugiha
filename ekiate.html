@@ -126,9 +126,9 @@ button { font: inherit; cursor: pointer; }
 .btn:disabled { opacity: .45; cursor: default; }
 .ghost { padding: 10px 14px; border-radius: 6px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-weight: 700; }
 .sugg { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
-.sugg button { display: flex; justify-content: space-between; width: 100%; padding: 10px 14px; border: none; background: transparent; color: var(--ink); text-align: left; }
+.sugg button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 14px; border: none; background: transparent; color: var(--ink); text-align: left; }
 .sugg button:hover, .sugg button.active { background: var(--bg); }
-.sugg small { color: var(--muted); }
+.sugg small { color: var(--muted); text-align: right; }
 .msg { min-height: 1.3em; font-size: .85rem; color: var(--near); margin-top: -8px; }
 
 /* guess rows */
@@ -1280,12 +1280,17 @@ function evaluate(g) {
 
 // ---- input ----
 const toHira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
-const roKey = s => s.ro || (s.ro = s.yomi ? romaji(s.yomi).replace(/[^a-z]/g, "") : "");
-const roQuery = q => q.toLowerCase().replace(/ō|ô/g, "o").replace(/ū|û/g, "u").replace(/ou/g, "o").replace(/oo/g, "o").replace(/uu/g, "u").replace(/[^a-z]/g, "");
+const roNasal = k => k.replace(/m(?=[bmp])/g, "n");   // Shimbashi and Shinbashi are the same
+const roKey = s => s.ro || (s.ro = roNasal(s.yomi ? romaji(s.yomi).replace(/[^a-z]/g, "") : ""));
+const enKey = s => s.enk || (s.enk = roQuery(stationEn(s.name)));   // the English name on the screen ("Takanawa Gateway")
+const roQuery = q => roNasal(q.toLowerCase().replace(/ō|ô/g, "o").replace(/ū|û/g, "u").replace(/ou/g, "o").replace(/oo/g, "o").replace(/uu/g, "u").replace(/[^a-z]/g, ""));
 function matches(q) {
   q = toHira(q.trim()); if (!q) return [];
   const used = new Set(guesses.map(g => g.name)), qr = /[a-z]/i.test(q) ? roQuery(q) : "";
-  if (qr.length >= 2) return S.filter(s => !used.has(s.name) && roKey(s).includes(qr)).sort((a, b) => roKey(b).startsWith(qr) - roKey(a).startsWith(qr) || a.rank - b.rank).slice(0, 8);
+  if (qr.length >= 2) {
+    const starts = s => roKey(s).startsWith(qr) || enKey(s).startsWith(qr);
+    return S.filter(s => !used.has(s.name) && (roKey(s).includes(qr) || enKey(s).includes(qr))).sort((a, b) => starts(b) - starts(a) || a.rank - b.rank).slice(0, 8);
+  }
   return S.filter(s => !used.has(s.name) && (s.name.includes(q) || (s.yomi && s.yomi.includes(q)) || toHira(s.name).includes(q)))
           .sort((a, b) => (b.name.startsWith(q) || !!(b.yomi && b.yomi.startsWith(q))) - (a.name.startsWith(q) || !!(a.yomi && a.yomi.startsWith(q))) || a.rank - b.rank)
           .slice(0, 8);
@@ -1418,7 +1423,7 @@ function render(animateLast) {
   const n = puzzleNo(puzzleDay), won = guesses.includes(target);
   $("puzzleNo").textContent = mode === "practice" ? "" : mode === "event" ? "期間限定" : `No.${n}`;
   $("modeTag").hidden = mode === "daily";
-  $("modeTag").textContent = mode === "archive" ? `過去問 ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()}` : mode === "event" ? `${curEvent.ev.title} ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()}` : practiceLine ? `練習・${practiceLine}` : "練習";
+  $("modeTag").textContent = mode === "archive" ? `過去問 ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()}` : mode === "event" ? `${evName(curEvent.ev)} ${puzzleDay.getMonth() + 1}/${puzzleDay.getDate()}` : practiceLine ? `練習・${practiceLine}` : "練習";
   $("tierTag").hidden = mode === "practice" || mode === "event";
   $("tierTag").textContent = TIERS[curTier()].label;
   const tier = curTier(), base = baseName(target), wrong = guesses.filter(g => g !== target).length;
@@ -1510,7 +1515,8 @@ function weekHtml() {
     const cls = x.r && x.r.done ? (x.r.won ? "w" : "l") : "", mark = x.r && x.r.done ? (x.r.won ? x.r.guesses.length : "✕") : x.future ? "" : "・";
     return `<div class="${cls} ${x.today ? "t" : ""}"><b>${mark}</b><span>${"月火水木金土日"[recs.indexOf(x)]}</span></div>`;
   }).join("");
-  const text = `ツギハ？ 今週のふりかえり ${label(days[0])}〜${label(days[6])}\n${recs.map((x, i) => "月火水木金土日"[i] + (x.r && x.r.done ? (x.r.won ? x.r.guesses.length : "✕") : "－")).join(" ")}\n${wins.length}/${played || 0}日正解${wins.length ? `・平均${avg.toFixed(1)}回` : ""}\n${GAME_URL}`;
+  const text = EN ? `Tsugiha? This week ${label(days[0])}–${label(days[6])}\n${recs.map((x, i) => "MTWTFSS"[i] + (x.r && x.r.done ? (x.r.won ? x.r.guesses.length : "✕") : "－")).join(" ")}\n${wins.length}/${played || 0} solved${wins.length ? `, average ${avg.toFixed(1)}` : ""}\n${GAME_URL}`
+    : `ツギハ？ 今週のふりかえり ${label(days[0])}〜${label(days[6])}\n${recs.map((x, i) => "月火水木金土日"[i] + (x.r && x.r.done ? (x.r.won ? x.r.guesses.length : "✕") : "－")).join(" ")}\n${wins.length}/${played || 0}日正解${wins.length ? `・平均${avg.toFixed(1)}回` : ""}\n${GAME_URL}`;
   return { html: `<section class="week" aria-label="今週のふりかえり"><h3><span>${t("今週のふりかえり", "This week")}</span><span>${label(days[0])}〜${label(days[6])}</span></h3>
     <div class="week-days">${cells}</div>
     <p>${EN ? (played ? `This week: <b>${wins.length}</b> solved${wins.length ? `, average <b>${avg.toFixed(1)}</b> tries` : ""}.` : "Nothing played this week yet.") : played ? `今週は <b>${wins.length}日</b> 正解${wins.length ? `、平均 <b>${avg.toFixed(1)}回</b>` : ""}。${today.getDay() === 0 ? "今週もおつかれさまでした！" : ""}` : "今週はまだ記録がありません。"}</p>
@@ -1531,7 +1537,7 @@ const earlyHints = () => opened.length;
 function shareString(won) {
   if (EN) {
     const got = stampCount(), lines = guesses.map(g => { const r = evaluate(g); return "🟩".repeat(r.c) + "⬜".repeat(5 - r.c) + r.dir; });
-    const head = mode === "event" ? `Tsugiha? ${curEvent.ev.title} ${won ? guesses.length : "X"}/${MAX}` : mode === "practice" ? `Tsugiha? practice ${won ? guesses.length : "X"}/${MAX}` : `Tsugiha? No.${puzzleNo(puzzleDay)} ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}`;
+    const head = mode === "event" ? `Tsugiha? ${curEvent.ev.en} ${won ? guesses.length : "X"}/${MAX}` : mode === "practice" ? `Tsugiha? practice ${won ? guesses.length : "X"}/${MAX}` : `Tsugiha? No.${puzzleNo(puzzleDay)} ${won ? guesses.length : "X"}/${MAX}${earlyHints() ? ` 💡${earlyHints()}` : ""}`;
     return [head, ...lines, `📮 ${got} stamps`, "", GAME_URL].join("\n");
   }
   const stars = TIERS[curTier()].label.split(" ")[0];
@@ -1543,13 +1549,14 @@ function shareString(won) {
 }
 // ---- 期間限定のイベント問題: one extra station a day from a themed list, with its own stamp ----
 const EVENTS = [
-  { id: "winter", title: "冬の灯り", sub: "イルミネーションの駅", from: "12-01", to: "12-25", ink: 1,
+  { id: "winter", title: "冬の灯り", sub: "イルミネーションの駅", en: "Winter Lights", subEn: "illumination spots", from: "12-01", to: "12-25", ink: 1,
     names: "東京 有楽町 日比谷 銀座 表参道 六本木 恵比寿 汐留 新宿 渋谷 品川 みなとみらい 桜木町 横浜 舞浜 海浜幕張 立川 町田 大宮 柏 千葉 船橋 押上 とうきょうスカイツリー 二子玉川 豊洲 東京テレポート 台場 自由が丘 吉祥寺 池袋 大手町 中目黒 京王よみうりランド 相模湖" },
-  { id: "newyear", title: "初詣", sub: "初詣・初日の出の駅", from: "12-29", to: "01-07", ink: 0,
+  { id: "newyear", title: "初詣", sub: "初詣・初日の出の駅", en: "New Year", subEn: "shrines, temples and first sunrise spots", from: "12-29", to: "01-07", ink: 0,
     names: "明治神宮前 原宿 川崎大師 高尾山口 鎌倉 北鎌倉 浅草 大宮 柴又 湯島 神田 亀戸 府中 高幡不動 伊勢原 寒川 池上 護国寺 水天宮前 九段下 赤坂見附 根津 王子 片瀬江ノ島 江ノ島 葛西臨海公園 大鳥居 穴守稲荷 御嶽 西新井 大師前 不動前 目黒 調布 長瀞 鷲宮 赤坂" },
-  { id: "sakura", title: "お花見", sub: "桜の名所の駅", from: "03-20", to: "04-10", ink: 3,
+  { id: "sakura", title: "お花見", sub: "桜の名所の駅", en: "Cherry Blossoms", subEn: "blossom-viewing spots", from: "03-20", to: "04-10", ink: 3,
     names: "上野 中目黒 飯田橋 九段下 目黒 井の頭公園 武蔵小金井 東小金井 新宿御苑前 浅草 王子 駒込 日ノ出町 桜木町 芝公園 国立 大宮公園 多摩川 等々力 光が丘 石神井公園 高尾 小田原 錦糸町 外苑前 青山一丁目 乃木坂 祖師ヶ谷大蔵 成城学園前 桜新町 千駄ヶ谷 代々木公園 飛鳥山 江戸川橋 神楽坂 竹橋 茗荷谷 弘明寺 三ツ沢上町 稲田堤 調布 京王多摩川 新井薬師前 中野 南大沢 長瀞 戸田公園" },
 ];
+const evName = ev => EN ? ev.en : ev.title;
 // the event running on day d (dates repeat every year; 初詣 crosses the new year)
 function eventOn(d = nowJ()) {
   d = dayStart(d);
@@ -1601,7 +1608,7 @@ function updateEventBanner() {
     const s = eventSoon();
     if (!s) { b.hidden = true; return; }
     b.classList.add("soon");
-    $("evBannerTitle").textContent = t(`あと${s.days}日で「${s.ev.title}」`, `${s.ev.title} in ${s.days} day${s.days > 1 ? "s" : ""}`);
+    $("evBannerTitle").textContent = t(`あと${s.days}日で「${s.ev.title}」`, `${s.ev.en} in ${s.days} day${s.days > 1 ? "s" : ""}`);
     $("evBannerSub").textContent = t(`${s.start.getMonth() + 1}/${s.start.getDate()}から・限定スタンプあり`, `From ${s.start.getMonth() + 1}/${s.start.getDate()} · a themed station every day with a limited stamp`);
     b.hidden = false; return;
   }
@@ -1609,8 +1616,9 @@ function updateEventBanner() {
   const fmt = d => `${d.getMonth() + 1}/${d.getDate()}`;
   curEvent = curEvent && curEvent.id === e.id ? curEvent : e;
   const rec = store.get("ekiate-event", {})[`${e.id}:${todayKey()}`];
-  $("evBannerTitle").textContent = `${e.ev.title}：${e.ev.sub}`;
-  $("evBannerSub").textContent = rec && rec.done ? (rec.won ? `今日はクリア！（${rec.guesses.length}回）明日も1駅出ます` : "今日は残念…明日も1駅出ます") : `${fmt(e.start)}〜${fmt(e.end)}・毎日1駅、限定スタンプがもらえます`;
+  $("evBannerTitle").textContent = t(`${e.ev.title}：${e.ev.sub}`, `${e.ev.en}: ${e.ev.subEn}`);
+  $("evBannerSub").textContent = rec && rec.done ? (rec.won ? t(`今日はクリア！（${rec.guesses.length}回）明日も1駅出ます`, `Solved today in ${rec.guesses.length}! A new station tomorrow`) : t("今日は残念…明日も1駅出ます", "Missed today… a new station tomorrow"))
+    : t(`${fmt(e.start)}〜${fmt(e.end)}・毎日1駅、限定スタンプがもらえます`, `${fmt(e.start)}–${fmt(e.end)} · a station a day, with a limited stamp`);
   b.hidden = mode === "event";
 }
 $("evBanner").addEventListener("click", () => { if (!$("evBanner").classList.contains("soon")) startEvent(); });
@@ -2254,7 +2262,7 @@ function nanState(day = null) {
 }
 function nanShareText() {
   const n = nanState(nanDay), d = dayStart(nanDay || nowJ()), score = n.picks.filter((p, i) => p === n.qs[i].ans).length;
-  return `ツギハ？ 難読駅スペシャル ${d.getMonth() + 1}/${d.getDate()}\n${n.qs.map((q, i) => n.picks[i] === q.ans ? "⭕" : "❌").join("")} ${score}/5\n${GAME_URL}`;
+  return `${t("ツギハ？ 難読駅スペシャル", "Tsugiha? Tricky Readings")} ${d.getMonth() + 1}/${d.getDate()}\n${n.qs.map((q, i) => n.picks[i] === q.ans ? "⭕" : "❌").join("")} ${score}/5\n${GAME_URL}`;
 }
 function updateNanBanner() {
   const on = !!S.length;
@@ -2420,7 +2428,7 @@ function startMini(g) {
   renderMini();
   $("miniBody").querySelector(".mini-opt")?.focus();
 }
-function miniShareText() { return `ツギハ？ ${MINI[mini.g].title} 🔥${mini.streak}連続\n${GAME_URL}`; }
+function miniShareText() { return t(`ツギハ？ ${MINI[mini.g].title} 🔥${mini.streak}連続`, `Tsugiha? ${trText(MINI[mini.g].title) || ""} 🔥${mini.streak} in a row`) + `\n${GAME_URL}`; }
 const MG_ART = {hl: `<svg viewBox="0 0 160 90" aria-hidden="true" class="mg-art">
   <rect x="12" y="10" width="56" height="20" rx="4" class="s"/><text x="40" y="24.5" class="t">上野</text>
   <rect x="92" y="10" width="56" height="20" rx="4" class="s"/><text x="120" y="24.5" class="t">？？</text>
@@ -2565,9 +2573,10 @@ async function drawShareImage() {
   const ctx = c.getContext("2d");
   ctx.fillStyle = IMG.bg; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = IMG.ink; ctx.textBaseline = "alphabetic";
-  ctx.font = `900 84px ${FONT}`; ctx.fillText("ツギハ？", P, 150);
+  ctx.font = `900 84px ${FONT}`; ctx.fillText(t("ツギハ？", "Tsugiha?"), P, 150);
   ctx.fillStyle = IMG.muted; ctx.font = `700 36px ${FONT}`;
-  const sub = mode === "practice" ? "練習問題" : mode === "event" ? `期間限定「${curEvent.ev.title}」` : `No.${puzzleNo(puzzleDay)}${mode === "archive" ? "（過去問）" : ""}　${TIERS[curTier()].label}`;
+  const tierName = TIERS[curTier()].label;
+  const sub = mode === "practice" ? t("練習問題", "Practice") : mode === "event" ? t(`期間限定「${curEvent.ev.title}」`, `Limited: ${curEvent.ev.en}`) : `No.${puzzleNo(puzzleDay)}${mode === "archive" ? t("（過去問）", " (past)") : ""}　${EN ? trText(tierName) || tierName : tierName}`;
   ctx.fillText(sub, P, 208);
   // the station sign, with the name hidden
   rr(ctx, P, 250, W - 2 * P, 230, 24); ctx.fillStyle = IMG.plate; ctx.fill();
@@ -2576,7 +2585,7 @@ async function drawShareImage() {
   ctx.fillStyle = IMG.ink; ctx.textAlign = "center"; ctx.font = `900 104px ${FONT}`;
   ctx.fillText("？".repeat(baseName(target).length), W / 2, 372);
   ctx.fillStyle = "#fff"; ctx.font = `900 40px ${FONT}`;
-  ctx.fillText((won ? `${guesses.length}回目で正解！` : `ざんねん… ${MAX}回で当てられず`) + (earlyHints() ? `　💡ヒント${earlyHints()}` : ""), W / 2, 457);
+  ctx.fillText((won ? t(`${guesses.length}回目で正解！`, `Solved in ${guesses.length}!`) : t(`ざんねん… ${MAX}回で当てられず`, `Not this time… X/${MAX}`)) + (earlyHints() ? t(`　💡ヒント${earlyHints()}`, `  💡${earlyHints()}`) : ""), W / 2, 457);
   ctx.textAlign = "left";
   // one row per guess: mark, closeness, direction, same line
   guesses.forEach((g, i) => {
@@ -2585,9 +2594,9 @@ async function drawShareImage() {
     ctx.fillStyle = k === "hit" ? IMG.line : k === "near" ? IMG.near : IMG.far; ctx.fillRect(P, y + 6, 10, 44);
     drawMark(ctx, k, P + 52, y + 28, 20);
     for (let q = 0; q < 5; q++) { rr(ctx, P + 100 + q * 62, y + 18, 54, 20, 4); ctx.fillStyle = q < r.c ? IMG.line : IMG.far; ctx.fill(); }
-    if (r.hit) { ctx.fillStyle = IMG.line; ctx.font = `900 34px ${FONT}`; ctx.fillText("正解", P + 430, y + 41); }
+    if (r.hit) { ctx.fillStyle = IMG.line; ctx.font = `900 34px ${FONT}`; ctx.fillText(t("正解", "Correct"), P + 430, y + 41); }
     else drawArrow(ctx, bearingIdx(g, target), P + 455, y + 28, 19);
-    if (r.shared.length && !r.hit) { rr(ctx, P + 510, y + 12, 150, 32, 6); ctx.fillStyle = IMG.near; ctx.fill(); ctx.fillStyle = IMG.ink; ctx.font = `700 22px ${FONT}`; ctx.fillText("同じ路線あり", P + 520, y + 36); }
+    if (r.shared.length && !r.hit) { rr(ctx, P + 510, y + 12, 150, 32, 6); ctx.fillStyle = IMG.near; ctx.fill(); ctx.fillStyle = IMG.ink; ctx.font = `700 22px ${FONT}`; ctx.fillText(t("同じ路線あり", "Same line"), P + 520, y + 36); }
   });
   for (let i = guesses.length; i < MAX; i++) { ctx.save(); ctx.setLineDash([10, 8]); ctx.strokeStyle = IMG.far; ctx.lineWidth = 2; rr(ctx, P + 1, 511 + i * 68, W - 2 * P - 2, 54, 12); ctx.stroke(); ctx.restore(); }
   // a stamp for a win (picture only, no name)
@@ -2601,7 +2610,7 @@ async function drawShareImage() {
       const tc = t.getContext("2d"); tc.drawImage(pic, 0, 0, 256, 256); tc.globalCompositeOperation = "source-in"; tc.fillStyle = ink; tc.fillRect(0, 0, 256, 256);
       ctx.drawImage(t, -52, -78, 104, 104);
     } catch {}
-    ctx.fillStyle = ink; ctx.textAlign = "center"; ctx.font = `900 34px ${FONT}`; ctx.fillText("正解", 0, 62);
+    ctx.fillStyle = ink; ctx.textAlign = "center"; ctx.font = `900 ${EN ? 26 : 34}px ${FONT}`; ctx.fillText(t("正解", "SOLVED"), 0, 62);
     ctx.font = `700 18px ${FONT}`; ctx.fillText(fmtDay(todayKey(puzzleDay || nowJ())), 0, 86);
     ctx.restore(); ctx.textAlign = "left";
   }
@@ -2610,11 +2619,11 @@ async function drawShareImage() {
   ctx.fillStyle = IMG.ink; ctx.font = `700 30px ${FONT}`;
   let fx = P;
   if (bonus && bonus.for === target.name && bonus.picks.length) {
-    ctx.fillText("ボーナス", fx, fy); fx += 140;
+    ctx.fillText(t("ボーナス", "Bonus"), fx, fy); fx += EN ? 110 : 140;
     bonus.qs.forEach((q, i) => { if (i < bonus.picks.length) drawMark(ctx, bonus.picks[i] === q.ans ? "hit" : "miss", fx + 18, fy - 11, 16); fx += 42; });
     fx += 24;
   }
-  ctx.fillText(`スタンプ ${Object.keys(stamps()).length} / ${ANSWERS().length}駅`, fx, fy);
+  ctx.fillText(t(`スタンプ ${Object.keys(stamps()).length} / ${ANSWERS().length}駅`, `Stamps ${Object.keys(stamps()).length} / ${ANSWERS().length}`), fx, fy);
   ctx.fillStyle = IMG.muted; ctx.font = `600 24px ${FONT}`; ctx.textAlign = "right";
   ctx.fillText(SITE_URL.replace(/^https:\/\//, "").replace(/\/$/, ""), W - P, H - 24); ctx.textAlign = "left";
   return new Promise(ok => c.toBlob(ok, "image/png"));
@@ -3176,7 +3185,8 @@ const lineEn = l => LINE_EN[l] || l;
 const opEn = o => OPS_EN[o] || o;
 // station name → romaji ("新宿" → "Shinjuku"); the part in （ ） is a line name
 const STN_EN = new Map();
-const NAME_EN = { "モノレール浜松町": "Monorail Hamamatsucho", "東京テレポート": "Tokyo Teleport", "とうきょうスカイツリー": "Tokyo Skytree", "国際展示場": "Kokusai-Tenjijo", "お台場海浜公園": "Odaiba-kaihinkoen", "羽田空港第1・第2ターミナル": "Haneda Airport T1/T2", "羽田空港第3ターミナル": "Haneda Airport T3", "成田空港": "Narita Airport", "空港第2ビル": "Airport Terminal 2", "東京ビッグサイト": "Tokyo Big Sight", "ディズニーランド・ステーション": "Disneyland Station", "東京ディズニーシー・ステーション": "Tokyo DisneySea Station", "リゾートゲートウェイ・ステーション": "Resort Gateway Station", "ベイサイド・ステーション": "Bayside Station", "YRP野比": "YRP Nobi", "京急EXイン": "Keikyu EX Inn" };
+const NAME_EN = { "モノレール浜松町": "Monorail Hamamatsucho", "東京テレポート": "Tokyo Teleport", "とうきょうスカイツリー": "Tokyo Skytree", "国際展示場": "Kokusai-Tenjijo", "お台場海浜公園": "Odaiba-kaihinkoen", "羽田空港第1・第2ターミナル": "Haneda Airport Terminal 1/2", "羽田空港第3ターミナル": "Haneda Airport Terminal 3", "成田空港": "Narita Airport", "空港第2ビル": "Airport Terminal 2", "東京ビッグサイト": "Tokyo Big Sight", "ディズニーランド・ステーション": "Disneyland Station", "東京ディズニーシー・ステーション": "Tokyo DisneySea Station", "リゾートゲートウェイ・ステーション": "Resort Gateway Station", "ベイサイド・ステーション": "Bayside Station", "YRP野比": "YRP Nobi", "京急EXイン": "Keikyu EX Inn",
+  "柏の葉キャンパス": "Kashiwanoha-campus", "越谷レイクタウン": "Koshigaya-Laketown", "流山セントラルパーク": "Nagareyama-centralpark", "千葉ニュータウン中央": "Chiba New Town Chuo", "地区センター": "Chiku Center", "虎ノ門ヒルズ": "Toranomon Hills", "スポーツセンター": "Sports Center", "中央大学・明星大学": "Chuo-Daigaku Meisei-Daigaku", "有明テニスの森": "Ariake-tennis-no-mori", "大塚・帝京大学": "Otsuka-Teikyo-Daigaku", "東京ディズニーランド・ステーション": "Tokyo Disneyland Station", "高輪ゲートウェイ": "Takanawa Gateway", "京王よみうりランド": "Keio-yomiuri-land", "京王多摩センター": "Keio-tama-center", "小田急多摩センター": "Odakyu-Tama-Center", "多摩センター": "Tama-Center", "天王洲アイル": "Tennozu Isle", "東京国際クルーズターミナル": "Tokyo International Cruise Terminal", "テレコムセンター": "Telecom Center", "読売ランド前": "Yomiuriland-mae", "品川シーサイド": "Shinagawa Seaside", "流通センター": "Ryutsu Center", "たまプラーザ": "Tama-Plaza", "センター北": "Center-Kita", "センター南": "Center-Minami", "羽田空港第1ターミナル": "Haneda Airport Terminal 1", "羽田空港第2ターミナル": "Haneda Airport Terminal 2", "南町田グランベリーパーク": "Minami-machida Grandberry Park", "産業振興センター": "Sangyo-shinko Center", "富士フイルム前": "Fujifilm-mae", "元町・中華街": "Motomachi-Chukagai", "逗子・葉山": "Zushi-Hayama", "新橋": "Shimbashi", "日本橋": "Nihombashi", "新日本橋": "Shin-Nihombashi", "東日本橋": "Higashi-Nihombashi" };
 // endings written as a separate word in romaji (Inokashira-koen, Tokyo-daigaku-mae …)
 const SUFFIX_EN = [["三丁目", "さんちょうめ", "-sanchome"], ["一丁目", "いっちょうめ", "-itchome"], ["二丁目", "にちょうめ", "-nichome"], ["四丁目", "よんちょうめ", "-yonchome"], ["大学前", "だいがくまえ", "-daigakumae"], ["公園", "こうえん", "-koen"], ["大学", "だいがく", "-daigaku"], ["前", "まえ", "-mae"], ["中央", "ちゅうおう", "-chuo"]];
 function stationEn(name) {
@@ -3196,6 +3206,7 @@ function stationEn(name) {
 const nmT = name => EN ? stationEn(name) : name;   // a station name for the screen
 
 const DICT = {
+  "この駅のおすすめはまだ準備中です。": "No tips for this station yet.",
   "ツギハ？": "Tsugiha?", "スタンプ帳": "Stamps", "メニュー": "Menu", "今日の駅": "Today", "ミニゲーム": "Mini games", "遊ぶものをえらぶ": "Choose what to play",
   "毎日": "Daily", "難読駅スペシャル": "Tricky Readings", "読めそうで読めない駅名、毎日5問": "5 hard-to-read station names a day", "土日は全問正解でおやすみ券がもらえます": "Weekends: all 5 right earns a rest ticket",
   "期間限定": "Limited", "決定": "Go", "駅名を入力（かなでもOK）": "Type a station name (romaji OK)", "駅名": "Station name", "これまでの推測": "Your guesses",
@@ -3311,7 +3322,7 @@ function translateTree(root) {
   for (const el of els) for (const a of ["placeholder", "aria-label", "title"]) { const v = el.getAttribute(a); const tv = v && trText(v); if (tv && tv !== v) el.setAttribute(a, tv); }
 }
 if (EN) {
-  document.documentElement.lang = "en";
+  document.documentElement.lang = "en"; document.title = "Tsugiha? | Daily Tokyo station puzzle";
   // How to play, written in English
   $("howto").querySelector(".howto-in").innerHTML = `<h2 id="howtoTitle">How to play</h2>
     <p class="ht-lead">One station a day from the Tokyo area. Find it in <b>6 tries</b>!</p>
@@ -3330,7 +3341,7 @@ if (EN) {
     </div>
     <div class="dlg-actions"><button class="btn" id="howtoClose" type="button">Start</button></div>`;
   $("howtoClose").addEventListener("click", () => { $("howto").close ? $("howto").close() : $("howto").removeAttribute("open"); store.set("ekiate-seen-howto", true); $("guess").focus(); });
-  document.querySelector("footer") && (document.querySelector("footer").innerHTML = 'Prototype: <span id="count">about 1,400</span> Tokyo-area stations (no Shinkansen or cable cars). Station data: National Land Numerical Information (MLIT), processed. Readings from Wikidata (CC0). Terms and privacy policy are in Japanese.');
+  document.querySelector("footer") && (document.querySelector("footer").innerHTML = '<span id="count">about 1,400</span> Tokyo-area stations (no Shinkansen or cable cars). Station data: National Land Numerical Information (MLIT), processed. Readings from Wikidata (CC0). Terms and privacy policy are in Japanese.');
   translateTree(document.body);
   new MutationObserver(muts => { for (const m of muts) { if (m.type === "characterData") { const v = trText(m.target.nodeValue); if (v != null && v !== m.target.nodeValue) m.target.nodeValue = v; } else m.addedNodes.forEach(n => n.nodeType === 3 ? (() => { const v = trText(n.nodeValue); if (v != null && v !== n.nodeValue) n.nodeValue = v; })() : n.nodeType === 1 && translateTree(n)); } })
     .observe(document.body, { childList: true, subtree: true, characterData: true });

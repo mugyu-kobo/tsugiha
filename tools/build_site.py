@@ -72,6 +72,26 @@ shutil.copytree(os.path.join(ROOT, "bgm"), os.path.join(OUT, "bgm"))  # backgrou
 stamp_files = json.dumps(["stamps/" + f for f in sorted(os.listdir(os.path.join(ROOT, "stamps"))) if f.endswith(".png")])
 open(os.path.join(OUT, ".nojekyll"), "w").close()
 
+# en/: the address to share in English. Link previews read its English title and picture; people go on to the game in English
+# (the rest of the query, such as utm_…, and a #… are kept).
+os.makedirs(os.path.join(OUT, "en"))
+en_title, en_desc = "Tsugiha? | Daily Tokyo station puzzle", "Find one Tokyo-area train station a day in six tries. Every guess shows the distance and direction. Free, in English, and you can type in romaji."
+open(os.path.join(OUT, "en", "index.html"), "w", encoding="utf-8").write(f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(en_title)}</title>
+<meta name="description" content="{esc(en_desc)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{esc(en_title)}">
+<meta property="og:description" content="{esc(en_desc)}">
+<meta property="og:url" content="{esc(url)}en/">
+<meta property="og:image" content="{esc(url)}assets/og_en.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32">
+<script>location.replace("../?lang=en" + location.search.replace(/^[?]/, "&").replace(/&lang=[^&]*/g, "") + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0; url=../?lang=en"></noscript>
+</head><body><p><a href="../?lang=en">Play Tsugiha?</a></p></body></html>
+""")
+
 # the terms and privacy policy as a normal web page (privacy.html), for App Store Connect and Safari;
 # terms.md uses only headings, numbered/bulleted lists, paragraphs and bare URLs
 def md_page(md):

@@ -79,7 +79,7 @@ def centered(draw, box, text, fnt, fill):
 def stamp(draw, cx, cy, rad, text="正解"):
     draw.ellipse((cx - rad, cy - rad, cx + rad, cy + rad), outline=STAMP, width=max(3, rad // 12))
     draw.ellipse((cx - rad + rad // 6, cy - rad + rad // 6, cx + rad - rad // 6, cy + rad - rad // 6), outline=STAMP, width=max(2, rad // 25))
-    centered(draw, (cx - rad, cy - rad, cx + rad, cy + rad), text, font("W8", int(rad * .6)), STAMP)
+    centered(draw, (cx - rad, cy - rad, cx + rad, cy + rad), text, font("W8", int(rad * (.6 if len(text) < 3 else .36))), STAMP)
 
 
 # ---------- icons: a station name sign reading ツギハ？ (the ？ in amber), arrows to the hidden
@@ -128,7 +128,14 @@ for size, name in ((512, "icon-512.png"), (192, "icon-192.png"), (180, "apple-to
 
 
 # ---------- link preview (1200x630) and promo for X (1600x900) ----------
-def poster(W, H):
+POSTER = {
+    "ja": dict(title="ツギハ？", tag="毎日1駅、首都圏の駅を当てる駅名パズル", chips=("距離と方角がヒント", "駅スタンプを集める", "難読駅は毎日5問"), left="← 秋葉原", right="？？？ →", stamp="正解", tag_size=34),
+    "en": dict(title="Tsugiha?", tag="Guess one Tokyo-area station a day", chips=("Distance + direction", "Collect stamps", "Romaji OK"), left="← Akihabara", right="? ? ? →", stamp="FOUND", tag_size=33),
+}
+
+
+def poster(W, H, lang="ja"):
+    T = POSTER[lang]
     k = W / 1200
     im = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(im)
@@ -144,11 +151,11 @@ def poster(W, H):
     paste_train(im, (int(W * .46), track_y - th), tw, LINE, BG)
     # title and tagline
     P = int(70 * k)
-    d.text((P, int(54 * k)), "ツギハ？", font=font("W8", int(100 * k)), fill=INK)
-    d.text((P + int(4 * k), int(184 * k)), "毎日1駅、首都圏の駅を当てる駅名パズル", font=font("W6", int(34 * k)), fill=MUTED)
+    d.text((P, int(54 * k)), T["title"], font=font("W8", int(100 * k)), fill=INK)
+    d.text((P + int(4 * k), int(184 * k)), T["tag"], font=font("W6", int(T["tag_size"] * k)), fill=MUTED)
     # feature chips
     x, y = P, int(250 * k)
-    for t in ("距離と方角がヒント", "駅スタンプを集める", "土日は難読駅"):
+    for t in T["chips"]:
         f = font("W6", int(24 * k))
         l, tt, r, b = d.textbbox((0, 0), t, font=f)
         w = r - l + int(32 * k)
@@ -163,13 +170,14 @@ def poster(W, H):
     d.rectangle((sx0, by, sx1, by + int(18 * k)), fill=LINE)
     centered(d, (sx0, sy0, sx1, by), "？？？？", font("W8", int(78 * k)), INK)
     bf = font("W6", int(24 * k))
-    d.text((sx0 + int(22 * k), by + int(10 * k)), "← 秋葉原", font=bf, fill=SIGN)
-    l, t, r, b = d.textbbox((0, 0), "？？？ →", font=bf)
-    d.text((sx1 - int(22 * k) - (r - l), by + int(10 * k)), "？？？ →", font=bf, fill=SIGN)
-    stamp(d, sx1 - int(70 * k), sy1 + int(64 * k), int(54 * k))
+    d.text((sx0 + int(22 * k), by + int(10 * k)), T["left"], font=bf, fill=SIGN)
+    l, t, r, b = d.textbbox((0, 0), T["right"], font=bf)
+    d.text((sx1 - int(22 * k) - (r - l), by + int(10 * k)), T["right"], font=bf, fill=SIGN)
+    stamp(d, sx1 - int(70 * k), sy1 + int(64 * k), int(54 * k), T["stamp"])
     return im
 
 
 poster(1200, 630).save(os.path.join(OUT, "og.png"), optimize=True)
+poster(1200, 630, "en").save(os.path.join(OUT, "og_en.png"), optimize=True)
 poster(1600, 900).save(os.path.join(ROOT, "告知用_画像.png"), optimize=True)
 print("wrote", sorted(os.listdir(OUT)))

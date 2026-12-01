@@ -16,6 +16,6 @@ if not os.path.exists(os.path.join(SRC, "index.html")):
 if os.path.isdir(DST):
     shutil.rmtree(DST)
 # the service worker and calendar files are for the website only
-shutil.copytree(SRC, DST, ignore=shutil.ignore_patterns("sw.js", ".nojekyll", "reminder", "manifest.webmanifest"))
+shutil.copytree(SRC, DST, ignore=shutil.ignore_patterns("sw.js", ".nojekyll", "reminder", "manifest.webmanifest", "en", "og_en.png"))
 size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(DST) for f in fs)
 print(f"copied docs/ to ios/Web/ ({size / 1e6:.1f} MB)")
