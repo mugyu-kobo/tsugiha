@@ -1037,8 +1037,8 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
         <p id="tipMsg" role="status"></p>
       </section>
       <section class="sup-sec" id="supTip" hidden>
-        <h3>投げ銭で応援</h3>
-        <p>好きな金額で応援できます。外部の応援サイトが開きます。</p>
+        <h3 id="supTipHead">投げ銭で応援</h3>
+        <p id="supTipDesc">好きな金額で応援できます。外部の応援サイトが開きます。</p>
         <p id="supTipNote"></p>
         <div class="actions"><a class="btn link" id="supTipLink" href="#" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-coffee"/></svg>応援ページを開く</a></div>
       </section>
@@ -2974,7 +2974,7 @@ document.querySelectorAll("[data-tip]").forEach(b => b.addEventListener("click",
 function supMsg(t, good) { const m = $("supMsg"); m.textContent = t; m.classList.toggle("sup-thanks", !!good); }
 function updateSupport() {
   const sup = isSupporter();
-  $("supSmall").textContent = sup ? "応援ありがとうございます！" : IN_APP ? "広告なしの応援パック" : "投げ銭・広告について";
+  $("supSmall").textContent = sup ? "応援ありがとうございます！" : IN_APP ? "広告なしの応援パック" : MONEY.tip_url ? "投げ銭・広告について" : "応援・広告について";
   document.querySelectorAll(".sup-only input").forEach(i => i.disabled = !sup);
   applyView();
   $("inkNote").textContent = sup ? "すべてのスタンプを好きな色と形で押せます。" : IN_APP ? "色のテーマ・スタンプの形と色は、応援パックで選べるようになります。" : "色のテーマ・スタンプの形と色は、アプリ版の応援パックで選べるようになります。";
@@ -2987,6 +2987,9 @@ $("supBtn").addEventListener("click", () => {
   $("supTip").hidden = IN_APP;
   $("supTipLink").hidden = !MONEY.tip_url;
   if (MONEY.tip_url) $("supTipLink").href = MONEY.tip_url;
+  // no tip page on the web yet: no "tip" wording, just point to the iPhone app
+  $("supTipHead").textContent = MONEY.tip_url ? t("投げ銭で応援", "Leave a tip") : t("iPhoneアプリ版で応援", "Support in the iPhone app");
+  $("supTipDesc").hidden = !MONEY.tip_url;
   if (MONEY.tip_url) $("supTipNote").textContent = MONEY.tip_note || "";
   else $("supTipNote").innerHTML = t(`iPhoneアプリ版では、広告なしの応援パックや投げ銭で応援できます。${storeLink("App Storeで見る")}`, `In the iPhone app you can support with an ad-free pack or tips. ${storeLink("See it on the App Store")}`);
   if (IN_APP) {
@@ -3245,7 +3248,7 @@ const DICT = {
   "プレイ": "Played", "勝率": "Win %", "連続": "Streak", "最高連続": "Max streak", "正解までの回数": "Guesses to solve",
   "毎日のお知らせ": "Daily reminder", "データの引き継ぎ": "Transfer data", "ご意見・不具合を送る": "Send feedback", "利用規約・投稿ルール・プライバシー": "Terms & privacy (Japanese)",
   "閉じる": "Close", "はじめる": "Start", "ツギハ？の遊び方": "How to play", "遊び方": "How to play", "ルールとヒントの説明": "Rules and hints", "過去問": "Past puzzles", "見逃した日の問題": "Days you missed",
-  "好きな路線の駅だけで遊ぶ": "Only stations of one line", "ハイ＆ロー・仲間はずれ・難読駅": "High & low, odd one out, readings", "ツギハ？を応援する": "Support Tsugiha?", "広告なしの応援パック": "Ad-free supporter pack", "投げ銭・広告について": "Tips & ads", "応援ありがとうございます！": "Thank you for your support!",
+  "好きな路線の駅だけで遊ぶ": "Only stations of one line", "ハイ＆ロー・仲間はずれ・難読駅": "High & low, odd one out, readings", "ツギハ？を応援する": "Support Tsugiha?", "広告なしの応援パック": "Ad-free supporter pack", "投げ銭・広告について": "Tips & ads", "応援・広告について": "Support & ads", "応援ありがとうございます！": "Thank you for your support!",
   "見た目": "Look", "明るさ・文字の大きさ・背景": "Theme, text size, background", "音と振動": "Sound & vibration", "効果音・振動・BGM": "Sounds, vibration, music", "カレンダーに通知を入れる": "Add to your calendar", "決まった時間にアプリから通知": "A notification at your time",
   "別のスマホに記録を移す": "Move your record to another phone", "感想・ほしい機能・おかしな所": "Ideas, requests, bugs", "利用規約・プライバシー": "Terms & privacy", "広告・購入・データの扱い": "Ads, purchases, data (Japanese)",
   "画面の明るさ": "Brightness", "自動": "Auto", "明るい": "Light", "暗い": "Dark", "「自動」はスマホの設定（ライト／ダーク）に合わせます。": "Auto follows your phone's light/dark setting.",
@@ -3421,7 +3424,7 @@ else boot();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261202215217").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261203072006").catch(() => {}));
 </script>
 </body>
 </html>
