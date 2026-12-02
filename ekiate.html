@@ -383,6 +383,7 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .tip .by { display: flex; gap: 10px; align-items: center; font-size: .75rem; color: var(--muted); }
 .linkish { font: inherit; font-size: .75rem; background: none; border: none; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
 .linkish:focus-visible { outline: 2px solid var(--near); outline-offset: 2px; }
+.store-link { color: inherit; font-weight: 700; text-decoration: underline; }
 .note { font-size: .8rem; color: var(--muted); margin: 0; }
 .form { display: flex; flex-direction: column; gap: 10px; }
 .form label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 700; }
@@ -1090,6 +1091,9 @@ const t = (ja, en) => EN ? en : ja;
 let S = [], LINES = [];
 // Where people come to play. Change this when the game moves to its own site.
 const GAME_URL = "https://claude.ai/artifact/9k3ckykuauZgoGmhCKGDkS";
+// The iPhone app on the App Store. Only the website links to it; ct shows in App Store Connect where the visit came from.
+const APP_STORE_URL = (() => { const src = (location.search.match(/[?&]utm_source=([a-z0-9_]{1,16})/i) || [])[1]; return `https://apps.apple.com/app/apple-store/id6840462723?pt=129260872&ct=${("web" + (EN ? "_en" : "") + (src ? "_" + src.toLowerCase() : ""))}&mt=8`; })();
+const storeLink = text => `<a class="store-link" href="${APP_STORE_URL}" target="_blank" rel="noopener">${text}</a>`;
 // Difficulty: ridership rank ranges. Mon–Thu easy, Fri–Sun hard.
 const TIERS = {
   easy: { label: "★ やさしめ", from: 1, to: 120, seed: 20261101 },
@@ -1669,8 +1673,8 @@ function renderKeepTip() {
   const seen = store.get("ekiate-keeptip", 0);
   const show = !IN_APP && ios && !standalone && mode === "daily" && (!seen || Date.now() - seen > 14 * 864e5);
   $("keepTip").hidden = !show;
-  if (show) $("keepTipText").innerHTML = t("<b>記録を消えにくくするには</b><br>Safariでは、しばらく開かないとスタンプや連続記録が消えることがあります。共有ボタン →「ホーム画面に追加」で、アプリのように使えて記録も消えにくくなります。",
-    "<b>Keep your record safe</b><br>Safari may clear saved data if you don't visit for a while. Tap Share → “Add to Home Screen” to keep your stamps and streak.");
+  if (show) $("keepTipText").innerHTML = t("<b>記録を消えにくくするには</b><br>Safariでは、しばらく開かないとスタンプや連続記録が消えることがあります。共有ボタン →「ホーム画面に追加」で、アプリのように使えて記録も消えにくくなります。iPhoneアプリ版もあります（" + storeLink("App Storeで見る") + "）。",
+    "<b>Keep your record safe</b><br>Safari may clear saved data if you don't visit for a while. Tap Share → “Add to Home Screen” to keep your stamps and streak. There is also an iPhone app (" + storeLink("App Store") + ").");
 }
 $("keepTipClose").addEventListener("click", () => { store.set("ekiate-keeptip", Date.now()); $("keepTip").hidden = true; });
 // ---- first puzzle: three short pointers on the real screen (once) ----
@@ -2185,9 +2189,9 @@ function openArchive() {
     else if (!archOpen(key, d)) st = `<span class="st lock">${IN_APP ? `${ico("game")} 動画で遊ぶ` : "アプリで遊べます"}</span>`;
     return `<button type="button" data-key="${key}" ${archOpen(key, d) || IN_APP ? "" : "disabled"}><span class="no">No.${puzzleNo(d)}</span><span class="d">${d.getMonth() + 1}/${d.getDate()}（${wd[d.getDay()]}）<small>${stars}</small></span>${st}</button>`;
   }).join("") : `<p class="note">過去問はまだありません。</p>`;
-  $("archFree").innerHTML = EN ? (isSupporter() ? "Your supporter pack opens every past puzzle." : `<b>The last ${ARCH_FREE_DAYS} days are free.</b> Older days open ${IN_APP ? "with a short video (only if you want) or the supporter pack." : "in the app, with a video or the supporter pack."}`)
+  $("archFree").innerHTML = EN ? (isSupporter() ? "Your supporter pack opens every past puzzle." : `<b>The last ${ARCH_FREE_DAYS} days are free.</b> Older days open ${IN_APP ? "with a short video (only if you want) or the supporter pack." : `in ${storeLink("the iPhone app")}, with a video or the supporter pack.`}`)
     : isSupporter() ? "応援パックで、すべての過去問を遊べます。"
-    : `<b>直近${ARCH_FREE_DAYS}日分は無料</b>で遊べます。それより前の日は、${IN_APP ? "動画を1本見る（見たい人だけ）か、応援パックで遊べます。" : "アプリ版で、動画を見るか応援パックで遊べます。"}`;
+    : `<b>直近${ARCH_FREE_DAYS}日分は無料</b>で遊べます。それより前の日は、${IN_APP ? "動画を1本見る（見たい人だけ）か、応援パックで遊べます。" : `${storeLink("iPhoneアプリ版")}で、動画を見るか応援パックで遊べます。`}`;
   $("archList").querySelectorAll("button").forEach(b => b.addEventListener("click", async () => {
     const key = b.dataset.key, [y, m, dd] = key.split("-").map(Number), d = new Date(y, m - 1, dd);
     if (!archOpen(key, d)) {
@@ -2365,7 +2369,7 @@ function renderNanPast() {
   $("nanTitle").textContent = "過去の難読駅";
   let h = sup ? `<p class="note">遊びたい日をえらんでください。</p>`
     : IN_APP ? `<p class="note">動画を1本見ると、その日の5問で遊べます（見たい人だけ）。応援パックなら動画なしで全部遊べます。</p>`
-    : `<p class="note">過去の難読駅は、アプリ版で遊べます。</p>`;
+    : `<p class="note">過去の難読駅は、${storeLink("iPhoneアプリ版")}で遊べます。</p>`;
   h += `<div class="nan-past">${nanPastDays().map(d => { const key = todayKey(d), p = done[key]; return `<button type="button" data-day="${key}" ${can(key) || IN_APP ? "" : "disabled"}><b>${d.getMonth() + 1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）</b><small>${p && p.length === 5 ? `${p.filter((x, i) => x === makeNandoku(d)[i].ans).length}/5` : p && p.length ? "つづき" : can(key) ? "未プレイ" : "動画で遊ぶ"}</small></button>`; }).join("")}</div><p class="note" id="nanPastMsg"></p>`;
   h += `<div class="actions"><button class="ghost" type="button" id="nanToday">今日の問題に戻る</button>${!sup && IN_APP ? `<button class="btn" type="button" id="nanToSup">応援パックを見る</button>` : ""}</div>`;
   box.innerHTML = h;
@@ -2961,7 +2965,8 @@ $("supBtn").addEventListener("click", () => {
   $("supTip").hidden = IN_APP;
   $("supTipLink").hidden = !MONEY.tip_url;
   if (MONEY.tip_url) $("supTipLink").href = MONEY.tip_url;
-  $("supTipNote").textContent = MONEY.tip_url ? (MONEY.tip_note || "") : t("iPhoneアプリでは、広告なしの応援パックや投げ銭で応援できます（App Storeで公開予定）。", "In the iPhone app you can support with an ad-free pack or tips (coming to the App Store).");
+  if (MONEY.tip_url) $("supTipNote").textContent = MONEY.tip_note || "";
+  else $("supTipNote").innerHTML = t(`iPhoneアプリ版では、広告なしの応援パックや投げ銭で応援できます。${storeLink("App Storeで見る")}`, `In the iPhone app you can support with an ad-free pack or tips. ${storeLink("See it on the App Store")}`);
   if (IN_APP) {
     $("supBuy").hidden = sup;
     supMsg(sup ? "応援パックは有効です。いつもありがとうございます！" : "", sup);
