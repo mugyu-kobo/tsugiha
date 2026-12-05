@@ -334,6 +334,8 @@ dialog.howto::backdrop { background: rgba(10, 14, 18, .55); }
 .coach p { margin: 0; line-height: 1.65; }
 .coach .row2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .coach .step { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); }
+.coach.soft { box-shadow: 0 4px 16px rgba(0, 0, 0, .18); border: 2px solid var(--near); padding: 10px 14px; font-size: .9rem; gap: 6px; }
+.coach.soft .ghost { padding: 4px 12px; font-size: .82rem; }
 @media (prefers-reduced-motion: no-preference) { .coach { animation: dlg-in .3s ease-out; } }
 .skin-dot { display: inline-block; width: .8em; height: .8em; border-radius: 3px; vertical-align: -.05em; }
 .seg.wrap4 { flex-wrap: wrap; }
@@ -1682,11 +1684,11 @@ let coachStep = 0;
 function coachShow(el, html, btn, step) {
   coachClear();
   if (!el) return;
-  el.classList.add("coach-on");
-  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  if (step) { el.classList.add("coach-on"); el.scrollIntoView({ block: "center", behavior: "smooth" }); }
   const box = document.createElement("div");
   box.className = "coach"; box.id = "coach"; box.setAttribute("role", "dialog");
-  box.innerHTML = `<p>${html}</p><div class="row2"><span class="step">${step} / 3</span><button class="btn" type="button" id="coachBtn">${btn}</button></div>`;
+  if (!step) box.classList.add("soft");
+  box.innerHTML = `<p>${html}</p><div class="row2"><span class="step">${step ? step + " / 3" : ""}</span><button class="${step ? "btn" : "ghost"}" type="button" id="coachBtn">${btn}</button></div>`;
   document.body.append(box);
   const place = () => { const r = el.getBoundingClientRect(), below = r.bottom + 12, h2 = box.offsetHeight;
     box.style.top = (scrollY + (below + h2 < innerHeight ? below : Math.max(8, r.top - h2 - 12))) + "px"; };
@@ -1695,27 +1697,27 @@ function coachShow(el, html, btn, step) {
 }
 function coachClear() { document.querySelectorAll(".coach-on").forEach(e => e.classList.remove("coach-on")); $("coach")?.remove(); }
 function coachEnd() { coachClear(); coachStep = 0; store.set("ekiate-coach", 1); }
+// first visit: one small tip under the input (it never covers the input), then one after the first guess
 function maybeCoach() {
   if (coachStep || store.get("ekiate-coach", 0) || mode !== "daily" || done || guesses.length || Object.keys(playHistory()).length) return;
   if (document.querySelector("dialog[open]")) return;
-  coachStep = 1;
-  coachShow($("sign"), t("これが<b>今日の問題</b>です。看板に出ている<b>文字数</b>と<b>隣の駅</b>から、どの駅か考えます。", "This is <b>today's puzzle</b>. The sign shows how many <b>characters</b> the name has and its <b>neighbor stations</b>."), t("次へ", "Next"), 1);
-  $("coachBtn").addEventListener("click", () => {
-    coachStep = 2;
-    coachShow($("form"), t("思いついた駅名を入れて<b>決定</b>。ひらがなやローマ字でも候補が出ます。", "Type a station and tap <b>Go</b>. Kana or romaji both work."), t("わかった", "Got it"), 2);
-    $("coachBtn").addEventListener("click", () => { coachClear(); $("guess").focus(); });
-  });
+  coachStep = 2;
+  coachShow($("form"), t("看板の<b>文字数</b>と<b>隣の駅</b>から考えて、駅名を入れて<b>決定</b>。ひらがな・ローマ字でもOK。", "Use the <b>character count</b> and the <b>neighbor station</b> on the sign. Type a station and tap <b>Go</b>. Kana or romaji both work."), t("とじる", "Close"), 0);
+  $("coachBtn").addEventListener("click", () => { coachClear(); $("guess").focus(); });
   track("coach_start");
 }
 function coachAfterGuess() {
-  if (coachStep !== 2 || guesses.length !== 1 || done) { if (coachStep && done) coachEnd(); return; }
+  if (coachStep !== 2 || guesses.length !== 1 || done) { if (coachStep) coachEnd(); return; }
   coachStep = 3;
   setTimeout(() => {
-    coachShow(document.querySelector("#rows .row:not(.empty)"), t("<b>○△✕</b>と、正解までの<b>距離</b>と<b>方角</b>が出ます。矢印の向きへ近づけていきましょう。", "You get <b>○△✕</b>, plus the <b>distance</b> and <b>direction</b> to the answer. Head the way the arrow points."), "OK", 3);
+    if (coachStep !== 3) return;
+    coachShow(document.querySelector("#rows .row:not(.empty)"), t("<b>○△✕</b>と、正解までの<b>距離</b>と<b>方角</b>が出ます。矢印の向きへ近づけていきましょう。", "You get <b>○△✕</b>, plus the <b>distance</b> and <b>direction</b> to the answer. Head the way the arrow points."), t("とじる", "Close"), 0);
     $("coachBtn")?.addEventListener("click", coachEnd);
   }, 700);
 }
 $("howto").addEventListener("close", () => setTimeout(maybeCoach, 300));
+// the first tip steps aside while typing, so the station suggestions are never hidden
+$("guess").addEventListener("input", () => { if (coachStep === 2) coachClear(); });
 function renderResult(won) {
   renderKeepTip();
   $("vsBtn").hidden = mode === "practice" || mode === "event";
@@ -3145,7 +3147,6 @@ async function boot() {
     $("count").textContent = S.length.toLocaleString();
     startDaily();
     updateNanBanner();
-    if (!store.get("ekiate-seen-howto", false)) showHowto();
   } catch (e) {
     $("signYomi").textContent = "駅データを読み込めませんでした。ページを再読み込みしてください。";
   }
