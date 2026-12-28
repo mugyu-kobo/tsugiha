@@ -195,6 +195,7 @@ button { font: inherit; cursor: pointer; }
 .map svg { display: block; width: 100%; height: auto; }
 .map .bgdot { fill: var(--far); }
 .map .ray { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; fill: none; opacity: .7; }
+.map .ray.live { stroke: var(--stamp); stroke-width: 3; stroke-dasharray: 5 3; opacity: 1; }
 .map .g { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
 .map .g.near { stroke: var(--near); }
 .map .num { font-family: var(--font-mono); font-size: 9px; font-weight: 600; fill: var(--ink); }
@@ -667,6 +668,9 @@ dialog.howto { overflow-x: hidden; overscroll-behavior: contain; }
 .mini-opt.right { border-color: var(--hit); }
 .mini-opt.wrong { border-color: var(--stamp); }
 .mini-opt.dim { opacity: .6; }
+.four { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; }
+.four .mini-opt { min-height: 64px; }
+.four .mini-opt:disabled { opacity: .45; text-decoration: line-through; }
 .mini-opt .m { position: absolute; top: 6px; right: 6px; }
 .mini-opt .m .mark { width: 24px; height: 24px; }
 .mini-card:focus-visible, .mini-opt:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
@@ -689,6 +693,8 @@ dialog.howto { overflow-x: hidden; overscroll-behavior: contain; }
 .remind-steps { margin: 0; padding-left: 1.3em; font-size: .85rem; line-height: 1.7; color: var(--muted); }
 .remind-links { display: flex; flex-direction: column; gap: 8px; }
 .remind-links .btn, .remind-links .ghost { text-align: center; justify-content: center; text-decoration: none; }
+.live-fold { margin-bottom: 8px; }
+.dist .stops { display: block; font-size: .72rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .map-cap { font-size: .75rem; color: var(--muted); padding: 6px 10px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .next b { font-family: var(--font-mono); color: var(--ink); }
 
@@ -789,6 +795,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
   </form>
   <div class="msg" id="msg" role="status"></div>
 
+  <details class="fold live-fold" id="liveFold" hidden open><summary>答えた駅の地図</summary><div class="map" id="liveMap" aria-label="答えた駅の位置"></div></details>
   <section class="rows" id="rows" aria-label="これまでの推測"></section>
   <div class="banners">
     <button class="special-banner ev-banner" id="evBanner" type="button" hidden><span class="sp-tag">期間限定</span><span class="sp-main"><b id="evBannerTitle"></b><small id="evBannerSub"></small></span><span aria-hidden="true">›</span></button>
@@ -837,8 +844,8 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
         <li><span class="ht-n">2</span><div><b>駅名を入れる</b><span>ひらがな・カタカナでもOK。</span></div></li>
         <li><span class="ht-n">3</span><div><b>マークで絞りこむ</b><span>正解の駅までの<em>距離</em>と<em>方角</em>も出ます。</span>
           <span class="ht-legend"><span class="lg-item"><svg class="mark hit" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="4"/></svg>正解</span><span class="lg-item"><svg class="mark near" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.5 27.5 25.5h-23z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/></svg>おしい</span><span class="lg-item"><svg class="mark miss" viewBox="0 0 32 32" aria-hidden="true"><path d="M7.5 7.5l17 17m0-17-17 17" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></svg>はずれ</span></span>
-          <span class="ht-small">おしい＝同じ路線が通っている か 5km以内。同じ路線は<span class="chip">黄色</span>で出ます。</span></div></li>
-        <li><span class="ht-n">4</span><div><b>ヒントを使う</b><span>外すたびにヒントが増えます。「<svg class="ico" aria-hidden="true"><use href="#i-bulb"/></svg>ヒントを1つ開く」で先に見ることもできます。</span></div></li>
+          <span class="ht-small">「あと○駅」は線路をたどった駅の数です（乗り換えは数えません）。おしい＝同じ路線が通っている か 5km以内。同じ路線は<span class="chip">黄色</span>で出ます。</span></div></li>
+        <li><span class="ht-n">4</span><div><b>ヒントを使う</b><span>外すたびにヒントが増えます。「<svg class="ico" aria-hidden="true"><use href="#i-bulb"/></svg>ヒントを1つ開く」で先に見ることもできます。2回外すと「4択で答える」も使えます。</span></div></li>
       </ol>
       <div class="ex">
         <div class="row near">
@@ -1474,6 +1481,12 @@ function render(animateLast) {
     const early = opened.includes(i) && wrong < h.at, fresh = seen && !seen.split(",").includes(key(i));
     return `<span class="hint on ${fresh ? "fresh" : ""}">${early ? ico("bulb") : ""}${h.label}：${escHtml(h.val)}</span>`;
   }).join("") + (locked ? `<span class="hint-note">${t(`外すたびにヒントが1つずつ開きます（あと${locked}つ）`, `A hint opens each time you miss (${locked} left)`)}</span><button class="hint-open" type="button" id="hintOpen">${ico("bulb")}ヒントを1つ開く</button>` : "");
+  if (!done && wrong >= FOUR_AFTER) $("hints").insertAdjacentHTML("beforeend", opened.includes(FOUR)
+    ? `<div class="four"><span class="hint-note">${t("この中のどれかが正解です（押すと1回の回答になります）", "One of these is the answer (tapping counts as a guess)")}</span><div class="mini-opts">${fourChoices().map(x =>
+      `<button type="button" class="mini-opt" data-idx="${x.idx}" ${guesses.includes(x) ? "disabled" : ""}><b>${escHtml(nmT(x.name))}</b>${EN ? "" : `<small>${escHtml(x.yomi)}</small>`}</button>`).join("")}</div></div>`
+    : `<button class="hint-open four-open" type="button" id="fourOpen">${t("思いつかない？ 4択で答える", "Stuck? Pick from four")}</button>`);
+  $("hints").querySelectorAll(".four .mini-opt:not(:disabled)").forEach(b => b.addEventListener("click", () => submit(S[+b.dataset.idx].name)));
+  $("fourOpen")?.addEventListener("click", () => { openHint(FOUR); $("hints").querySelector(".four .mini-opt:not(:disabled)")?.focus(); });
   $("hints").dataset.seen = "x," + hints.map((h, i) => isOn(i) ? key(i) : "").join(",");   // a hint pops only when it first opens
   $("hintOpen")?.addEventListener("click", () => openHint(nextLocked));
 
@@ -1487,12 +1500,14 @@ function render(animateLast) {
         <div class="bar" aria-label="近さ ${r.c}/5">${[0,1,2,3,4].map(k => `<i class="${k < r.c ? "f" : ""}"></i>`).join("")}</div>
         ${r.shared.length && !r.hit ? `<div class="lines">${r.shared.map(l => `<span class="chip">${l}</span>`).join("")}</div>` : ""}
       </div>
-      <div class="dist">${r.hit ? "正解" : r.km.toFixed(1) + " km"}</div>
+      <div class="dist">${r.hit ? "正解" : r.km.toFixed(1) + " km" + (stopsText(g) ? `<small class="stops">${stopsText(g)}</small>` : "")}</div>
       <div class="dir" aria-label="${r.hit ? "正解" : "方角：" + DIR_NAMES[ARROWS.indexOf(r.dir)]}">${dirIcon(r)}</div>
     </div>`;
   });
   if (!done) for (let i = guesses.length; i < MAX; i++) html += `<div class="row empty"></div>`;   // empty slots only while playing
   $("rows").innerHTML = html;
+  $("liveFold").hidden = done || !guesses.length;
+  if (!$("liveFold").hidden) drawMap(true);
 
   $("guess").disabled = $("submit").disabled = done;
   const res = $("result"), arriving = done && res.hidden && $("rows").dataset.ready === "1";
@@ -1547,6 +1562,25 @@ function openHint(i) {
   render();
 }
 const earlyHints = () => opened.length;
+// 4択の助け船: after two misses the player may pick from four stations. It counts as a hint (index 3 of `opened`).
+// The three others have the same number of characters and are near the answer (same company first), and are
+// chosen from the answer and the first two guesses only, so a reload shows the same four.
+const FOUR = 3, FOUR_AFTER = 2;
+function fourChoices() {
+  const nb = neighborPair(target), skip = new Set([target, ...guesses.slice(0, FOUR_AFTER)].map(baseName));
+  if (nb) for (const x of [nb.left, nb.right]) if (x) skip.add(x.name.replace(/（.*）$/, ""));
+  const pool = S.filter(x => baseName(x).length === baseName(target).length && !skip.has(baseName(x)))
+    .map(x => ({ x, d: distKm(x, target) + (x.ops.some(o => target.ops.includes(o)) ? 0 : 1000) })).sort((a, b) => a.d - b.d);
+  const others = [];
+  for (const { x } of shuffled(pool.slice(0, 10), target.idx * 31 + 7).concat(pool.slice(10)))
+    if (others.length < 3 && !others.some(o => baseName(o) === baseName(x))) others.push(x);
+  // a few very long names have too few of the same length: fill up with the closest lengths
+  const len = x => Math.abs(baseName(x).length - baseName(target).length);
+  if (others.length < 3)
+    for (const x of S.filter(x => !skip.has(baseName(x)) && len(x)).sort((a, b) => len(a) - len(b) || distKm(a, target) - distKm(b, target)))
+      if (others.length < 3 && !others.some(o => baseName(o) === baseName(x))) others.push(x);
+  return shuffled([target, ...others], target.idx + 11);
+}
 function shareString(won) {
   if (EN) {
     const got = stampCount(), lines = guesses.map(g => { const r = evaluate(g); return "🟩".repeat(r.c) + "⬜".repeat(5 - r.c) + r.dir; });
@@ -3135,10 +3169,36 @@ $("howtoBtn").addEventListener("click", showHowto);
 $("howtoClose").addEventListener("click", () => { $("howto").close ? $("howto").close() : $("howto").removeAttribute("open"); store.set("ekiate-seen-howto", true); $("guess").focus(); });
 $("howto").addEventListener("close", () => store.set("ekiate-seen-howto", true));
 
+// ---- あと何駅: steps along the lines from each station to the answer (changing lines costs nothing) ----
+let hopCache = null, links = null;
+function stopsTo(g) {
+  if (!links) {
+    links = S.map(() => new Set());
+    S.forEach((x, i) => x.nb.forEach(line => line.forEach(j => { if (S[j]) { links[i].add(j); links[j].add(i); } })));
+  }
+  if (!hopCache || hopCache.to !== target.idx) {
+    const d = new Map([[target.idx, 0]]), queue = [target.idx];
+    for (const i of queue) for (const j of links[i]) if (!d.has(j)) { d.set(j, d.get(i) + 1); queue.push(j); }
+    hopCache = { to: target.idx, d };
+  }
+  return hopCache.d.get(g.idx);   // undefined when no line connects them
+}
+const stopsText = g => { const n = stopsTo(g); return n === undefined ? "" : n === 1 ? t("となりの駅", "next station") : t(`あと${n}駅`, `${n} stops`); };
+
 // ---- result map: every station as a faint dot, guesses numbered, the answer highlighted ----
-function drawMap() {
-  const pts = guesses.concat(guesses.includes(target) ? [] : [target]);
-  const k = Math.cos(rad(target.lat));
+// `live` is the map shown while playing: the guesses only, never the answer. Its frame uses only what the player
+// already knows (each guess and its distance): the box where all those distances can meet, plus the guesses.
+function liveFrame() {
+  let w = -Infinity, e = Infinity, so = -Infinity, n = Infinity;
+  for (const g of guesses) {
+    const km = distKm(g, target) * 1.05 + 1, dLat = km / 111, dLon = km / (111 * Math.cos(rad(g.lat)));
+    w = Math.max(w, g.lon - dLon); e = Math.min(e, g.lon + dLon); so = Math.max(so, g.lat - dLat); n = Math.min(n, g.lat + dLat);
+  }
+  return guesses.concat({ lon: w, lat: so }, { lon: e, lat: n });
+}
+function drawMap(live = false) {
+  const pts = live ? liveFrame() : guesses.concat(guesses.includes(target) ? [] : [target]);
+  const k = Math.cos(rad(live ? 35.7 : target.lat));
   let x0 = Math.min(...pts.map(p => p.lon)), x1 = Math.max(...pts.map(p => p.lon));
   let y0 = Math.min(...pts.map(p => p.lat)), y1 = Math.max(...pts.map(p => p.lat));
   const W = 360, H = 240, pad = 28;
@@ -3152,18 +3212,27 @@ function drawMap() {
   let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img">`;
   svg += S.filter(inView).map(s => `<circle class="bgdot" cx="${X(s.lon).toFixed(1)}" cy="${Y(s.lat).toFixed(1)}" r="1.3"/>`).join("");
   const tx = X(target.lon), ty = Y(target.lat);
-  guesses.forEach(g => { if (g !== target) svg += `<line class="ray" x1="${X(g.lon).toFixed(1)}" y1="${Y(g.lat).toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}"/>`; });
+  guesses.forEach(g => {
+    if (g === target) return;
+    let x2 = tx, y2 = ty;
+    if (live) {   // a short line the way the arrow in the list points (eight directions only)
+      const a = ARROWS.indexOf(evaluate(g).dir) * Math.PI / 4;
+      x2 = X(g.lon) + 34 * Math.sin(a); y2 = Y(g.lat) - 34 * Math.cos(a);
+    }
+    svg += `<line class="ray${live ? " live" : ""}" x1="${X(g.lon).toFixed(1)}" y1="${Y(g.lat).toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+  });
   guesses.forEach((g, i) => {
     if (g === target) return;
     const x = X(g.lon), y = Y(g.lat), r = evaluate(g), near = r.shared.length || r.km < 5;
     svg += `<circle class="g ${near ? "near" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"/><text class="num" x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle">${i + 1}</text>`;
-    svg += `<text class="lbl" x="${x.toFixed(1)}" y="${(y + 18).toFixed(1)}" text-anchor="${anchor(x)}">${esc(g.name)}</text>`;
+    svg += `<text class="lbl" x="${x.toFixed(1)}" y="${(y + 18).toFixed(1)}" text-anchor="${anchor(x)}">${esc(nmT(g.name))}</text>`;
   });
-  svg += `<circle class="tgt" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="8"/>`;
-  svg += `<text class="tlbl" x="${tx.toFixed(1)}" y="${(ty - 13).toFixed(1)}" text-anchor="${anchor(tx)}">${esc(target.name)}</text>`;
+  if (!live) svg += `<circle class="tgt" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="8"/>`;
+  if (!live) svg += `<text class="tlbl" x="${tx.toFixed(1)}" y="${(ty - 13).toFixed(1)}" text-anchor="${anchor(tx)}">${esc(target.name)}</text>`;
   svg += `</svg>`;
   const kmW = spanX / k * 111;
-  $("map").innerHTML = svg + `<div class="map-cap"><span>点は周辺の駅。数字は推測した順番です。</span><span>横幅 約${Math.round(kmW * W / (W - 2*pad))}km</span></div>`;
+  const note = live ? t("正解の場所は出ません。点線は、正解のある方角です。", "The answer is not shown. Dotted lines point toward it.") : "点は周辺の駅。数字は推測した順番です。";
+  $(live ? "liveMap" : "map").innerHTML = svg + `<div class="map-cap"><span>${note}</span><span>横幅 約${Math.round(kmW * W / (W - 2*pad))}km</span></div>`;
 }
 
 async function boot() {
@@ -3251,7 +3320,7 @@ const DICT = {
   "期間限定": "Limited", "決定": "Go", "駅名を入力（かなでもOK）": "Type a station name (romaji OK)", "駅名": "Station name", "これまでの推測": "Your guesses",
   "ヒントを1つ開く": "Open a hint", "正解": "Correct", "おしい": "Close", "はずれ": "Miss", "方角": "Direction", "距離": "distance",
   "画像でシェア": "Share image", "結果をコピー": "Copy result", "Xでポスト": "Post on X", "友だちと対戦": "Challenge a friend", "コピーしました": "Copied", "リンクをコピーしました": "Link copied",
-  "ボーナス問題": "Bonus quiz", "次の問題": "Next question", "地図で答え合わせ": "See it on the map", "駅ガイド・みんなのおすすめ": "Station guide",
+  "ボーナス問題": "Bonus quiz", "次の問題": "Next question", "地図で答え合わせ": "See it on the map", "答えた駅の地図": "Map of your guesses", "駅ガイド・みんなのおすすめ": "Station guide",
   "練習でもう1問": "Practice another", "次の練習問題": "Next practice", "今日の問題に戻る": "Back to today's puzzle", "今日の駅にも挑戦": "Try today's station too", "ありがとうございます！": "Thank you!", "どういたしまして": "You're welcome", "← 今日の問題に戻る": "← Back to today's puzzle", "路線をえらんで練習": "Practice by line",
   "次の問題まで": "Next puzzle in", "明日も忘れないように、毎日のお知らせを設定しませんか？": "Want a daily reminder so you don't miss tomorrow?", "設定する": "Set up", "広告": "Ad",
   "プレイ": "Played", "勝率": "Win %", "連続": "Streak", "最高連続": "Max streak", "正解までの回数": "Guesses to solve",
@@ -3369,7 +3438,7 @@ if (EN) {
       <li><span class="ht-n">1</span><div><b>Read the sign</b><span>It shows how many <em>characters</em> the name has and its <em>neighbor stations</em>.</span></div></li>
       <li><span class="ht-n">2</span><div><b>Type a station</b><span>Romaji works too: type “shinjuku” and pick from the list.</span></div></li>
       <li><span class="ht-n">3</span><div><b>Follow the marks</b><span>Each guess shows the <em>distance</em> and <em>direction</em> to the answer. ○ correct · △ close (shares a line or within 5 km) · ✕ miss.</span></div></li>
-      <li><span class="ht-n">4</span><div><b>Use hints</b><span>Every miss unlocks a hint. Can't wait? Tap “Open a hint”.</span></div></li>
+      <li><span class="ht-n">4</span><div><b>Use hints</b><span>Every miss unlocks a hint. Can't wait? Tap “Open a hint”. After two misses you can also pick from four.</span></div></li>
     </ol>
     <h3 class="ht-sub">More to enjoy</h3>
     <div class="ht-cards">
