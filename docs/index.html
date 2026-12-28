@@ -444,6 +444,7 @@ dialog.howto { overflow-x: hidden; overscroll-behavior: contain; }
 .stamp svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .stamp[data-ink="1"] { color: var(--ink1); } .stamp[data-ink="2"] { color: var(--ink2); } .stamp[data-ink="3"] { color: var(--ink3); } .stamp[data-ink="4"] { color: var(--ink4); }
 .stamp.gold { color: var(--near); }
+.stamp.silver { color: #7b8794; }
 .stamp .nm { font-family: var(--font-display); font-weight: 900; }
 .stamp .tp { font-family: var(--font-display); font-weight: 700; }
 .stamp .dt { font-family: var(--font-mono); font-weight: 600; }
@@ -616,9 +617,10 @@ dialog.howto { overflow-x: hidden; overscroll-behavior: contain; }
 /* tabs: today's puzzle / mini games */
 .mode-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--rule); margin-top: -6px; }
 .mode-tabs button { font: inherit; font-weight: 700; font-size: .92rem; position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 6px; border: none; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; transition: color .25s; }
-.mode-tabs button[aria-selected="true"] { color: var(--line-ink); }
+.mode-tabs button[aria-current="page"] { color: var(--line-ink); }
 .mode-tabs .pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--line); transition: transform .3s cubic-bezier(.3, .9, .3, 1.15); }
-.mode-tabs[data-v="mini"] .pill { transform: translateX(100%); }
+.mode-tabs[data-v="mini"] .pill { opacity: 0; }   /* mini games are open (from the menu): neither button is lit */
+#evBanner { display: none !important; }   /* the limited-time event is in the menu */
 .mode-tabs button:focus-visible { outline: 3px solid var(--near); outline-offset: 2px; }
 #dailyView { display: contents; }
 #dailyView[hidden], #miniView[hidden] { display: none; }
@@ -788,11 +790,11 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
   <div class="hero" id="hero" aria-hidden="true"><div class="hero-art"></div><div class="hero-train"><i class="b"></i><i class="l"></i></div></div>
   <div class="meta"><span id="puzzleNo">No.—</span> <span id="tierTag" class="tier" hidden></span> <span id="modeTag" class="mode-tag" hidden>練習</span></div>
 
-  <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="遊ぶものをえらぶ" data-v="daily"><i class="pill" aria-hidden="true"></i>
-    <button type="button" role="tab" id="tabDaily" aria-selected="true" aria-controls="dailyView"><svg class="ico" aria-hidden="true"><use href="#i-train"/></svg>今日の駅</button>
-    <button type="button" role="tab" id="tabMini" aria-selected="false" aria-controls="miniView"><svg class="ico" aria-hidden="true"><use href="#i-game"/></svg>ミニゲーム</button>
+  <div class="mode-tabs" id="modeTabs" role="group" aria-label="遊ぶものをえらぶ" data-v="daily"><i class="pill" aria-hidden="true"></i>
+    <button type="button" id="tabDaily" aria-current="page"><svg class="ico" aria-hidden="true"><use href="#i-train"/></svg>今日の駅</button>
+    <button type="button" id="tabNan" aria-haspopup="dialog"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>難読駅</button>
   </div>
-  <div id="dailyView" role="tabpanel" aria-labelledby="tabDaily">
+  <div id="dailyView">
   <div class="vs-banner" id="vsBanner" hidden></div>
   <div class="q-top"><button class="back-daily" id="backDaily" type="button" hidden>← 今日の問題に戻る</button></div>
   <p class="q-text" id="qText" aria-live="polite"></p>
@@ -852,7 +854,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
     <div class="ad-box" id="adBox" hidden><span class="ad-label">広告</span><div class="ad-fill" id="adFill"></div></div>
   </section>
   </div>
-  <section id="miniView" role="tabpanel" aria-labelledby="tabMini" hidden>
+  <section id="miniView" aria-labelledby="miniTitle" hidden>
     <div class="mg-head"><h2 id="miniTitle">ミニゲーム</h2><button class="ghost" type="button" id="miniBack" hidden>ゲームをえらぶ</button></div>
     <div id="miniBody" style="display:flex;flex-direction:column;gap:12px"></div>
   </section>
@@ -867,7 +869,7 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
         <li><span class="ht-n">3</span><div><b>マークで絞りこむ</b><span>正解の駅までの<em>距離</em>と<em>方角</em>も出ます。</span>
           <span class="ht-legend"><span class="lg-item"><svg class="mark hit" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="4"/></svg>正解</span><span class="lg-item"><svg class="mark near" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.5 27.5 25.5h-23z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/></svg>おしい</span><span class="lg-item"><svg class="mark miss" viewBox="0 0 32 32" aria-hidden="true"><path d="M7.5 7.5l17 17m0-17-17 17" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></svg>はずれ</span></span>
           <span class="ht-small">「あと○駅」は線路をたどった駅の数です（乗り換えは数えません）。おしい＝同じ路線が通っている か 5km以内。同じ路線は<span class="chip">黄色</span>で出ます。</span></div></li>
-        <li><span class="ht-n">4</span><div><b>ヒントを使う</b><span>外すたびにヒントが増えます。「<svg class="ico" aria-hidden="true"><use href="#i-bulb"/></svg>ヒントを1つ開く」で先に見ることもできます。2回外すと「4択で答える」も使えます。</span></div></li>
+        <li><span class="ht-n">4</span><div><b>ヒントを使う</b><span>外すたびにヒントが増えます。「<svg class="ico" aria-hidden="true"><use href="#i-bulb"/></svg>ヒントを1つ開く」で先に見ることもできます。2回外すと「4択で答える」も使えます。少ない回数で、ヒントを自分で開かずに当てると、スタンプが銀や金になります。</span></div></li>
       </ol>
       <div class="ex">
         <div class="row near">
@@ -914,7 +916,8 @@ footer { font-size: .75rem; color: var(--muted); line-height: 1.6; }
         <button type="button" id="howtoBtn"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><b>遊び方</b><small>ルールとヒントの説明</small></button>
         <button type="button" id="archBtn"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><b>過去問</b><small>見逃した日の問題</small></button>
         <button type="button" id="lineBtn" hidden><svg class="ico" aria-hidden="true"><use href="#i-train"/></svg><b>路線をえらんで練習</b><small>好きな路線の駅だけで遊ぶ</small></button>
-        <button type="button" id="miniBtn"><svg class="ico" aria-hidden="true"><use href="#i-game"/></svg><b>ミニゲーム</b><small>ハイ＆ロー・仲間はずれ・難読駅</small></button>
+        <button type="button" id="miniBtn"><svg class="ico" aria-hidden="true"><use href="#i-game"/></svg><b>ミニゲーム</b><small>ハイ＆ロー・仲間はずれ・路線えらび</small></button>
+        <button type="button" id="evMenuBtn" hidden><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg><b>期間限定イベント</b><small id="evMenuSub"></small></button>
         <button type="button" id="supBtn"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><b>ツギハ？を応援する</b><small id="supSmall">広告なしの応援パック・投げ銭</small></button>
         <button type="button" id="viewBtn"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><b>見た目</b><small>明るさ・文字の大きさ・背景</small></button>
         <button type="button" id="soundBtn"><span id="soundIcon" style="display:contents"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg></span><b>音と振動</b><small>効果音・振動・BGM</small></button>
@@ -1932,12 +1935,19 @@ $("termsClose").addEventListener("click", () => closeDlg("termsDlg"));
 let justStamped = null;
 const stamps = () => store.get("ekiate-stamps", {});
 const ANSWERS = () => POOLS.easy.concat(POOLS.hard);
+// 金・銀・銅: how well the station was solved. The number is guesses + hints opened by hand (the 4-choice help is one):
+// 2 or less is gold, 4 or less is silver, the rest bronze. A stamp keeps its best colour; solving the station again can raise it.
+// Stamps from before this had only `gold` (given by a perfect bonus quiz): they stay gold, and the others count as bronze.
+const MEDAL_JA = ["", "銅", "銀", "金"], MEDAL_EN = ["", "bronze", "silver", "gold"];
+const medalOf = s => !s ? 0 : s.gold ? 3 : s.medal || 1;
+const medalNow = () => { const n = guesses.length + opened.length; return n <= 2 ? 3 : n <= 4 ? 2 : 1; };
+const medalCls = s => medalOf(s) === 3 ? "gold" : s.ev ? "ev-" + s.ev : medalOf(s) === 2 ? "silver" : "";
 function addStamp(st) {
-  const all = stamps(), had = all[st.name];
-  all[st.name] = { first: had ? had.first : todayKey(), last: todayKey(), count: (had ? had.count : 0) + 1 };
+  const all = stamps(), had = all[st.name], medal = Math.max(medalOf(had), medalNow());
+  all[st.name] = { ...(had || {}), first: had ? had.first : todayKey(), last: todayKey(), count: (had ? had.count : 0) + 1, medal, ...(medal === 3 ? { gold: true } : {}) };
   store.set("ekiate-stamps", all);
   cloudBackup();
-  return { name: st.name, isNew: !had };
+  return { name: st.name, isNew: !had, up: !!had && medal > medalOf(had) };
 }
 // stations that can be answers, grouped by line, for "あと◯駅" progress
 function lineProgress() {
@@ -1969,10 +1979,10 @@ function frameSvg(kind) {
 const stationByName = name => S.find(s => s.name === name);
 function stampHtml(name, day, cls = "") {
   const st = stationByName(name) || { name, lines: [], rank: 999 };
-  const h = hashStr(name), gold = /\bgold\b/.test(cls), evm = cls.match(/\bev-(\w+)/), ev = evm && EVENTS.find(e => e.id === evm[1]);
+  const h = hashStr(name), gold = /\bgold\b/.test(cls), silver = /\bsilver\b/.test(cls), evm = cls.match(/\bev-(\w+)/), ev = evm && EVENTS.find(e => e.id === evm[1]);
   const base = name.replace(/（.*）$/, ""), fs = Math.min(15, 62 / [...base].length);
-  const top = gold ? "★ 金スタンプ ★" : ev ? `★ ${ev.title} ★` : [...(st.lines[h % Math.max(1, st.lines.length)] || "")].slice(0, 8).join("");
-  const svg = `<svg viewBox="0 0 100 100" role="img" aria-label="${escHtml(name)}駅のスタンプ${gold ? "（金）" : ""}"><g filter="url(#inkRough)" fill="currentColor">`
+  const top = gold ? "★ 金スタンプ ★" : ev ? `★ ${ev.title} ★` : silver ? "★ 銀スタンプ ★" : [...(st.lines[h % Math.max(1, st.lines.length)] || "")].slice(0, 8).join("");
+  const svg = `<svg viewBox="0 0 100 100" role="img" aria-label="${escHtml(name)}駅のスタンプ${gold ? "（金）" : silver ? "（銀）" : ""}"><g filter="url(#inkRough)" fill="currentColor">`
     + frameSvg(ev ? 2 : frameFor(h))
     + `<text class="tp" x="50" y="24" text-anchor="middle" font-size="6">${escHtml(top)}</text>`
     + `<rect x="28" y="24.5" width="44" height="40" mask="url(#m-${motifOf(st)})"/>`
@@ -2098,6 +2108,10 @@ function renderStampGet(won) {
   const head = EN ? (fresh && justStamped.isNew ? `New stamp! You have <b>${n}</b> / ${ANSWERS().length} stations.` : `Already in your stamp book (${n} / ${ANSWERS().length}).`)
     : fresh && justStamped.isNew ? `スタンプをゲット！ これで <b>${n}</b> / ${ANSWERS().length}駅です。`
     : me && me.count > 1 ? `${me.count}回目のスタンプです。（${n} / ${ANSWERS().length}駅）` : `スタンプ帳に記録済みです。（${n} / ${ANSWERS().length}駅）`;
+  const md = medalOf(me), up = fresh && justStamped.up;
+  const mdLine = !md ? "" : md === 3 ? `<span class="goal done">${t(up ? "スタンプが金に上がりました！" : "金スタンプです！", up ? "Your stamp went up to gold!" : "A gold stamp!")}</span>`
+    : `<span class="goal">${t(`${up ? "スタンプが銀に上がりました。" : MEDAL_JA[md] + "スタンプです。"}${md === 2 ? "金" : "銀"}は「回数＋自分で開いたヒント」が${md === 2 ? 2 : 4}以下。ボーナス問題に全問正解でも、1つ上の色になります。`,
+      `${up ? "Your stamp went up to silver." : "A " + MEDAL_EN[md] + " stamp."} ${md === 2 ? "Gold" : "Silver"} needs guesses + hints you opened to be ${md === 2 ? 2 : 4} or less. A perfect bonus quiz also raises it one step.`)}</span>`;
   // rewards for this very stamp: a line just completed, or a new title
   const isNew = fresh && justStamped.isNew, newLines = isNew ? complete : [], cnt = stampCount();
   const titleUp = isNew && TITLES.some(x => x[0] === cnt && cnt > 0);
@@ -2113,8 +2127,8 @@ function renderStampGet(won) {
     track("title_up", { title: t, stamps: cnt });
     if (!newLines.length) feel("fanfare", 1700);
   }
-  box.innerHTML = `<div class="stamp-get">${stampHtml(target.name, me ? me.last : todayKey(), "big" + (fresh ? " press" : "") + (me && me.gold ? " gold" : me && me.ev ? " ev-" + me.ev : ""))}
-    <p>${head}${newLines.length ? "" : complete.map(e => `<span class="goal done">${escHtml(e.line)}の駅をすべて集めました！</span>`).join("")}${next ? `<span class="goal">${escHtml(next.line)}（出題される${next.total}駅）はあと${next.total - next.have}駅でコンプリート</span>` : ""}</p></div>${reward}`;
+  box.innerHTML = `<div class="stamp-get">${stampHtml(target.name, me ? me.last : todayKey(), "big" + (fresh ? " press" : "") + (me ? " " + medalCls(me) : ""))}
+    <p>${head}${mdLine}${newLines.length ? "" : complete.map(e => `<span class="goal done">${escHtml(e.line)}の駅をすべて集めました！</span>`).join("")}${next ? `<span class="goal">${escHtml(next.line)}（出題される${next.total}駅）はあと${next.total - next.have}駅でコンプリート</span>` : ""}</p></div>${reward}`;
   justStamped = null;
 }
 function openBook() {
@@ -2137,7 +2151,8 @@ function openBook() {
   h += `<h3>路線バッジ ${lines.filter(e => e.have === e.total).length} / ${lines.length}</h3><p class="note">路線ごとに、出題される駅をすべて集めるとバッジがもらえます。あと少しの路線から並んでいます。</p>`
     + `<div class="badge-grid">${lines.map(e => badgeHtml(e)).join("")}</div>`;
   const list = names.sort((a, b) => (got[b].first || "").localeCompare(got[a].first || ""));
-  h += `<h3>集めたスタンプ</h3>` + (list.length ? `<div class="stamp-grid">${list.map(n => stampHtml(n, got[n].first, got[n].gold ? "gold" : got[n].ev ? "ev-" + got[n].ev : "")).join("")}</div>` : `<p class="note">まだスタンプはありません。駅を当てると、ここにスタンプが集まります。</p>`);
+  h += `<h3>集めたスタンプ</h3>` + (list.length ? `<div class="stamp-grid">${list.map(n => stampHtml(n, got[n].first, medalCls(got[n]))).join("")}</div><p class="note">${((ja, en) => EN ? en : ja)(`金 ${list.filter(n => medalOf(got[n]) === 3).length}・銀 ${list.filter(n => medalOf(got[n]) === 2).length}・銅 ${list.filter(n => medalOf(got[n]) === 1).length}　少ない回数で、ヒントを自分で開かずに当てるほど、良い色になります。同じ駅がまた出たら、上の色をねらえます。`,
+    `Gold ${list.filter(n => medalOf(got[n]) === 3).length} · Silver ${list.filter(n => medalOf(got[n]) === 2).length} · Bronze ${list.filter(n => medalOf(got[n]) === 1).length}. Fewer guesses and fewer hints you open give a better colour. When a station comes up again, you can go for a higher one.`)}</p>` : `<p class="note">まだスタンプはありません。駅を当てると、ここにスタンプが集まります。</p>`);
   h += window.TSUGIHA_APP ? (EN ? `<p class="note">Stamps are also kept in your iCloud, so they come back on a new iPhone. A <button class="linkish" type="button" id="bookMove">transfer code</button> moves them to a browser.</p>`
       : `<p class="note">スタンプはiCloudにも保存されるので、機種変更しても続きから遊べます。ブラウザ版へ移すときは<button class="linkish" type="button" id="bookMove">引き継ぎコード</button>を使います。</p>`)
     : EN ? `<p class="note">Stamps are saved only on this device. Before changing phones, save a <button class="linkish" type="button" id="bookMove">transfer code</button>.</p>`
@@ -2249,7 +2264,8 @@ function answerBonus(k) {
   feel(k === bonus.qs[bonus.picks.length - 1].ans ? "hit" : "miss");
   if (mode === "daily") store.set("ekiate-bonus", { key: todayKey(), for: bonus.for, picks: bonus.picks, v: 2 });
   if (bonus.picks.length === bonus.qs.length && bonus.picks.every((p, i) => p === bonus.qs[i].ans) && guesses.includes(target)) {
-    const all = stamps(); if (all[target.name]) { all[target.name].gold = true; store.set("ekiate-stamps", all); }
+    const all = stamps(), mine = all[target.name];   // a perfect bonus quiz raises the stamp one colour
+    if (mine) { mine.medal = Math.min(3, medalOf(mine) + 1); if (mine.medal === 3) mine.gold = true; store.set("ekiate-stamps", all); }
     renderStampGet(true);
   }
   renderBonus();
@@ -2621,12 +2637,12 @@ function pickMini(k) {
 }
 $("miniBtn").addEventListener("click", () => { mini = null; setView("mini"); });
 $("miniBack").addEventListener("click", () => { mini = null; renderMini(); });
-// ---- tabs: today's puzzle / mini games ----
+// ---- the first screen shows two things: today's puzzle and the tricky-readings quiz. Mini games open from the menu ----
 function setView(v) {
   const isMini = v === "mini";
   if ($("miniView").hidden === !isMini && $("modeTabs").dataset.v === v) return;
   $("modeTabs").dataset.v = v;
-  $("tabDaily").setAttribute("aria-selected", String(!isMini)); $("tabMini").setAttribute("aria-selected", String(isMini));
+  if (isMini) $("tabDaily").removeAttribute("aria-current"); else $("tabDaily").setAttribute("aria-current", "page");
   $("dailyView").hidden = isMini; $("miniView").hidden = !isMini;
   document.querySelector(".wrap > .meta").style.visibility = isMini ? "hidden" : "";
   if (isMini) { if (!mini) renderMini(); track("open_mini_games"); }
@@ -2634,7 +2650,7 @@ function setView(v) {
   (isMini ? $("miniView") : $("sign")).classList?.add?.("view-in");
 }
 $("tabDaily").addEventListener("click", () => setView("daily"));
-$("tabMini").addEventListener("click", () => setView("mini"));
+$("tabNan").addEventListener("click", openNan);
 
 // ---- share as an image: the result drawn on a canvas, never showing the answer's name ----
 // The image is made as soon as the result shows, so the share sheet can open straight from the tap.
@@ -2909,7 +2925,7 @@ function mergeData(incoming) {
   const mine = parseOr(localStorage.getItem("ekiate-stamps"), {}), theirs = parseOr(d["ekiate-stamps"], {});
   for (const [n, a] of Object.entries(mine)) {
     const b = theirs[n];
-    theirs[n] = !b ? a : { first: [a.first, b.first].filter(Boolean).sort()[0], last: [a.last, b.last].filter(Boolean).sort().pop(), count: Math.max(a.count || 1, b.count || 1), gold: !!(a.gold || b.gold), ...((a.ev || b.ev) ? { ev: a.ev || b.ev } : {}) };
+    theirs[n] = !b ? a : { first: [a.first, b.first].filter(Boolean).sort()[0], last: [a.last, b.last].filter(Boolean).sort().pop(), count: Math.max(a.count || 1, b.count || 1), gold: !!(a.gold || b.gold), medal: Math.max(medalOf(a), medalOf(b)), ...((a.ev || b.ev) ? { ev: a.ev || b.ev } : {}) };
   }
   d["ekiate-stamps"] = JSON.stringify(theirs);
   const hMine = parseOr(localStorage.getItem("ekiate-history"), {}), hTheirs = parseOr(d["ekiate-history"], {});
@@ -3141,7 +3157,13 @@ $("lineList").addEventListener("click", e => {
 $("lineClose").addEventListener("click", () => closeDlg("lineDlg"));
 
 // ---- menu: every item closes the menu first, then opens its own screen ----
-$("menuBtn").addEventListener("click", () => openDlg("menuDlg"));
+$("menuBtn").addEventListener("click", () => {
+  // the event's line in the menu follows the (now hidden) banner: shown while an event is on, with its title
+  updateEventBanner();
+  const b = $("evBanner"); $("evMenuBtn").hidden = b.hidden || b.classList.contains("soon"); $("evMenuSub").textContent = $("evBannerTitle").textContent;
+  openDlg("menuDlg");
+});
+$("evMenuBtn").addEventListener("click", () => startEvent());
 $("menuClose").addEventListener("click", () => closeDlg("menuDlg"));
 $("menuList").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -3337,7 +3359,7 @@ const nmT = name => EN ? stationEn(name) : name;   // a station name for the scr
 
 const DICT = {
   "この駅のおすすめはまだ準備中です。": "No tips for this station yet.",
-  "ツギハ？": "Tsugiha?", "スタンプ帳": "Stamps", "メニュー": "Menu", "今日の駅": "Today", "ミニゲーム": "Mini games", "遊ぶものをえらぶ": "Choose what to play",
+  "ツギハ？": "Tsugiha?", "スタンプ帳": "Stamps", "メニュー": "Menu", "今日の駅": "Today", "ミニゲーム": "Mini games", "期間限定イベント": "Limited-time event", "ハイ＆ロー・仲間はずれ・路線えらび": "High & Low · Odd one out · Line practice", "遊ぶものをえらぶ": "Choose what to play",
   "毎日": "Daily", "難読駅スペシャル": "Tricky Readings", "読めそうで読めない駅名、毎日5問": "5 hard-to-read station names a day", "土日は全問正解でおやすみ券がもらえます": "Weekends: all 5 right earns a rest ticket",
   "期間限定": "Limited", "決定": "Go", "駅名を入力（かなでもOK）": "Type a station name (romaji OK)", "駅名": "Station name", "これまでの推測": "Your guesses",
   "ヒントを1つ開く": "Open a hint", "正解": "Correct", "おしい": "Close", "はずれ": "Miss", "方角": "Direction", "距離": "distance",
@@ -3460,7 +3482,7 @@ if (EN) {
       <li><span class="ht-n">1</span><div><b>Read the sign</b><span>It shows how many <em>characters</em> the name has and its <em>neighbor stations</em>.</span></div></li>
       <li><span class="ht-n">2</span><div><b>Type a station</b><span>Romaji works too: type “shinjuku” and pick from the list.</span></div></li>
       <li><span class="ht-n">3</span><div><b>Follow the marks</b><span>Each guess shows the <em>distance</em> and <em>direction</em> to the answer. ○ correct · △ close (shares a line or within 5 km) · ✕ miss.</span></div></li>
-      <li><span class="ht-n">4</span><div><b>Use hints</b><span>Every miss unlocks a hint. Can't wait? Tap “Open a hint”. After two misses you can also pick from four.</span></div></li>
+      <li><span class="ht-n">4</span><div><b>Use hints</b><span>Every miss unlocks a hint. Can't wait? Tap “Open a hint”. After two misses you can also pick from four. Fewer guesses and fewer opened hints turn your stamp silver or gold.</span></div></li>
     </ol>
     <h3 class="ht-sub">More to enjoy</h3>
     <div class="ht-cards">
@@ -3524,7 +3546,7 @@ else boot();
 </script>
 
 <script>
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261228181806").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=20261229061022").catch(() => {}));
 </script>
 </body>
 </html>
