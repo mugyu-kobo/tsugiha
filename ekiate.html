@@ -456,13 +456,17 @@ dialog.howto { overflow-x: hidden; overscroll-behavior: contain; }
 .bonus .opt:disabled { cursor: default; }
 .bonus .why { margin: 0; font-size: .85rem; color: var(--muted); }
 .bonus .end { margin: 0; font-size: .95rem; }
-.stamp.big { width: 116px; height: 116px; }
-.stamp-get { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+.stamp.big { width: min(58vw, 220px); height: min(58vw, 220px); margin: 8px 0 6px; }
+.stamp-get { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 14px 0 10px; }
 .stamp-get p { margin: 0; font-size: .9rem; line-height: 1.6; }
+.stamp-get .md { display: block; font-family: var(--font-display); font-weight: 900; font-size: 1.3rem; letter-spacing: .04em; color: var(--ink); }
+.stamp-get .md.m3 { color: var(--near); } .stamp-get .md.m2 { color: #7b8794; }
 .stamp-get .goal { display: block; font-size: .8rem; color: var(--muted); }
 .stamp-get .done { color: var(--stamp); font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) {
   .stamp.press { animation: press .45s cubic-bezier(.2, .9, .3, 1.2); }
+  .stamp.big.press::after { content: ""; position: absolute; inset: -4%; border: 3px solid currentColor; border-radius: 16%; opacity: 0; pointer-events: none; animation: stamp-ring .7s .28s ease-out; }
+  @keyframes stamp-ring { 0% { transform: scale(.9); opacity: .55; } 100% { transform: scale(1.35); opacity: 0; } }
   @keyframes press { 0% { transform: scale(1.8) rotate(-20deg); opacity: 0; } 60% { transform: scale(.92) rotate(var(--rot, -6deg)); opacity: 1; } 100% { transform: rotate(var(--rot, -6deg)); } }
 }
 .book-sum { display: flex; align-items: baseline; gap: 8px; }
@@ -2087,9 +2091,9 @@ function renderStampGet(won) {
     : fresh && justStamped.isNew ? `スタンプをゲット！ これで <b>${n}</b> / ${ANSWERS().length}駅です。`
     : me && me.count > 1 ? `${me.count}回目のスタンプです。（${n} / ${ANSWERS().length}駅）` : `スタンプ帳に記録済みです。（${n} / ${ANSWERS().length}駅）`;
   const md = medalOf(me), up = fresh && justStamped.up;
-  const mdLine = !md ? "" : md === 3 ? `<span class="goal done">${t(up ? "スタンプが金に上がりました！" : "金スタンプです！", up ? "Your stamp went up to gold!" : "A gold stamp!")}</span>`
-    : `<span class="goal">${t(`${up ? "スタンプが銀に上がりました。" : MEDAL_JA[md] + "スタンプです。"}${md === 2 ? "金" : "銀"}は「回数＋自分で開いたヒント」が${md === 2 ? 2 : 4}以下。ボーナス問題に全問正解でも、1つ上の色になります。`,
-      `${up ? "Your stamp went up to silver." : "A " + MEDAL_EN[md] + " stamp."} ${md === 2 ? "Gold" : "Silver"} needs guesses + hints you opened to be ${md === 2 ? 2 : 4} or less. A perfect bonus quiz also raises it one step.`)}</span>`;
+  const mdHead = !md ? "" : `<span class="md m${md}">${up ? t(`スタンプが${MEDAL_JA[md]}に上がりました！`, `Up to ${MEDAL_EN[md]}!`) : t(`${MEDAL_JA[md]}スタンプ！`, `${MEDAL_EN[md][0].toUpperCase() + MEDAL_EN[md].slice(1)} stamp!`)}</span>`;
+  const mdLine = !md || md === 3 ? "" : `<span class="goal">${t(`${md === 2 ? "金" : "銀"}は「回数＋自分で開いたヒント」が${md === 2 ? 2 : 4}以下。ボーナス全問正解でも1つ上がります。`,
+      `${md === 2 ? "Gold" : "Silver"}: guesses + hints you opened ≤ ${md === 2 ? 2 : 4}. A perfect bonus quiz also raises it one step.`)}</span>`;
   // rewards for this very stamp: a line just completed, or a new title
   const isNew = fresh && justStamped.isNew, newLines = isNew ? complete : [], cnt = stampCount();
   const titleUp = isNew && TITLES.some(x => x[0] === cnt && cnt > 0);
@@ -2106,7 +2110,7 @@ function renderStampGet(won) {
     if (!newLines.length) feel("fanfare", 1700);
   }
   box.innerHTML = `<div class="stamp-get">${stampHtml(target.name, me ? me.last : todayKey(), "big" + (fresh ? " press" : "") + (me ? " " + medalCls(me) : ""))}
-    <p>${head}${mdLine}${newLines.length ? "" : complete.map(e => `<span class="goal done">${escHtml(e.line)}の駅をすべて集めました！</span>`).join("")}${next ? `<span class="goal">${escHtml(next.line)}（出題される${next.total}駅）はあと${next.total - next.have}駅でコンプリート</span>` : ""}</p></div>${reward}`;
+    <p>${mdHead}${head}${mdLine}${newLines.length ? "" : complete.map(e => `<span class="goal done">${escHtml(e.line)}の駅をすべて集めました！</span>`).join("")}${next ? `<span class="goal">${escHtml(next.line)}（出題される${next.total}駅）はあと${next.total - next.have}駅でコンプリート</span>` : ""}</p></div>${reward}`;
   justStamped = null;
 }
 function openBook() {
