@@ -53,6 +53,7 @@ head = f"""<!doctype html>
 <body>
 """
 tail = f"""
+<p style="text-align:center;font-size:.85rem;margin:0 0 28px"><a href="nandoku/" style="color:#1f7a5c">首都圏の難読駅 一覧（読み方クイズ）</a></p>
 <script>
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js?v={version}").catch(() => {{}}));
 </script>
@@ -177,6 +178,11 @@ self.addEventListener("fetch", e => {{
 }});
 """
 open(os.path.join(OUT, "sw.js"), "w", encoding="utf-8").write(sw)
+# pages to land on from a web search: one per hard-to-read station, a list, and sitemap.xml
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_nandoku
+print("nandoku pages:", build_nandoku.build(ROOT, OUT, cfg, url, version))
 print("built", OUT, "for", url)
 for f in sorted(os.listdir(OUT)):
     print(" ", f)
