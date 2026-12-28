@@ -2294,7 +2294,7 @@ function nanState(day = null) {
 }
 function nanShareText() {
   const n = nanState(nanDay), d = dayStart(nanDay || nowJ()), score = n.picks.filter((p, i) => p === n.qs[i].ans).length;
-  return `${t("ツギハ？ 難読駅スペシャル", "Tsugiha? Tricky Readings")} ${d.getMonth() + 1}/${d.getDate()}\n${n.qs.map((q, i) => n.picks[i] === q.ans ? "⭕" : "❌").join("")} ${score}/5\n${shareUrl("share_nan")}`;
+  return `${t("ツギハ？ 難読駅スペシャル", "Tsugiha? Tricky Readings")} ${d.getMonth() + 1}/${d.getDate()}\n${n.qs.map((q, i) => n.picks[i] === q.ans ? "⭕" : "❌").join("")} ${score}/5\n${shareUrl("share_nan")}&play=nandoku`;
 }
 function updateNanBanner() {
   const on = !!S.length;
@@ -2304,6 +2304,7 @@ function updateNanBanner() {
   $("nanBannerSub").textContent = n.picks.length === 5 ? `今日の結果 ${score} / 5（明日も新しい5問）`
     : n.picks.length ? `つづきから（${n.picks.length} / 5問）` : isWeekend(nowJ()) ? "土日は全問正解でおやすみ券がもらえます" : "読めそうで読めない駅名、毎日5問";
 }
+const dailyFinished = () => mode === "daily" && done;   // renderNan has its own `done`, so ask here
 function renderNan() {
   const n = nanState(nanDay), box = $("nanBody"), d = dayStart(nanDay || nowJ());
   $("nanTitle").textContent = `難読駅スペシャル ${d.getMonth() + 1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）`;
@@ -2327,7 +2328,7 @@ function renderNan() {
   if (done && i === 4) {
     h += `<div class="mini-over"><p><b>5問中${score}問正解！</b>${score === 5 ? " 全問正解の難読マスターです。" + (n.ticket ? "ごほうびに、おやすみ券を1枚もらいました。" : "") : ""}</p>
       <div class="share-text">${escHtml(nanShareText())}</div>
-      <div class="actions"><button class="btn" type="button" id="nanCopy">結果をコピー</button><a class="btn link" href="https://x.com/intent/post?text=${encodeURIComponent(nanShareText())}" target="_blank" rel="noopener">Xでポスト</a></div>
+      <div class="actions">${!n.past && !dailyFinished() ? `<button class="btn" type="button" id="nanToDaily">今日の駅にも挑戦</button>` : ""}<button class="btn" type="button" id="nanCopy">結果をコピー</button><a class="btn link" href="https://x.com/intent/post?text=${encodeURIComponent(nanShareText())}" target="_blank" rel="noopener">Xでポスト</a></div>
       <p class="note">${n.past ? t("過去の問題は、おやすみ券の対象外です。", "Past rounds don't give rest tickets.") : t("明日も新しい5問が出ます。土曜と日曜は、全問正解するとおやすみ券が1枚もらえます（最大2枚）。", "5 new ones tomorrow. On weekends, all 5 right earns a rest ticket (max 2).")}</p></div>`;
   }
   h += `<div class="actions">${n.past ? `<button class="ghost" type="button" id="nanToday">今日の問題に戻る</button>` : ""}<button class="ghost" type="button" id="nanPastBtn">過去の難読駅で遊ぶ</button></div>`;
@@ -2336,6 +2337,7 @@ function renderNan() {
   if (answered) loadOrigin(q.st);
   $("nanNext")?.addEventListener("click", () => { n.view = i + 1; renderNan(); box.querySelector(".mini-opt")?.focus(); });
   $("nanToday")?.addEventListener("click", () => { nanDay = null; nanState().view = null; renderNan(); });
+  $("nanToDaily")?.addEventListener("click", () => { closeDlg("nanDlg"); if (mode !== "daily") startDaily(); $("guess").focus(); track("nandoku_to_daily"); });
   $("nanPastBtn")?.addEventListener("click", renderNanPast);
   $("nanCopy")?.addEventListener("click", e => { const btn = e.currentTarget; try { navigator.clipboard.writeText(nanShareText()).then(() => { btn.textContent = "コピーしました"; setTimeout(() => btn.textContent = "結果をコピー", 1800); }); } catch {} track("share", { method: "copy_nandoku" }); });
 }
@@ -2417,6 +2419,7 @@ function openNan() {
 }
 $("nanBanner").addEventListener("click", openNan);
 $("nanClose").addEventListener("click", () => closeDlg("nanDlg"));
+$("nanDlg").addEventListener("close", () => setTimeout(maybeCoach, 300));   // a first visit that came by the direct link still gets the first tip
 
 // ---- mini games: endless quizzes built from the station data, played until the first miss ----
 // ハイ＆ロー takes the "which is bigger?" format; 仲間はずれ takes the odd-one-out format.
@@ -3173,6 +3176,7 @@ async function boot() {
     $("count").textContent = S.length.toLocaleString();
     startDaily();
     updateNanBanner();
+    if (/[?&]play=nandoku(&|$)/.test(location.search)) openNan();   // direct link to the tricky-readings quiz (videos, shared results)
   } catch (e) {
     $("signYomi").textContent = "駅データを読み込めませんでした。ページを再読み込みしてください。";
   }
@@ -3248,7 +3252,7 @@ const DICT = {
   "ヒントを1つ開く": "Open a hint", "正解": "Correct", "おしい": "Close", "はずれ": "Miss", "方角": "Direction", "距離": "distance",
   "画像でシェア": "Share image", "結果をコピー": "Copy result", "Xでポスト": "Post on X", "友だちと対戦": "Challenge a friend", "コピーしました": "Copied", "リンクをコピーしました": "Link copied",
   "ボーナス問題": "Bonus quiz", "次の問題": "Next question", "地図で答え合わせ": "See it on the map", "駅ガイド・みんなのおすすめ": "Station guide",
-  "練習でもう1問": "Practice another", "次の練習問題": "Next practice", "今日の問題に戻る": "Back to today's puzzle", "ありがとうございます！": "Thank you!", "どういたしまして": "You're welcome", "← 今日の問題に戻る": "← Back to today's puzzle", "路線をえらんで練習": "Practice by line",
+  "練習でもう1問": "Practice another", "次の練習問題": "Next practice", "今日の問題に戻る": "Back to today's puzzle", "今日の駅にも挑戦": "Try today's station too", "ありがとうございます！": "Thank you!", "どういたしまして": "You're welcome", "← 今日の問題に戻る": "← Back to today's puzzle", "路線をえらんで練習": "Practice by line",
   "次の問題まで": "Next puzzle in", "明日も忘れないように、毎日のお知らせを設定しませんか？": "Want a daily reminder so you don't miss tomorrow?", "設定する": "Set up", "広告": "Ad",
   "プレイ": "Played", "勝率": "Win %", "連続": "Streak", "最高連続": "Max streak", "正解までの回数": "Guesses to solve",
   "毎日のお知らせ": "Daily reminder", "データの引き継ぎ": "Transfer data", "ご意見・不具合を送る": "Send feedback", "利用規約・投稿ルール・プライバシー": "Terms & privacy (Japanese)",
