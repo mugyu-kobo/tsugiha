@@ -1442,10 +1442,10 @@ function render(animateLast) {
   const tier = curTier(), base = baseName(target), wrong = guesses.filter(g => g !== target).length;
   $("signName").textContent = done ? target.name : "？".repeat(base.length);
   $("signYomi").textContent = done ? (EN ? stationEn(target.name) : (target.yomi || target.lines.join("・"))) : t(`${base.length}文字・${MAX}回以内に当てよう`, `${base.length} characters · ${MAX} tries`);
-  // neighbours on the sign band: easy shows both from the start, hard shows the better-known one and the other after 4 misses
+  // neighbours on the sign band: easy shows both from the start, hard shows the better-known one and the other after 2 misses
   const nb = neighborPair(target);
   const famous = nb && nb.right && nb.right.rank < nb.left.rank ? "right" : "left";
-  const showSide = side => { if (!nb || !nb[side]) return false; return done || tier === "easy" || side === famous || wrong >= 4 || opened.includes(1); };
+  const showSide = side => { if (!nb || !nb[side]) return false; return done || tier === "easy" || side === famous || wrong >= 2 || opened.includes(1); };
   $("bandL").textContent = nb && nb.left ? `← ${showSide("left") ? nmT(nb.left.name) : "？？？"}` : "←";
   $("bandR").textContent = nb && nb.right ? `${showSide("right") ? nmT(nb.right.name) : "？？？"} →` : "→";
   $("bandC").textContent = `${guesses.length} / ${MAX}`;
@@ -1461,9 +1461,9 @@ function render(animateLast) {
 
   const hidden = nb && nb.left && nb.right && tier === "hard" ? nb[famous === "left" ? "right" : "left"] : null;
   const hints = [
-    { at: 3, label: "鉄道会社", val: target.ops.join("・") },
-    hidden ? { at: 4, label: "もう一方の隣の駅", val: hidden.name } : { at: 4, label: "路線の数", val: `${target.lines.length}路線` },
-    { at: 5, label: "路線のひとつ", val: target.lines[Math.floor(target.lines.length / 2)] },
+    { at: 1, label: "鉄道会社", val: target.ops.join("・") },
+    hidden ? { at: 2, label: "もう一方の隣の駅", val: hidden.name } : { at: 2, label: "路線の数", val: `${target.lines.length}路線` },
+    { at: 3, label: "路線のひとつ", val: target.lines[Math.floor(target.lines.length / 2)] },
   ];
   const isOn = i => done || wrong >= hints[i].at || opened.includes(i);
   const nextLocked = hints.findIndex((h, i) => !isOn(i));
